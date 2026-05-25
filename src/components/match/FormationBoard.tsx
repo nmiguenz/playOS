@@ -1,0 +1,313 @@
+import { useState } from 'react'
+import {
+  DndContext, useDraggable, useDroppable, PointerSensor, TouchSensor,
+  useSensor, useSensors, type DragEndEvent,
+} from '@dnd-kit/core'
+import { supabase } from '@/lib/supabase'
+import type { MatchParticipantWithUser } from '@/types/app.types'
+import {
+  FOOTBALL_TYPE_LABEL, formationOptions, defaultFormation, rowsForTeam,
+  slotPositions, autoAssign, teamSizes,
+} from '@/utils/formations'
+import { participantInitials, participantShortName, participantPhoto } from '@/utils/participants'
+
+const POS_BORDER: Record<string, string> = {
+  goalkeeper: 'border-yellow-400',
+  defender: 'border-blue-400',
+  midfielder: 'border-emerald-400',
+  forward: 'border-red-400',
+}
+
+type Assign = Record<string, { team: 'A' | 'B'; slot: number }>
+
+interface Props {
+  matchId: string
+  confirmed: MatchParticipantWithUser[]
+  initialFormationA: string | null
+  initialFormationB: string | null
+  initialTeamAName: string | null
+  initialTeamBName: string | null
+  editable: boolean
+  onSaved: () => void
+}
+
+function PlayerChip({ p, editable }: { p: MatchParticipantWithUser; editable: boolean }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: p.id, disabled: !editable,
+  })
+  const style = transform
+    ? { transform: `translate(${transform.x}px, ${transform.y}px)`, touchAction: 'none' as const }
+    : { touchAction: 'none' as const }
+  const photo = participantPhoto(p)
+  const border = p.users ? (POS_BORDER[p.users.general_position] ?? 'border-white/40') : 'border-white/30'
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...listeners}
+      {...attributes}
+      className={`flex flex-col items-center gap-0.5 ${editable ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragging ? 'z-50 opacity-90' : ''}`}
+    >
+      <div className={`w-9 h-9 rounded-full overflow-hidden border-2 ${border} bg-gray-800 flex items-center justify-center`}>
+        {photo ? (
+          <img src={photo} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+        ) : (
+          <span className="text-white text-[11px] font-bold">{participantInitials(p)}</span>
+        )}
+      </div>
+      <span className="text-white text-[9px] font-medium leading-none whitespace-nowrap drop-shadow">
+        {participantShortName(p)}
+      </span>
+    </div>
+  )
+}
+
+function SlotCell({ id, x, y, children }: { id: string; x: number; y: number; children: React.ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id })
+  return (
+    <div
+      ref={setNodeRef}
+      className="absolute"
+      style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)' }}
+    >
+      <div className={`rounded-full ${isOver ? 'ring-2 ring-white' : ''}`}>
+        {children ?? (
+          <div className="w-9 h-9 rounded-full border-2 border-dashed border-white/30" />
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function FormationBoard({ matchId, confirmed, initialFormationA, initialFormationB, initialTeamAName, initialTeamBName, editable, onSaved }: Props) {
+  const n = confirmed.length
+  const [sizeA, sizeB] = teamSizes(n)
+
+  const savedComplete = confirmed.length > 0 && confirmed.every(p => p.team && p.slot_index != null)
+
+  const [assign, setAssign] = useState<Assign>(() => {
+    const saved: Assign = {}
+    const unplaced: MatchParticipantWithUser[] = []
+    for (const p of confirmed) {
+      if (p.team && p.slot_index != null) saved[p.id] = { team: p.team, slot: p.slot_index }
+      else unplaced.push(p)
+    }
+    if (Object.keys(saved).length === 0) {
+      return autoAssign(
+        confirmed.map(p => ({ id: p.id, position: p.users?.general_position ?? 'midfielder' })),
+        rowsForTeam(initialFormationA, sizeA),
+        rowsForTeam(initialFormationB, sizeB),
+      )
+    }
+    // Preserve saved positions; drop any newcomers into the first free slots
+    const next = { ...saved }
+    const occupied = new Set(Object.values(saved).map(a => `${a.team}:${a.slot}`))
+    const allSlots = [
+      ...slotPositions(rowsForTeam(initialFormationA, sizeA), 'A').map(s => ({ team: 'A' as const, slot: s.index })),
+      ...slotPositions(rowsForTeam(initialFormationB, sizeB), 'B').map(s => ({ team: 'B' as const, slot: s.index })),
+    ]
+    for (const p of unplaced) {
+      const free = allSlots.find(s => !occupied.has(`${s.team}:${s.slot}`))
+      if (free) {
+        next[p.id] = { team: free.team, slot: free.slot }
+        occupied.add(`${free.team}:${free.slot}`)
+      }
+    }
+    return next
+  })
+  const [formA, setFormA] = useState(initialFormationA || defaultFormation(sizeA))
+  const [formB, setFormB] = useState(initialFormationB || defaultFormation(sizeB))
+  const [nameA, setNameA] = useState(initialTeamAName || 'Local')
+  const [nameB, setNameB] = useState(initialTeamBName || 'Visitante')
+  const [saving, setSaving] = useState(false)
+  // Already-saved formations open locked; press "Editar formaciones" to unlock
+  const [editing, setEditing] = useState(!savedComplete)
+  const interactive = editable && editing
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 8 } }),
+  )
+
+  const occupant = (team: 'A' | 'B', slot: number) =>
+    confirmed.find(p => assign[p.id]?.team === team && assign[p.id]?.slot === slot)
+
+  function handleDragEnd(e: DragEndEvent) {
+    const activeId = String(e.active.id)
+    const overId = e.over ? String(e.over.id) : null
+    if (!overId) return
+    const [team, slotStr] = overId.split(':')
+    const target = { team: team as 'A' | 'B', slot: Number(slotStr) }
+    const current = assign[activeId]
+    if (current && current.team === target.team && current.slot === target.slot) return
+
+    const displaced = confirmed.find(
+      p => p.id !== activeId && assign[p.id]?.team === target.team && assign[p.id]?.slot === target.slot,
+    )
+    setAssign(prev => {
+      const next = { ...prev, [activeId]: target }
+      if (displaced && current) next[displaced.id] = current
+      else if (displaced && !current) delete next[displaced.id]
+      return next
+    })
+  }
+
+  function relayout(team: 'A' | 'B', formation: string, prev: Assign): Assign {
+    const size = team === 'A' ? sizeA : sizeB
+    const slots = slotPositions(rowsForTeam(formation, size), team)
+    const members = confirmed
+      .filter(p => prev[p.id]?.team === team)
+      .sort((a, b) => (prev[a.id].slot - prev[b.id].slot))
+    const next = { ...prev }
+    members.forEach((p, i) => {
+      next[p.id] = { team, slot: slots[i]?.index ?? i }
+    })
+    return next
+  }
+
+  function changeFormation(team: 'A' | 'B', value: string) {
+    if (team === 'A') setFormA(value)
+    else setFormB(value)
+    setAssign(prev => relayout(team, value, prev))
+  }
+
+  function reshuffle() {
+    setAssign(autoAssign(
+      confirmed.map(p => ({ id: p.id, position: p.users?.general_position ?? 'midfielder' })),
+      rowsForTeam(formA, sizeA),
+      rowsForTeam(formB, sizeB),
+    ))
+  }
+
+  async function handleSave() {
+    setSaving(true)
+    await Promise.all(confirmed.map(p => {
+      const a = assign[p.id]
+      return supabase.from('match_participants')
+        .update({ team: a?.team ?? null, slot_index: a?.slot ?? null })
+        .eq('id', p.id)
+    }))
+    await supabase.from('matches').update({
+      formation_a: formA,
+      formation_b: formB,
+      team_a_name: nameA.trim() || 'Local',
+      team_b_name: nameB.trim() || 'Visitante',
+    }).eq('id', matchId)
+    setSaving(false)
+    setEditing(false)
+    onSaved()
+  }
+
+  const slotsA = slotPositions(rowsForTeam(formA, sizeA), 'A')
+  const slotsB = slotPositions(rowsForTeam(formB, sizeB), 'B')
+  const typeLabel = sizeA === sizeB && FOOTBALL_TYPE_LABEL[sizeA]
+    ? FOOTBALL_TYPE_LABEL[sizeA]
+    : `Equipos ${sizeA} vs ${sizeB}`
+
+  return (
+    <div className="space-y-3">
+      <p className="text-gray-400 text-xs font-medium">{typeLabel}</p>
+
+      {editable && (
+        <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-1.5">
+            <input
+              value={nameA}
+              disabled={!interactive}
+              onChange={e => setNameA(e.target.value)}
+              placeholder="Local"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-blue-400 text-sm font-semibold focus:outline-none focus:border-blue-500 disabled:opacity-60"
+            />
+            <select
+              value={formA}
+              disabled={!interactive}
+              onChange={e => changeFormation('A', e.target.value)}
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500 disabled:opacity-60"
+            >
+              {formationOptions(sizeA).map(f => <option key={f} value={f} className="bg-gray-900">{f}</option>)}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <input
+              value={nameB}
+              disabled={!interactive}
+              onChange={e => setNameB(e.target.value)}
+              placeholder="Visitante"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-orange-400 text-sm font-semibold focus:outline-none focus:border-orange-500 disabled:opacity-60"
+            />
+            <select
+              value={formB}
+              disabled={!interactive}
+              onChange={e => changeFormation('B', e.target.value)}
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-white text-sm focus:outline-none focus:border-orange-500 disabled:opacity-60"
+            >
+              {formationOptions(sizeB).map(f => <option key={f} value={f} className="bg-gray-900">{f}</option>)}
+            </select>
+          </div>
+        </div>
+      )}
+
+      {interactive && (
+        <button
+          onClick={reshuffle}
+          className="w-full border border-gray-700 rounded-lg py-2 text-sm text-gray-300 hover:border-emerald-500 hover:text-emerald-400 transition-colors"
+        >
+          🔀 Mezclar
+        </button>
+      )}
+
+      {/* Pitch */}
+      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <div className="relative w-full aspect-[3/4] rounded-xl overflow-hidden bg-gradient-to-b from-emerald-800 to-emerald-900 border border-emerald-700/50">
+          {/* Field markings */}
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="absolute left-0 right-0 top-1/2 h-px bg-white/25" />
+            <div className="absolute left-1/2 top-1/2 w-20 h-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25" />
+            <div className="absolute left-1/2 top-0 w-28 h-12 -translate-x-1/2 border-x border-b border-white/25" />
+            <div className="absolute left-1/2 bottom-0 w-28 h-12 -translate-x-1/2 border-x border-t border-white/25" />
+          </div>
+
+          <span className="absolute top-1.5 left-2 text-blue-300 text-[10px] font-semibold">{nameA}</span>
+          <span className="absolute bottom-1.5 left-2 text-orange-300 text-[10px] font-semibold">{nameB}</span>
+
+          {slotsA.map(s => {
+            const p = occupant('A', s.index)
+            return (
+              <SlotCell key={`A:${s.index}`} id={`A:${s.index}`} x={s.x} y={s.y}>
+                {p ? <PlayerChip p={p} editable={interactive} /> : null}
+              </SlotCell>
+            )
+          })}
+          {slotsB.map(s => {
+            const p = occupant('B', s.index)
+            return (
+              <SlotCell key={`B:${s.index}`} id={`B:${s.index}`} x={s.x} y={s.y}>
+                {p ? <PlayerChip p={p} editable={interactive} /> : null}
+              </SlotCell>
+            )
+          })}
+        </div>
+      </DndContext>
+
+      {editable && (
+        editing ? (
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold rounded-lg py-2.5 text-sm transition-colors"
+          >
+            {saving ? 'Guardando...' : 'Guardar equipos'}
+          </button>
+        ) : (
+          <button
+            onClick={() => setEditing(true)}
+            className="w-full border border-gray-700 rounded-lg py-2.5 text-sm text-gray-300 hover:border-emerald-500 hover:text-emerald-400 transition-colors"
+          >
+            Editar formaciones
+          </button>
+        )
+      )}
+    </div>
+  )
+}

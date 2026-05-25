@@ -1,0 +1,320 @@
+import { useEffect, useState } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { supabase } from '@/lib/supabase'
+import { useAuthStore } from '@/store/authStore'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { PlayerVoting } from '@/components/match/PlayerVoting'
+import { rateableParticipants } from '@/utils/matchStats'
+import { formatMatchDate } from '@/utils/formatters'
+import type { MatchParticipantWithUser, EventWithDetails } from '@/types/app.types'
+import type { Database } from '@/types/database.types'
+
+type Match = Database['public']['Tables']['matches']['Row']
+type Goal = Database['public']['Tables']['goals']['Row']
+type WinningTeam = 'A' | 'B' | 'draw'
+
+function getNextMatchDate(event: EventWithDetails, matchDate: string): string | null {
+  if (event.event_type !== 'recurring' || event.day_of_week == null) return null
+  const minDaysLater = event.frequency === 'biweekly' ? 8 : 1
+  const base = new Date(matchDate + 'T12:00:00')
+  base.setDate(base.getDate() + minDaysLater)
+  while (base.getDay() !== event.day_of_week) {
+    base.setDate(base.getDate() + 1)
+  }
+  return base.toISOString().slice(0, 10)
+}
+
+export function FinalizeMatchPage() {
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const { session } = useAuthStore()
+
+  const [match, setMatch] = useState<Match | null>(null)
+  const [event, setEvent] = useState<EventWithDetails | null>(null)
+  const [goals, setGoals] = useState<Goal[]>([])
+  const [confirmed, setConfirmed] = useState<MatchParticipantWithUser[]>([])
+  const [loading, setLoading] = useState(true)
+
+  // Step: 'finalize' | 'ratings' | 'next_match'
+  const [step, setStep] = useState<'finalize' | 'ratings' | 'next_match'>('finalize')
+
+  // Finalize form
+  const [winningTeam, setWinningTeam] = useState<WinningTeam | ''>('')
+  const [finalScore, setFinalScore] = useState('')
+  const [absentIds, setAbsentIds] = useState<Set<string>>(new Set())
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const isAdmin = match?.created_by === session?.user.id
+
+  useEffect(() => {
+    if (!id) return
+
+    async function load() {
+      const [{ data: matchData }, { data: goalData }, { data: participantData }] = await Promise.all([
+        supabase.from('matches').select('*').eq('id', id!).single(),
+        supabase.from('goals').select('*').eq('match_id', id!),
+        supabase.from('match_participants').select('*, users(*)').eq('match_id', id!).eq('attendance_status', 'confirmed'),
+      ])
+
+      if (matchData) {
+        setMatch(matchData)
+        const scoreA = (goalData ?? []).filter((g) => g.team === 'A').length
+        const scoreB = (goalData ?? []).filter((g) => g.team === 'B').length
+        setFinalScore(`${scoreA}-${scoreB}`)
+        if (scoreA > scoreB) setWinningTeam('A')
+        else if (scoreB > scoreA) setWinningTeam('B')
+        else setWinningTeam('draw')
+
+        if (matchData.event_id) {
+          const { data: ev } = await supabase.from('events').select('*').eq('id', matchData.event_id).single()
+          if (ev) setEvent(ev as EventWithDetails)
+        }
+      }
+
+      setGoals(goalData ?? [])
+      setConfirmed((participantData as unknown as MatchParticipantWithUser[]) ?? [])
+      setLoading(false)
+    }
+
+    load()
+  }, [id])
+
+  function toggleAbsent(userId: string) {
+    setAbsentIds((prev) => {
+      const next = new Set(prev)
+      next.has(userId) ? next.delete(userId) : next.add(userId)
+      return next
+    })
+  }
+
+  async function handleFinalize() {
+    if (!id || !match) return
+    if (!winningTeam) { setError('Seleccioná el resultado.'); return }
+    setSubmitting(true)
+    setError(null)
+
+    if (absentIds.size > 0) {
+      await Promise.all(
+        [...absentIds].map((userId) =>
+          supabase
+            .from('match_participants')
+            .update({ attendance_status: 'absent' })
+            .eq('match_id', id)
+            .eq('user_id', userId),
+        ),
+      )
+    }
+
+    const { error: err } = await supabase
+      .from('matches')
+      .update({
+        status: 'finished',
+        winning_team: winningTeam as WinningTeam,
+        final_score: finalScore || null,
+      })
+      .eq('id', id)
+
+    if (err) {
+      setError(err.message)
+      setSubmitting(false)
+      return
+    }
+
+    if (match.event_id) {
+      await supabase.rpc('apply_match_points', { p_match_id: id })
+    }
+
+    setSubmitting(false)
+    setStep('ratings')
+  }
+
+  function goNext() {
+    // After voting: admin of a recurring event can create the next match; otherwise back to detail
+    if (isAdmin && event && event.event_type === 'recurring' && match) {
+      const nextDate = getNextMatchDate(event, match.match_date)
+      if (nextDate) {
+        setStep('next_match')
+        return
+      }
+    }
+    navigate(`/matches/${id}`)
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (!match) {
+    return (
+      <div className="min-h-screen bg-gray-950">
+        <PageHeader title="Finalizar partido" />
+        <p className="text-red-400 p-4">Partido no encontrado.</p>
+      </div>
+    )
+  }
+
+  const scoreA = goals.filter((g) => g.team === 'A').length
+  const scoreB = goals.filter((g) => g.team === 'B').length
+  // Guests have no account, so they aren't rated or tracked for attendance
+  const othersToRate = rateableParticipants(confirmed).filter((p) => p.user_id !== session?.user.id)
+  const rateableConfirmed = rateableParticipants(confirmed)
+
+  // — Next match step —
+  if (step === 'next_match' && event && match) {
+    const nextDate = getNextMatchDate(event, match.match_date)
+    const nextDateFormatted = nextDate ? formatMatchDate(nextDate) : ''
+    const params = new URLSearchParams({ event_id: event.id })
+    if (nextDate) params.set('match_date', nextDate)
+    if (event.start_time) params.set('start_time', event.start_time)
+
+    return (
+      <div className="min-h-screen bg-gray-950 flex items-center justify-center px-4">
+        <div className="w-full max-w-sm space-y-6">
+          <div className="text-center">
+            <p className="text-4xl mb-3">🎉</p>
+            <h2 className="text-white text-xl font-bold">Partido finalizado</h2>
+            <p className="text-gray-400 text-sm mt-1">¿Creamos el partido de la próxima fecha?</p>
+          </div>
+
+          <div className="bg-gray-900 rounded-xl p-4 space-y-2">
+            <p className="text-white font-medium">{event.event_name}</p>
+            {nextDate && (
+              <p className="text-gray-400 text-sm capitalize">📅 {nextDateFormatted}</p>
+            )}
+            {event.start_time && (
+              <p className="text-gray-400 text-sm">🕐 {event.start_time.slice(0, 5)}</p>
+            )}
+            {event.location_name && (
+              <p className="text-gray-400 text-sm">📍 {event.location_name}</p>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            <button
+              onClick={() => navigate(`/matches/new?${params.toString()}`)}
+              className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl py-3.5 transition-colors"
+            >
+              Crear próximo partido
+            </button>
+            <button
+              onClick={() => navigate(`/matches/${id}`)}
+              className="w-full text-gray-500 hover:text-gray-300 text-sm py-2 transition-colors"
+            >
+              Ahora no
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // — Ratings step (the organizer's own vote) —
+  if (step === 'ratings') {
+    return (
+      <div className="min-h-screen bg-gray-950">
+        <PageHeader title="Valorar jugadores" />
+        <div className="px-4 py-6">
+          {session && (
+            <PlayerVoting
+              matchId={id!}
+              raterId={session.user.id}
+              rateablePlayers={othersToRate}
+              existingVotes={null}
+              onDone={goNext}
+            />
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // — Finalize step —
+  return (
+    <div className="min-h-screen bg-gray-950">
+      <PageHeader title="Finalizar partido" />
+
+      <div className="px-4 py-6 space-y-6">
+        {/* Auto score */}
+        <div className="bg-gray-900 rounded-xl p-4 text-center">
+          <p className="text-gray-400 text-xs mb-2">RESULTADO REGISTRADO</p>
+          <p className="text-white text-4xl font-bold">
+            {scoreA} – {scoreB}
+          </p>
+          <p className="text-gray-500 text-xs mt-1">A – B</p>
+        </div>
+
+        {/* Manual override */}
+        <div className="space-y-3">
+          <p className="text-gray-400 text-sm font-medium">Resultado final</p>
+          <input
+            value={finalScore}
+            onChange={(e) => setFinalScore(e.target.value)}
+            placeholder="2-1"
+            className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        {/* Winning team */}
+        <div className="space-y-3">
+          <p className="text-gray-400 text-sm font-medium">Ganador</p>
+          <div className="grid grid-cols-3 gap-2">
+            {(['A', 'B', 'draw'] as const).map((opt) => (
+              <button
+                key={opt}
+                onClick={() => setWinningTeam(opt)}
+                className={`py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  winningTeam === opt
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-gray-800 text-gray-400 hover:text-white'
+                }`}
+              >
+                {opt === 'A' ? 'Equipo A' : opt === 'B' ? 'Equipo B' : 'Empate'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Absent marking — registered players only */}
+        {rateableConfirmed.length > 0 && (
+          <div className="space-y-3">
+            <p className="text-gray-400 text-sm font-medium">Marcar ausentes</p>
+            <div className="space-y-2">
+              {rateableConfirmed.map((p) => (
+                <label
+                  key={p.id}
+                  className="flex items-center gap-3 bg-gray-900 rounded-xl px-4 py-3 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={!!p.user_id && absentIds.has(p.user_id)}
+                    onChange={() => p.user_id && toggleAbsent(p.user_id)}
+                    className="accent-red-500 w-4 h-4"
+                  />
+                  <span className="text-white text-sm">
+                    {p.users!.first_name} {p.users!.last_name}
+                  </span>
+                  <span className="text-gray-500 text-xs">@{p.users!.username}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {error && <p className="text-red-400 text-sm">{error}</p>}
+
+        <button
+          onClick={handleFinalize}
+          disabled={submitting}
+          className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold rounded-lg py-3 transition-colors"
+        >
+          {submitting ? 'Finalizando...' : 'Confirmar resultado'}
+        </button>
+      </div>
+    </div>
+  )
+}

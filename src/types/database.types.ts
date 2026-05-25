@@ -1,0 +1,318 @@
+// Manually maintained until replaced by:
+// npx supabase gen types typescript --project-id <your-project-id> > src/types/database.types.ts
+
+export type Database = {
+  public: {
+    Tables: {
+      users: {
+        Row: {
+          id: string
+          username: string
+          first_name: string
+          last_name: string
+          email: string
+          profile_photo_url: string | null
+          date_of_birth: string
+          city: string
+          country: string
+          latitude: number | null
+          longitude: number | null
+          general_position: 'goalkeeper' | 'defender' | 'midfielder' | 'forward'
+          specific_position: string | null
+          favorite_event_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id: string
+          username: string
+          first_name: string
+          last_name: string
+          email: string
+          profile_photo_url?: string | null
+          date_of_birth: string
+          city: string
+          country: string
+          latitude?: number | null
+          longitude?: number | null
+          general_position: 'goalkeeper' | 'defender' | 'midfielder' | 'forward'
+          specific_position?: string | null
+          favorite_event_id?: string | null
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['users']['Insert']>
+        Relationships: []
+      }
+      user_stats: {
+        Row: {
+          user_id: string
+          matches_invited: number
+          matches_confirmed: number
+          matches_played: number
+          matches_cancelled: number
+          commitment_ratio: number
+          average_rating: number | null
+          last_updated_at: string
+        }
+        Insert: {
+          user_id: string
+          matches_invited?: number
+          matches_confirmed?: number
+          matches_played?: number
+          matches_cancelled?: number
+          commitment_ratio?: number
+          average_rating?: number | null
+          last_updated_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['user_stats']['Insert']>
+        Relationships: []
+      }
+      events: {
+        Row: {
+          id: string
+          event_name: string
+          event_type: 'single' | 'recurring'
+          frequency: 'weekly' | 'biweekly' | null
+          day_of_week: number | null
+          start_time: string | null
+          main_organizer_id: string
+          is_active: boolean
+          created_at: string
+          location_name: string | null
+          location_address: string | null
+          location_lat: number | null
+          location_lng: number | null
+          place_id: string | null
+        }
+        Insert: {
+          id?: string
+          event_name: string
+          event_type: 'single' | 'recurring'
+          frequency?: 'weekly' | 'biweekly' | null
+          day_of_week?: number | null
+          start_time?: string | null
+          main_organizer_id: string
+          is_active?: boolean
+          created_at?: string
+          location_name?: string | null
+          location_address?: string | null
+          location_lat?: number | null
+          location_lng?: number | null
+          place_id?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['events']['Insert']>
+        Relationships: []
+      }
+      matches: {
+        Row: {
+          id: string
+          event_id: string | null
+          sport: string
+          match_date: string
+          start_time: string
+          estimated_duration_minutes: number
+          location_name: string | null
+          location_address: string | null
+          location_lat: number | null
+          location_lng: number | null
+          place_id: string | null
+          total_slots: number
+          status: 'created' | 'full' | 'in_progress' | 'finished' | 'cancelled'
+          created_by: string
+          created_at: string
+          started_at: string | null
+          invite_token: string | null
+          winning_team: 'A' | 'B' | 'draw' | null
+          final_score: string | null
+          formation_a: string | null
+          formation_b: string | null
+          team_a_name: string | null
+          team_b_name: string | null
+        }
+        Insert: {
+          id?: string
+          event_id?: string | null
+          sport?: string
+          match_date: string
+          start_time: string
+          estimated_duration_minutes: number
+          location_name?: string | null
+          location_address?: string | null
+          location_lat?: number | null
+          location_lng?: number | null
+          place_id?: string | null
+          total_slots: number
+          status?: 'created' | 'full' | 'in_progress' | 'finished' | 'cancelled'
+          created_by: string
+          created_at?: string
+          started_at?: string | null
+          invite_token?: string | null
+          winning_team?: 'A' | 'B' | 'draw' | null
+          final_score?: string | null
+          formation_a?: string | null
+          formation_b?: string | null
+          team_a_name?: string | null
+          team_b_name?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['matches']['Insert']>
+        Relationships: []
+      }
+      places: {
+        Row: {
+          id: string
+          mapbox_id: string
+          name: string | null
+          address: string
+          lat: number
+          lng: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          mapbox_id: string
+          name?: string | null
+          address: string
+          lat: number
+          lng: number
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['places']['Insert']>
+        Relationships: []
+      }
+      match_participants: {
+        Row: {
+          id: string
+          match_id: string
+          user_id: string | null
+          guest_name: string | null
+          role_in_match: 'player' | 'organizer' | 'both'
+          attendance_status: 'invited' | 'confirmed' | 'declined' | 'absent' | 'waitlist'
+          team: 'A' | 'B' | null
+          slot_index: number | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          match_id: string
+          user_id?: string | null
+          guest_name?: string | null
+          role_in_match: 'player' | 'organizer' | 'both'
+          attendance_status?: 'invited' | 'confirmed' | 'declined' | 'absent' | 'waitlist'
+          team?: 'A' | 'B' | null
+          slot_index?: number | null
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['match_participants']['Insert']>
+        Relationships: []
+      }
+      player_ratings: {
+        Row: {
+          id: string
+          match_id: string
+          rater_id: string
+          rated_user_id: string
+          rating: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          match_id: string
+          rater_id: string
+          rated_user_id: string
+          rating: number
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['player_ratings']['Insert']>
+        Relationships: []
+      }
+      goals: {
+        Row: {
+          id: string
+          match_id: string
+          team: 'A' | 'B'
+          minute: number | null
+          scorer_id: string | null
+          scorer_name: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          match_id: string
+          team: 'A' | 'B'
+          minute?: number | null
+          scorer_id?: string | null
+          scorer_name?: string | null
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['goals']['Insert']>
+        Relationships: []
+      }
+      badges: {
+        Row: {
+          id: string
+          user_id: string
+          badge_type: 'regular_player' | 'always_present' | 'recurring_organizer'
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          badge_type: 'regular_player' | 'always_present' | 'recurring_organizer'
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['badges']['Insert']>
+        Relationships: []
+      }
+      event_members: {
+        Row: {
+          id: string
+          event_id: string
+          user_id: string
+          role: 'member' | 'admin'
+          points: number
+          status: 'active' | 'invited' | 'left'
+          joined_at: string
+        }
+        Insert: {
+          id?: string
+          event_id: string
+          user_id: string
+          role?: 'member' | 'admin'
+          points?: number
+          status?: 'active' | 'invited' | 'left'
+          joined_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['event_members']['Insert']>
+        Relationships: []
+      }
+    }
+    Views: {
+      users_with_age: {
+        Row: Database['public']['Tables']['users']['Row'] & { age: number }
+        Relationships: []
+      }
+    }
+    Functions: {
+      delete_own_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      get_email_by_username: {
+        Args: { p_username: string }
+        Returns: string | null
+      }
+      promote_from_waitlist: {
+        Args: { p_match_id: string }
+        Returns: void
+      }
+      apply_match_points: {
+        Args: { p_match_id: string }
+        Returns: void
+      }
+      apply_cancel_penalty: {
+        Args: { p_match_id: string; p_user_id: string }
+        Returns: void
+      }
+    }
+    Enums: Record<string, never>
+  }
+}

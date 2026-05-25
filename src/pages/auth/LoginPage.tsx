@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
+import { Wordmark } from '@/components/layout/Wordmark'
+import { loginSchema, type LoginFormData } from '@/utils/validation'
+
+const inputClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 focus:bg-white/8 transition-all text-sm'
+
+export function LoginPage() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const redirectTo = searchParams.get('redirect') ?? '/'
+  const [serverError, setServerError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormData>({ resolver: zodResolver(loginSchema) })
+
+  async function onSubmit(data: LoginFormData) {
+    setServerError(null)
+    let email = data.identifier.trim()
+
+    if (!email.includes('@')) {
+      const { data: resolvedEmail, error } = await supabase
+        .rpc('get_email_by_username', { p_username: email })
+      if (error || !resolvedEmail) { setServerError('Usuario no encontrado.'); return }
+      email = resolvedEmail as string
+    }
+
+    const { error } = await supabase.auth.signInWithPassword({ email, password: data.password })
+    if (error) { setServerError('Email, usuario o contraseña incorrectos.'); return }
+    navigate(redirectTo)
+  }
+
+  async function handleGoogle() {
+    setServerError(null)
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+        queryParams: { prompt: 'select_account' },
+      },
+    })
+    if (error) {
+      setServerError(/not enabled|Unsupported provider/i.test(error.message)
+        ? 'El acceso con Google todavía no está habilitado.'
+        : error.message)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center px-5">
+
+      {/* Brand */}
+      <div className="mb-10 text-center">
+        <div className="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/30">
+          <span className="text-2xl">⚽</span>
+        </div>
+        <Wordmark />
+        <p className="text-gray-500 text-sm mt-1">Bienvenido de vuelta</p>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="w-full max-w-sm space-y-3">
+        <div>
+          <input {...register('identifier')} placeholder="Email o usuario" autoComplete="username" className={inputClass} />
+          {errors.identifier && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.identifier.message}</p>}
+        </div>
+
+        <div>
+          <div className="relative">
+            <input
+              {...register('password')}
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Contraseña"
+              className={`${inputClass} pr-11`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(v => !v)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+              tabIndex={-1}
+            >
+              {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
+          </div>
+          {errors.password && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.password.message}</p>}
+        </div>
+
+        {serverError && (
+          <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5">
+            <p className="text-red-400 text-sm">{serverError}</p>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50 text-white font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-emerald-500/20 mt-2"
+        >
+          {isSubmitting ? 'Ingresando...' : 'Ingresar'}
+        </button>
+
+        <div className="text-center">
+          <Link to="/forgot-password" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
+      </form>
+
+      <div className="w-full max-w-sm flex items-center gap-3 my-5">
+        <div className="flex-1 h-px bg-white/10" />
+        <span className="text-gray-600 text-xs">o</span>
+        <div className="flex-1 h-px bg-white/10" />
+      </div>
+
+      <button
+        onClick={handleGoogle}
+        className="w-full max-w-sm flex items-center justify-center gap-3 bg-white hover:bg-gray-100 active:scale-[0.98] text-gray-800 font-medium rounded-xl py-3.5 transition-all"
+      >
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/>
+          <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/>
+          <path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.82.96 4.05l3.01-2.33z"/>
+          <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.47.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/>
+        </svg>
+        Continuar con Google
+      </button>
+
+      <p className="text-gray-500 text-sm text-center mt-8">
+        ¿No tenés cuenta?{' '}
+        <Link to="/register" className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors">
+          Registrate
+        </Link>
+      </p>
+    </div>
+  )
+}

@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd /d \"d:\\\\playos-mvp\")",
+      "Bash(Get-ChildItem -Recurse -Force)",
+      "Bash(Select-Object -Property FullName)",
+      "Bash(Sort-Object FullName)",
+      "Bash(npx tsc *)",
+      "PowerShell(npx tsc --noEmit 2>&1)"
+    ]
+  }
+}
