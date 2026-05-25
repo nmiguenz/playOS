@@ -20,6 +20,7 @@ export type Database = {
           general_position: 'goalkeeper' | 'defender' | 'midfielder' | 'forward'
           specific_position: string | null
           favorite_event_id: string | null
+          global_points: number
           created_at: string
         }
         Insert: {
@@ -37,6 +38,7 @@ export type Database = {
           general_position: 'goalkeeper' | 'defender' | 'midfielder' | 'forward'
           specific_position?: string | null
           favorite_event_id?: string | null
+          global_points?: number
           created_at?: string
         }
         Update: Partial<Database['public']['Tables']['users']['Insert']>
@@ -127,6 +129,7 @@ export type Database = {
           formation_b: string | null
           team_a_name: string | null
           team_b_name: string | null
+          viewer_token: string | null
         }
         Insert: {
           id?: string
@@ -152,6 +155,7 @@ export type Database = {
           formation_b?: string | null
           team_a_name?: string | null
           team_b_name?: string | null
+          viewer_token?: string | null
         }
         Update: Partial<Database['public']['Tables']['matches']['Insert']>
         Relationships: []
@@ -188,6 +192,7 @@ export type Database = {
           attendance_status: 'invited' | 'confirmed' | 'declined' | 'absent' | 'waitlist'
           team: 'A' | 'B' | null
           slot_index: number | null
+          late_cancel: boolean
           created_at: string
         }
         Insert: {
@@ -199,6 +204,7 @@ export type Database = {
           attendance_status?: 'invited' | 'confirmed' | 'declined' | 'absent' | 'waitlist'
           team?: 'A' | 'B' | null
           slot_index?: number | null
+          late_cancel?: boolean
           created_at?: string
         }
         Update: Partial<Database['public']['Tables']['match_participants']['Insert']>
@@ -311,6 +317,30 @@ export type Database = {
       apply_cancel_penalty: {
         Args: { p_match_id: string; p_user_id: string }
         Returns: void
+      }
+      get_live_by_viewer_token: {
+        Args: { p_token: string }
+        Returns: unknown
+      }
+      veedor_start_match: {
+        Args: { p_token: string }
+        Returns: undefined
+      }
+      veedor_score_goal: {
+        Args: { p_token: string; p_team: string; p_minute: number; p_scorer_id: string | null; p_scorer_name: string | null }
+        Returns: string
+      }
+      veedor_undo_last_goal: {
+        Args: { p_token: string }
+        Returns: undefined
+      }
+      veedor_finish_match: {
+        Args: { p_token: string }
+        Returns: undefined
+      }
+      recalc_points_for_match: {
+        Args: { p_match_id: string }
+        Returns: undefined
       }
     }
     Enums: Record<string, never>

@@ -7,6 +7,9 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { formatMatchDate, formatTime, formatPosition } from '@/utils/formatters'
 import { teamName } from '@/utils/formations'
 import { participantFullName, participantShortName, participantInitials, participantPhoto } from '@/utils/participants'
+import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
+import { matchPointsBreakdown, topScorerUserIds } from '@/utils/points'
+import { PointsInfoButton } from '@/components/points/PointsInfoModal'
 import {
   rateableParticipants, ratingsRevealed, averageByPlayer, computeMvp, topScorers, votersCount,
   type RatingRow,
@@ -73,6 +76,7 @@ export function MatchDetailPage() {
   const [participants, setParticipants] = useState<MatchParticipantWithUser[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   // Invite by username
   const [searchQuery, setSearchQuery] = useState('')
@@ -89,6 +93,7 @@ export function MatchDetailPage() {
 
   // Copy link
   const [copied, setCopied] = useState(false)
+  const [veedorCopied, setVeedorCopied] = useState(false)
 
   // Team formation
   const [showTeamFormation, setShowTeamFormation] = useState(false)
@@ -213,12 +218,21 @@ export function MatchDetailPage() {
 
   async function handleAttendance(participantId: string, status: 'confirmed' | 'declined') {
     if (!match) return
-    setResponding(true)
     const participant = participants.find(p => p.id === participantId)
 
     if (status === 'confirmed') {
       const confirmedCount = participants.filter(p => p.attendance_status === 'confirmed').length
       const newStatus = confirmedCount < match.total_slots ? 'confirmed' : 'waitlist'
+      // Bloquear si el partido se solapa con otro donde el usuario ya está confirmado
+      if (newStatus === 'confirmed' && participant?.user_id) {
+        const conflict = await findConfirmedOverlap(participant.user_id, match)
+        if (conflict) {
+          setActionError(overlapMessage(conflict))
+          return
+        }
+      }
+      setActionError(null)
+      setResponding(true)
       await supabase.from('match_participants').update({ attendance_status: newStatus }).eq('id', participantId)
       // Ensure the player has an event_members row when confirmed into an event match
       if (newStatus === 'confirmed' && match.event_id && participant?.user_id) {
@@ -228,16 +242,16 @@ export function MatchDetailPage() {
         )
       }
     } else {
+      setResponding(true)
       const wasConfirmed = participant?.attendance_status === 'confirmed'
-      await supabase.from('match_participants').update({ attendance_status: 'declined' }).eq('id', participantId)
-      if (wasConfirmed && match.event_id && participant?.user_id) {
-        // Only apply point penalty if cancelling within 24h of match start
-        const matchStart = new Date(`${match.match_date}T${match.start_time}`)
-        const hoursUntilMatch = (matchStart.getTime() - Date.now()) / 3600000
-        if (hoursUntilMatch < 24) {
-          await supabase.rpc('apply_cancel_penalty', { p_match_id: match.id, p_user_id: participant.user_id })
-        }
-      }
+      // Cancelar con menos de 12h estando confirmado marca late_cancel: la
+      // penalización (-2) se materializa al finalizar el partido (recálculo).
+      const matchStart = new Date(`${match.match_date}T${match.start_time}`)
+      const hoursUntilMatch = (matchStart.getTime() - Date.now()) / 3600000
+      const lateCancel = wasConfirmed && hoursUntilMatch < 12
+      await supabase.from('match_participants')
+        .update({ attendance_status: 'declined', late_cancel: lateCancel })
+        .eq('id', participantId)
     }
 
     // Re-divide invited/waitlist so the next eligible player can confirm
@@ -535,6 +549,20 @@ export function MatchDetailPage() {
     setTimeout(() => setCopied(false), 2000)
   }
 
+  async function handleCopyVeedorLink() {
+    if (!match) return
+    let token = match.viewer_token
+    if (!token) {
+      token = crypto.randomUUID()
+      const { error: err } = await supabase.from('matches').update({ viewer_token: token }).eq('id', match.id)
+      if (err) return
+      setMatch({ ...match, viewer_token: token })
+    }
+    await navigator.clipboard.writeText(`${window.location.origin}/veedor/${token}`)
+    setVeedorCopied(true)
+    setTimeout(() => setVeedorCopied(false), 2000)
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
@@ -576,7 +604,8 @@ export function MatchDetailPage() {
   const canManage = isOrganizer && (match.status === 'created' || match.status === 'full')
   const teamsFormed = confirmed.some(p => p.team === 'A' || p.team === 'B')
   const matchStartMs = new Date(`${match.match_date}T${match.start_time}`).getTime()
-  const isMatchTime = nowTs >= matchStartMs
+  // El partido solo se puede iniciar desde 15 minutos antes de la hora fijada
+  const canStart = nowTs >= matchStartMs - 15 * 60 * 1000
 
   // Current user's own participation (drives the quick confirm / cancel actions)
   const myParticipant = participants.find(p => p.user_id === session?.user.id)
@@ -603,6 +632,26 @@ export function MatchDetailPage() {
 
   // Goleador destacado: the top scorer(s) of the match
   const topScorerLine = scorers[0] ?? null
+
+  // Desglose de puntos por jugador (registrados). MVP sin gate de reveal para que
+  // coincida con el total que calcula el SQL.
+  const pointsMvpId = computeMvp(matchRatings, confirmed)?.participant.user_id ?? null
+  const pointsTopScorers = topScorerUserIds(goals)
+  const pointsRows = participants
+    .filter(p => p.user_id)
+    .map(p => ({
+      p,
+      bd: matchPointsBreakdown({
+        attendanceStatus: p.attendance_status,
+        team: p.team,
+        winningTeam: match.winning_team,
+        lateCancel: p.late_cancel,
+        isMvp: p.user_id === pointsMvpId,
+        isTopScorer: !!p.user_id && pointsTopScorers.has(p.user_id),
+      }),
+    }))
+    .filter(r => r.p.attendance_status === 'confirmed' || r.bd.total !== 0)
+    .sort((a, b) => b.bd.total - a.bd.total)
 
   // Mejores por equipo (cuando revealed)
   const toEntry = (p: MatchParticipantWithUser): TeamRatingEntry => ({
@@ -635,8 +684,8 @@ export function MatchDetailPage() {
       />
 
       <div className="px-4 py-6 space-y-6">
-        {/* Low attendance warning modal */}
-        {showLowAttendanceWarning && isOrganizer && (
+        {/* Low attendance warning modal — se oculta solo al alcanzar el mínimo */}
+        {showLowAttendanceWarning && isOrganizer && confirmedCount < minRequired && (
           <div className="bg-yellow-500/10 border border-yellow-500/25 rounded-2xl p-4 space-y-3">
             <p className="text-yellow-300 text-sm font-semibold">Pocos jugadores confirmados</p>
             <p className="text-gray-300 text-sm">
@@ -832,6 +881,35 @@ export function MatchDetailPage() {
               </div>
             )}
 
+            {/* Tabla de puntos del partido */}
+            {pointsRows.length > 0 && (
+              <div className="bg-gray-900 rounded-xl overflow-hidden">
+                <div className="flex items-center gap-1.5 px-4 pt-3 pb-1">
+                  <h3 className="text-white font-semibold text-sm">Puntos del partido</h3>
+                  <PointsInfoButton />
+                </div>
+                <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-2 px-4 py-2 border-b border-gray-800">
+                  <span className="text-gray-500 text-[10px] font-medium">Jugador</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-8">ASI</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-8">RES</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-8">GOL</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-8">MVP</span>
+                </div>
+                {pointsRows.map(({ p, bd }) => (
+                  <div key={p.id} className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-2 px-4 py-2 border-b border-gray-800/40 last:border-0 items-center">
+                    <span className="text-white text-sm truncate flex items-center gap-2">
+                      <span className="truncate">{participantShortName(p)}</span>
+                      <span className="text-emerald-400 text-xs font-bold shrink-0">{bd.total > 0 ? `+${bd.total}` : bd.total} pts</span>
+                    </span>
+                    <span className="text-gray-300 text-xs text-right w-8">{bd.asist || (bd.penal ? bd.penal : '—')}</span>
+                    <span className="text-gray-300 text-xs text-right w-8">{bd.resultado || '—'}</span>
+                    <span className="text-gray-300 text-xs text-right w-8">{bd.goleador || '—'}</span>
+                    <span className="text-gray-300 text-xs text-right w-8">{bd.mvp || '—'}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Mejores de cada equipo (gated por 50%) */}
             {eligible > 0 && (
               revealed ? (
@@ -872,6 +950,12 @@ export function MatchDetailPage() {
           </div>
         )}
 
+        {actionError && (
+          <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3">
+            <p className="text-red-300 text-sm">{actionError}</p>
+          </div>
+        )}
+
         {/* Quick confirm — invited player, prominent action right under the detail */}
         {canRespond && myCanConfirm && (
           <button
@@ -883,8 +967,8 @@ export function MatchDetailPage() {
           </button>
         )}
 
-        {/* Match-time prompt — appears once the scheduled start time is reached */}
-        {canManage && isMatchTime && (
+        {/* Match-time prompt — solo aparece desde 15 min antes de la hora fijada */}
+        {canManage && canStart && (
           <div className="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-4 space-y-3">
             <p className="text-blue-300 text-sm font-semibold">Es la hora del partido</p>
             <p className="text-gray-300 text-sm">¿Ya empezó? Iniciá el partido para registrar los goles en vivo.</p>
@@ -896,16 +980,6 @@ export function MatchDetailPage() {
               Iniciar partido
             </button>
           </div>
-        )}
-
-        {/* Start match — above team formation, once the formations are confirmed */}
-        {canManage && confirmedCount >= 2 && teamsFormed && !isMatchTime && (
-          <button
-            onClick={handleStartMatch}
-            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-lg py-3 transition-colors"
-          >
-            Iniciar partido
-          </button>
         )}
 
         {/* Team formation — below the general detail */}
@@ -1068,6 +1142,22 @@ export function MatchDetailPage() {
                 ))}
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Compartir modo veedor — organizer, partido no finalizado */}
+        {isOrganizer && match.status !== 'finished' && match.status !== 'cancelled' && (
+          <div className="bg-gray-900 rounded-xl p-4 space-y-2">
+            <h3 className="text-white font-semibold text-sm">Modo veedor</h3>
+            <p className="text-gray-500 text-xs">
+              Compartí este enlace con quien va a registrar el partido en vivo (goles, inicio). Puede entrar sin cuenta.
+            </p>
+            <button
+              onClick={handleCopyVeedorLink}
+              className="w-full border border-gray-700 rounded-lg py-2 text-sm text-gray-300 hover:border-emerald-500 hover:text-emerald-400 transition-colors"
+            >
+              {veedorCopied ? '✓ Link de veedor copiado' : '👁️ Copiar link de veedor'}
+            </button>
           </div>
         )}
 

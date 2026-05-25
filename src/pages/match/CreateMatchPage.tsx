@@ -1,23 +1,16 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { MapPin } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { createMatchSchema, type CreateMatchFormData } from '@/utils/validation'
+import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { LocationAutocomplete, type LocationValue } from '@/components/location/LocationAutocomplete'
 import type { Database } from '@/types/database.types'
 
 type Event = Database['public']['Tables']['events']['Row']
-
-const GOOGLE_KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY as string
-
-interface GoogleSuggestion {
-  placeId: string
-  mainText: string
-  secondaryText: string
-}
 
 const inputClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 focus:bg-white/8 transition-all text-sm'
 
@@ -39,11 +32,13 @@ export function CreateMatchPage() {
   const [willPlay, setWillPlay] = useState(true)
   const [serverError, setServerError] = useState<string | null>(null)
 
-  // Location state
-  const [locationName, setLocationName] = useState(preselectedLocationName)
-  const [suggestions, setSuggestions] = useState<GoogleSuggestion[]>([])
-  const [showSuggestions, setShowSuggestions] = useState(false)
-  const locationTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [location, setLocation] = useState<LocationValue>({
+    location_name: preselectedLocationName,
+    location_address: preselectedLocationAddress,
+    location_lat: preselectedLocationLat ?? null,
+    location_lng: preselectedLocationLng ?? null,
+    place_id: preselectedPlaceId ?? null,
+  })
 
   const {
     register,
@@ -76,106 +71,56 @@ export function CreateMatchPage() {
       .then(({ data }) => setEvents(data ?? []))
   }, [session])
 
+  // Mantener el form (react-hook-form) sincronizado con el estado de ubicación
+  useEffect(() => {
+    setValue('location_name', location.location_name || undefined)
+    setValue('location_address', location.location_address)
+    setValue('location_lat', location.location_lat ?? undefined)
+    setValue('location_lng', location.location_lng ?? undefined)
+    setValue('place_id', location.place_id ?? undefined)
+  }, [location, setValue])
+
+  // Precargar el lugar habitual del evento cuando viene preseleccionado por URL
+  // y no se pasó una ubicación explícita por query param.
+  useEffect(() => {
+    if (preselectedEventId && events.length > 0 && !preselectedLocationName) {
+      handleEventChange(preselectedEventId)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, preselectedEventId])
+
   // Pre-fill location from event when event is selected
-  async function handleEventChange(eventId: string) {
+  function handleEventChange(eventId: string) {
     setValue('event_id', eventId)
     if (!eventId) return
     const selectedEvent = events.find(e => e.id === eventId)
     if (!selectedEvent) return
-    if (selectedEvent.location_name && !locationName) {
-      setLocationName(selectedEvent.location_name)
-      setValue('location_name', selectedEvent.location_name)
-      if (selectedEvent.location_address) {
-        setValue('location_address', selectedEvent.location_address)
-      }
-      if (selectedEvent.location_lat) setValue('location_lat', selectedEvent.location_lat)
-      if (selectedEvent.location_lng) setValue('location_lng', selectedEvent.location_lng)
-      if (selectedEvent.place_id) setValue('place_id', selectedEvent.place_id)
-    }
-  }
-
-  function handleLocationNameChange(value: string) {
-    setLocationName(value)
-    setValue('location_name', value || undefined)
-    setSuggestions([])
-
-    if (locationTimeout.current) clearTimeout(locationTimeout.current)
-    if (value.trim().length < 3) { setShowSuggestions(false); return }
-
-    locationTimeout.current = setTimeout(async () => {
-      if (!GOOGLE_KEY) return
-      const res = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': GOOGLE_KEY },
-        body: JSON.stringify({ input: value, languageCode: 'es' }),
+    if (selectedEvent.location_name && !location.location_name) {
+      setLocation({
+        location_name: selectedEvent.location_name,
+        location_address: selectedEvent.location_address ?? '',
+        location_lat: selectedEvent.location_lat ?? null,
+        location_lng: selectedEvent.location_lng ?? null,
+        place_id: selectedEvent.place_id ?? null,
       })
-      const json = await res.json()
-      const items: GoogleSuggestion[] = (json.suggestions ?? []).map(
-        (s: { placePrediction: { placeId: string; structuredFormat: { mainText: { text: string }; secondaryText: { text: string } } } }) => ({
-          placeId: s.placePrediction.placeId,
-          mainText: s.placePrediction.structuredFormat.mainText.text,
-          secondaryText: s.placePrediction.structuredFormat.secondaryText?.text ?? '',
-        }),
-      )
-      setSuggestions(items)
-      setShowSuggestions(items.length > 0)
-    }, 400)
-  }
-
-  async function handlePlaceSelect(suggestion: GoogleSuggestion) {
-    setShowSuggestions(false)
-    setSuggestions([])
-    setLocationName(suggestion.mainText)
-    setValue('location_name', suggestion.mainText)
-
-    // Check Supabase cache first (reusing mapbox_id column for Google place IDs)
-    const { data: cached } = await supabase
-      .from('places')
-      .select('*')
-      .eq('mapbox_id', suggestion.placeId)
-      .maybeSingle()
-
-    if (cached) {
-      setValue('location_address', cached.address)
-      setValue('location_lat', cached.lat)
-      setValue('location_lng', cached.lng)
-      setValue('place_id', cached.id)
-      return
     }
-
-    // Fetch place details from Google for address + coordinates
-    const res = await fetch(
-      `https://places.googleapis.com/v1/places/${suggestion.placeId}?fields=id,displayName,formattedAddress,location`,
-      { headers: { 'X-Goog-Api-Key': GOOGLE_KEY } },
-    )
-    const detail = await res.json()
-    const address: string = detail.formattedAddress ?? `${suggestion.mainText}, ${suggestion.secondaryText}`
-    const lat: number = detail.location?.latitude ?? 0
-    const lng: number = detail.location?.longitude ?? 0
-
-    const { data: inserted } = await supabase
-      .from('places')
-      .insert({ mapbox_id: suggestion.placeId, name: suggestion.mainText, address, lat, lng })
-      .select()
-      .single()
-
-    setValue('location_address', address)
-    setValue('location_lat', lat)
-    setValue('location_lng', lng)
-    setValue('place_id', inserted!.id)
-  }
-
-  function handleAddressChange(value: string) {
-    setValue('location_address', value)
-    // Clear coords if user manually edits address after selecting from autocomplete
-    setValue('location_lat', undefined)
-    setValue('location_lng', undefined)
-    setValue('place_id', undefined)
   }
 
   async function onSubmit(data: CreateMatchFormData) {
     if (!session) return
     setServerError(null)
+
+    // Si el organizador va a jugar, no permitir crear un partido que se solape
+    // con otro donde ya está confirmado.
+    if (willPlay) {
+      const conflict = await findConfirmedOverlap(session.user.id, {
+        id: '',
+        match_date: data.match_date,
+        start_time: data.start_time,
+        estimated_duration_minutes: data.estimated_duration_minutes,
+      })
+      if (conflict) { setServerError(overlapMessage(conflict)); return }
+    }
 
     const { data: match, error } = await supabase
       .from('matches')
@@ -318,53 +263,11 @@ export function CreateMatchPage() {
           )}
         </div>
 
-        {/* Location: nombre (opcional, con autocomplete) */}
-        <div className="relative">
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">
-            Nombre del lugar <span className="text-gray-600">(opcional)</span>
-          </label>
-          <div className="relative">
-            <MapPin size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600 pointer-events-none" />
-            <input
-              value={locationName}
-              onChange={(e) => handleLocationNameChange(e.target.value)}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-              onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-              placeholder="Club Atlético, Estadio..."
-              className={`${inputClass} pl-9`}
-            />
-          </div>
-          <input type="hidden" {...register('location_name')} />
-
-          {showSuggestions && (
-            <ul className="absolute z-20 left-0 right-0 mt-1 bg-gray-900 border border-white/10 rounded-xl overflow-hidden shadow-2xl">
-              {suggestions.map((s) => (
-                <li
-                  key={s.placeId}
-                  onMouseDown={() => handlePlaceSelect(s)}
-                  className="px-4 py-3 cursor-pointer hover:bg-white/5 border-b border-white/5 last:border-0"
-                >
-                  <p className="text-white text-sm font-medium">{s.mainText}</p>
-                  <p className="text-gray-500 text-xs mt-0.5 truncate">{s.secondaryText}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Dirección (requerida, auto-filled o manual) */}
-        <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Dirección</label>
-          <input
-            {...register('location_address')}
-            onChange={(e) => handleAddressChange(e.target.value)}
-            placeholder="Av. Figueroa Alcorta 7597, Buenos Aires"
-            className={inputClass}
-          />
-          {errors.location_address && (
-            <p className="text-red-400 text-xs mt-1.5 px-1">{errors.location_address.message}</p>
-          )}
-        </div>
+        <LocationAutocomplete
+          value={location}
+          onChange={setLocation}
+          addressError={errors.location_address?.message}
+        />
 
         <div>
           <label className="block text-gray-500 text-xs mb-1.5 px-1">Cupos totales</label>

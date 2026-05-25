@@ -21,6 +21,7 @@ import { EventDetailPage } from '@/pages/event/EventDetailPage'
 import { EventHistoryPage } from '@/pages/event/EventHistoryPage'
 import { EditEventPage } from '@/pages/event/EditEventPage'
 import { InvitePage } from '@/pages/invite/InvitePage'
+import { VeedorPage } from '@/pages/veedor/VeedorPage'
 import { ProfilePage } from '@/pages/profile/ProfilePage'
 import { ProfileHistoryPage } from '@/pages/profile/ProfileHistoryPage'
 
@@ -69,6 +70,7 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/complete-profile" element={<CompleteProfilePage />} />
         <Route path="/invite/:token" element={<InvitePage />} />
+        <Route path="/veedor/:token" element={<VeedorPage />} />
 
         <Route path="/" element={<ProtectedRoute><AppLayout><HomePage /></AppLayout></ProtectedRoute>} />
         <Route path="/matches/new" element={<ProtectedRoute><AppLayout><CreateMatchPage /></AppLayout></ProtectedRoute>} />

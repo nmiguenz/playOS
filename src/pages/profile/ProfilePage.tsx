@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { BadgeList } from '@/components/profile/BadgeList'
+import { PointsInfoButton } from '@/components/points/PointsInfoModal'
 import { formatMatchDate, formatCommitmentRatio, formatPosition } from '@/utils/formatters'
 import type { UserProfile, UserStats, MatchWithDetails, EventWithDetails } from '@/types/app.types'
 import type { BadgeType } from '@/types/app.types'
@@ -330,11 +331,11 @@ export function ProfilePage() {
   }
 
   const initials = `${profile.first_name[0]}${profile.last_name[0]}`.toUpperCase()
-  // Same logic as inside events: active matches always show; from the history (finished)
-  // only the 5 most recent, with a button to the full history page.
+  // El historial del perfil muestra solo partidos finalizados (los 5 más recientes,
+  // con botón al historial completo). Los partidos programados / en curso se ven en
+  // Home y en el Evento, no acá.
   const finishedMatches = history.filter((h) => h.matches?.status === 'finished')
-  const activeHistory = history.filter((h) => ['created', 'full', 'in_progress'].includes(h.matches?.status ?? ''))
-  const visibleHistory = [...activeHistory, ...finishedMatches.slice(0, 5)]
+  const visibleHistory = finishedMatches.slice(0, 5)
   const historyHref = isOwnProfile ? '/profile/history' : `/profile/${username}/history`
 
   return (
@@ -507,6 +508,15 @@ export function ProfilePage() {
         {photoError && (
           <p className="text-red-400 text-xs px-1">{photoError}</p>
         )}
+
+        {/* Puntos globales */}
+        <div className="bg-gradient-to-br from-emerald-500/15 to-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <p className="text-gray-300 text-sm font-medium">Puntos</p>
+            <PointsInfoButton />
+          </div>
+          <p className="text-emerald-400 text-3xl font-bold">{profile.global_points ?? 0}</p>
+        </div>
 
         {/* Stats grid */}
         {stats && (

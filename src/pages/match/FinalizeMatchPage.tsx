@@ -121,9 +121,7 @@ export function FinalizeMatchPage() {
       return
     }
 
-    if (match.event_id) {
-      await supabase.rpc('apply_match_points', { p_match_id: id })
-    }
+    await supabase.rpc('recalc_points_for_match', { p_match_id: id })
 
     setSubmitting(false)
     setStep('ratings')

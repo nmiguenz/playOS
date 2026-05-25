@@ -21,6 +21,7 @@ export interface UserProfile {
   general_position: GeneralPosition
   specific_position: string | null
   favorite_event_id: string | null
+  global_points: number
   created_at: string
 }
 
@@ -59,6 +60,7 @@ export interface MatchWithDetails {
   formation_b: string | null
   team_a_name: string | null
   team_b_name: string | null
+  viewer_token: string | null
 }
 
 export interface EventMember {
@@ -98,6 +100,7 @@ export interface MatchParticipantWithUser {
   team: Team | null
   slot_index: number | null
   guest_name: string | null
+  late_cancel: boolean
   created_at: string
   users: UserProfile | null
 }

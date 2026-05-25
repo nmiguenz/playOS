@@ -1,18 +1,10 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { MapPin } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { LocationAutocomplete, type LocationValue } from '@/components/location/LocationAutocomplete'
 import type { EventWithDetails } from '@/types/app.types'
-
-const GOOGLE_KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY as string
-
-interface GoogleSuggestion {
-  placeId: string
-  mainText: string
-  secondaryText: string
-}
 
 const DAYS = [
   { value: 0, label: 'Domingo' },
@@ -44,15 +36,9 @@ export function EditEventPage() {
   const [dayOfWeek, setDayOfWeek] = useState<number | ''>('')
   const [startTime, setStartTime] = useState('')
 
-  // Location state
-  const [locationName, setLocationName] = useState('')
-  const [locationAddress, setLocationAddress] = useState('')
-  const [locationLat, setLocationLat] = useState<number | null>(null)
-  const [locationLng, setLocationLng] = useState<number | null>(null)
-  const [placeId, setPlaceId] = useState<string | null>(null)
-  const [suggestions, setSuggestions] = useState<GoogleSuggestion[]>([])
-  const [showSuggestions, setShowSuggestions] = useState(false)
-  const locationTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [location, setLocation] = useState<LocationValue>({
+    location_name: '', location_address: '', location_lat: null, location_lng: null, place_id: null,
+  })
 
   useEffect(() => {
     if (!id) return
@@ -65,11 +51,13 @@ export function EditEventPage() {
       setFrequency(ev.frequency ?? '')
       setDayOfWeek(ev.day_of_week ?? '')
       setStartTime(ev.start_time ?? '')
-      setLocationName(ev.location_name ?? '')
-      setLocationAddress(ev.location_address ?? '')
-      setLocationLat(ev.location_lat ?? null)
-      setLocationLng(ev.location_lng ?? null)
-      setPlaceId(ev.place_id ?? null)
+      setLocation({
+        location_name: ev.location_name ?? '',
+        location_address: ev.location_address ?? '',
+        location_lat: ev.location_lat ?? null,
+        location_lng: ev.location_lng ?? null,
+        place_id: ev.place_id ?? null,
+      })
       setLoading(false)
     })
   }, [id])
@@ -88,73 +76,6 @@ export function EditEventPage() {
       })
   }, [id, session, navigate])
 
-  function handleLocationNameChange(value: string) {
-    setLocationName(value)
-    setPlaceId(null)
-    setSuggestions([])
-    if (locationTimeout.current) clearTimeout(locationTimeout.current)
-    if (value.trim().length < 3) { setShowSuggestions(false); return }
-
-    locationTimeout.current = setTimeout(async () => {
-      if (!GOOGLE_KEY) return
-      const res = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': GOOGLE_KEY },
-        body: JSON.stringify({ input: value, languageCode: 'es' }),
-      })
-      const json = await res.json()
-      const items: GoogleSuggestion[] = (json.suggestions ?? []).map(
-        (s: { placePrediction: { placeId: string; structuredFormat: { mainText: { text: string }; secondaryText: { text: string } } } }) => ({
-          placeId: s.placePrediction.placeId,
-          mainText: s.placePrediction.structuredFormat.mainText.text,
-          secondaryText: s.placePrediction.structuredFormat.secondaryText?.text ?? '',
-        }),
-      )
-      setSuggestions(items)
-      setShowSuggestions(items.length > 0)
-    }, 400)
-  }
-
-  async function handlePlaceSelect(suggestion: GoogleSuggestion) {
-    setShowSuggestions(false)
-    setSuggestions([])
-    setLocationName(suggestion.mainText)
-
-    const { data: cached } = await supabase
-      .from('places')
-      .select('*')
-      .eq('mapbox_id', suggestion.placeId)
-      .maybeSingle()
-
-    if (cached) {
-      setLocationAddress(cached.address)
-      setLocationLat(cached.lat)
-      setLocationLng(cached.lng)
-      setPlaceId(cached.id)
-      return
-    }
-
-    const res = await fetch(
-      `https://places.googleapis.com/v1/places/${suggestion.placeId}?fields=id,displayName,formattedAddress,location`,
-      { headers: { 'X-Goog-Api-Key': GOOGLE_KEY } },
-    )
-    const detail = await res.json()
-    const address: string = detail.formattedAddress ?? `${suggestion.mainText}, ${suggestion.secondaryText}`
-    const lat: number = detail.location?.latitude ?? 0
-    const lng: number = detail.location?.longitude ?? 0
-
-    const { data: inserted } = await supabase
-      .from('places')
-      .insert({ mapbox_id: suggestion.placeId, name: suggestion.mainText, address, lat, lng })
-      .select()
-      .single()
-
-    setLocationAddress(address)
-    setLocationLat(lat)
-    setLocationLng(lng)
-    setPlaceId(inserted!.id)
-  }
-
   async function handleFinishEvent() {
     if (!id) return
     setFinishing(true)
@@ -172,11 +93,11 @@ export function EditEventPage() {
       frequency: frequency || null,
       day_of_week: dayOfWeek !== '' ? Number(dayOfWeek) : null,
       start_time: startTime || null,
-      location_name: locationName || null,
-      location_address: locationAddress || null,
-      location_lat: locationLat,
-      location_lng: locationLng,
-      place_id: placeId,
+      location_name: location.location_name || null,
+      location_address: location.location_address || null,
+      location_lat: location.location_lat,
+      location_lng: location.location_lng,
+      place_id: location.place_id,
     }).eq('id', id)
 
     if (error) {
@@ -220,49 +141,7 @@ export function EditEventPage() {
         </div>
 
         {/* Lugar habitual */}
-        <div className="relative">
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">
-            Lugar habitual <span className="text-gray-600">(opcional)</span>
-          </label>
-          <div className="relative">
-            <MapPin size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600 pointer-events-none" />
-            <input
-              value={locationName}
-              onChange={e => handleLocationNameChange(e.target.value)}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-              onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-              placeholder="Club Atlético, Estadio..."
-              className={`${inputClass} pl-9`}
-            />
-          </div>
-
-          {showSuggestions && (
-            <ul className="absolute z-20 left-0 right-0 mt-1 bg-gray-900 border border-white/10 rounded-xl overflow-hidden shadow-2xl">
-              {suggestions.map((s) => (
-                <li
-                  key={s.placeId}
-                  onMouseDown={() => handlePlaceSelect(s)}
-                  className="px-4 py-3 cursor-pointer hover:bg-white/5 border-b border-white/5 last:border-0"
-                >
-                  <p className="text-white text-sm font-medium">{s.mainText}</p>
-                  <p className="text-gray-500 text-xs mt-0.5 truncate">{s.secondaryText}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {locationAddress && (
-          <div>
-            <label className="block text-gray-500 text-xs mb-1.5 px-1">Dirección</label>
-            <input
-              value={locationAddress}
-              onChange={e => { setLocationAddress(e.target.value); setLocationLat(null); setLocationLng(null); setPlaceId(null) }}
-              placeholder="Av. Corrientes 1234, Buenos Aires"
-              className={inputClass}
-            />
-          </div>
-        )}
+        <LocationAutocomplete value={location} onChange={setLocation} nameLabel="Lugar habitual" />
 
         {/* Frecuencia */}
         <div>

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { formatMatchDate, formatTime } from '@/utils/formatters'
+import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
 import type { MatchWithDetails } from '@/types/app.types'
 
 export function InvitePage() {
@@ -60,6 +61,14 @@ export function InvitePage() {
     if (!session || !match) return
     setJoining(true)
     setError(null)
+
+    // Bloquear si el partido se solapa con otro donde ya está confirmado
+    const conflict = await findConfirmedOverlap(session.user.id, match)
+    if (conflict) {
+      setError(overlapMessage(conflict))
+      setJoining(false)
+      return
+    }
 
     const { error: err } = await supabase.from('match_participants').upsert(
       {

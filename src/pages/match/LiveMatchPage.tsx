@@ -41,8 +41,26 @@ export function LiveMatchPage() {
       ])
 
       if (matchData) {
+        // Control de acceso: solo el organizador, los jugadores confirmados, o
+        // —si el partido pertenece a un evento— los miembros activos del evento.
+        const uid = session?.user.id
+        const isOrg = matchData.created_by === uid
+        const isConfirmed = (partData ?? []).some(p => p.user_id === uid)
+        let isEventMember = false
+        if (!isOrg && !isConfirmed && matchData.event_id && uid) {
+          const { data: mem } = await supabase
+            .from('event_members').select('id')
+            .eq('event_id', matchData.event_id).eq('user_id', uid).eq('status', 'active')
+            .maybeSingle()
+          isEventMember = !!mem
+        }
+        if (!isOrg && !isConfirmed && !isEventMember) {
+          navigate('/', { replace: true })
+          return
+        }
+
         setMatch(matchData)
-        setIsOrganizer(matchData.created_by === session?.user.id)
+        setIsOrganizer(isOrg)
         if (matchData.started_at) {
           const startMs = new Date(matchData.started_at).getTime()
           const tick = () => setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startMs) / 1000)))
@@ -226,23 +244,26 @@ export function LiveMatchPage() {
           onScore={(p) => scoreGoal(p.team as 'A' | 'B', p)}
         />
 
-        {/* Unattributed team goals — organizer fallback */}
+        {/* Gol a favor del equipo sin asignar autor — fallback del organizador */}
         {isOrganizer && match.status === 'in_progress' && (
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              onClick={() => scoreGoal('A')}
-              disabled={busy}
-              className="bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
-            >
-              ⚽ Gol {nameA}
-            </button>
-            <button
-              onClick={() => scoreGoal('B')}
-              disabled={busy}
-              className="bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
-            >
-              ⚽ Gol {nameB}
-            </button>
+          <div className="space-y-1.5">
+            <p className="text-gray-500 text-[11px] px-1">Gol a favor sin asignar quién lo hizo</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={() => scoreGoal('A')}
+                disabled={busy}
+                className="bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+              >
+                ⚽ Gol {nameA}
+              </button>
+              <button
+                onClick={() => scoreGoal('B')}
+                disabled={busy}
+                className="bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+              >
+                ⚽ Gol {nameB}
+              </button>
+            </div>
           </div>
         )}
 
