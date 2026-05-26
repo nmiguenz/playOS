@@ -888,25 +888,33 @@ export function MatchDetailPage() {
                   <h3 className="text-white font-semibold text-sm">Puntos del partido</h3>
                   <PointsInfoButton />
                 </div>
-                <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-2 px-4 py-2 border-b border-gray-800">
+                <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto_auto_auto] gap-x-2 px-3 py-2 border-b border-gray-800">
                   <span className="text-gray-500 text-[10px] font-medium">Jugador</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-8">ASI</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-8">RES</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-8">GOL</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-8">MVP</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-7">PTS</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-6">ASI</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-5">G</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-5">E</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-5">P</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-6">GOL</span>
+                  <span className="text-gray-500 text-[10px] font-medium text-right w-7">MVP</span>
                 </div>
-                {pointsRows.map(({ p, bd }) => (
-                  <div key={p.id} className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-2 px-4 py-2 border-b border-gray-800/40 last:border-0 items-center">
-                    <span className="text-white text-sm truncate flex items-center gap-2">
-                      <span className="truncate">{participantShortName(p)}</span>
-                      <span className="text-emerald-400 text-xs font-bold shrink-0">{bd.total > 0 ? `+${bd.total}` : bd.total} pts</span>
-                    </span>
-                    <span className="text-gray-300 text-xs text-right w-8">{bd.asist || (bd.penal ? bd.penal : '—')}</span>
-                    <span className="text-gray-300 text-xs text-right w-8">{bd.resultado || '—'}</span>
-                    <span className="text-gray-300 text-xs text-right w-8">{bd.goleador || '—'}</span>
-                    <span className="text-gray-300 text-xs text-right w-8">{bd.mvp || '—'}</span>
-                  </div>
-                ))}
+                {pointsRows.map(({ p, bd }) => {
+                  const outcome = p.attendance_status === 'confirmed' && match.winning_team && p.team
+                    ? (match.winning_team === 'draw' ? 'E' : match.winning_team === p.team ? 'G' : 'P')
+                    : null
+                  return (
+                    <div key={p.id} className="grid grid-cols-[1fr_auto_auto_auto_auto_auto_auto_auto] gap-x-2 px-3 py-2.5 border-b border-gray-800/40 last:border-0 items-center">
+                      <span className="text-white text-xs font-medium truncate">{participantFullName(p)}</span>
+                      <span className="text-emerald-400 text-xs font-bold text-right w-7">{bd.total > 0 ? `+${bd.total}` : bd.total}</span>
+                      <span className="text-gray-300 text-xs text-right w-6">{bd.asist || (bd.penal ? bd.penal : '—')}</span>
+                      <span className="text-gray-300 text-xs text-right w-5">{outcome === 'G' ? bd.resultado : '—'}</span>
+                      <span className="text-gray-300 text-xs text-right w-5">{outcome === 'E' ? bd.resultado : '—'}</span>
+                      <span className="text-gray-300 text-xs text-right w-5">{outcome === 'P' ? bd.resultado : '—'}</span>
+                      <span className="text-gray-300 text-xs text-right w-6">{bd.goleador || '—'}</span>
+                      <span className="text-gray-300 text-xs text-right w-7">{bd.mvp || '—'}</span>
+                    </div>
+                  )
+                })}
               </div>
             )}
 

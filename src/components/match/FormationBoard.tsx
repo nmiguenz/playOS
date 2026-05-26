@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
 import type { MatchParticipantWithUser } from '@/types/app.types'
 import {
   FOOTBALL_TYPE_LABEL, formationOptions, defaultFormation, rowsForTeam,
-  slotPositions, autoAssign, teamSizes,
+  slotPositions, autoAssign, teamSizes, parseFormation,
 } from '@/utils/formations'
 import { participantInitials, participantShortName, participantPhoto } from '@/utils/participants'
 
@@ -19,6 +19,17 @@ const POS_BORDER: Record<string, string> = {
 }
 
 type Assign = Record<string, { team: 'A' | 'B'; slot: number }>
+
+// Una formación "encaja" si su total (arquero + jugadores de campo) = tamaño del equipo.
+// Si la formación guardada quedó chica (se sumaron jugadores luego de crear el partido),
+// se usa la formación por defecto del tamaño actual para que haya slots para todos.
+function fitFormation(formation: string | null, size: number): string {
+  if (formation) {
+    const rows = parseFormation(formation)
+    if (rows.length > 0 && rows.reduce((a, b) => a + b, 0) + 1 === size) return formation
+  }
+  return defaultFormation(size)
+}
 
 interface Props {
   matchId: string
@@ -84,40 +95,43 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
   const n = confirmed.length
   const [sizeA, sizeB] = teamSizes(n)
 
+  // Formaciones de arranque ajustadas al tamaño actual del equipo.
+  const startFormA = fitFormation(initialFormationA, sizeA)
+  const startFormB = fitFormation(initialFormationB, sizeB)
+
   const savedComplete = confirmed.length > 0 && confirmed.every(p => p.team && p.slot_index != null)
 
   const [assign, setAssign] = useState<Assign>(() => {
-    const saved: Assign = {}
-    const unplaced: MatchParticipantWithUser[] = []
-    for (const p of confirmed) {
-      if (p.team && p.slot_index != null) saved[p.id] = { team: p.team, slot: p.slot_index }
-      else unplaced.push(p)
+    // Se preserva la ubicación guardada SOLO si es consistente: todos los
+    // confirmados tienen lugar, sin colisiones (dos en el mismo slot) y con una
+    // formación que encaja en el tamaño actual. Si no, se auto-asigna todo limpio
+    // (caso típico: se sumaron jugadores luego de formar equipos, o datos viejos).
+    const placed = confirmed.filter(p => p.team && p.slot_index != null)
+    const everyonePlaced = placed.length === confirmed.length
+    const formationsFit = startFormA === initialFormationA && startFormB === initialFormationB
+
+    let collision = false
+    const seen = new Set<string>()
+    for (const p of placed) {
+      const k = `${p.team}:${p.slot_index}`
+      if (seen.has(k)) { collision = true; break }
+      seen.add(k)
     }
-    if (Object.keys(saved).length === 0) {
-      return autoAssign(
-        confirmed.map(p => ({ id: p.id, position: p.users?.general_position ?? 'midfielder' })),
-        rowsForTeam(initialFormationA, sizeA),
-        rowsForTeam(initialFormationB, sizeB),
-      )
+
+    if (everyonePlaced && !collision && formationsFit) {
+      const saved: Assign = {}
+      for (const p of placed) saved[p.id] = { team: p.team!, slot: p.slot_index! }
+      return saved
     }
-    // Preserve saved positions; drop any newcomers into the first free slots
-    const next = { ...saved }
-    const occupied = new Set(Object.values(saved).map(a => `${a.team}:${a.slot}`))
-    const allSlots = [
-      ...slotPositions(rowsForTeam(initialFormationA, sizeA), 'A').map(s => ({ team: 'A' as const, slot: s.index })),
-      ...slotPositions(rowsForTeam(initialFormationB, sizeB), 'B').map(s => ({ team: 'B' as const, slot: s.index })),
-    ]
-    for (const p of unplaced) {
-      const free = allSlots.find(s => !occupied.has(`${s.team}:${s.slot}`))
-      if (free) {
-        next[p.id] = { team: free.team, slot: free.slot }
-        occupied.add(`${free.team}:${free.slot}`)
-      }
-    }
-    return next
+
+    return autoAssign(
+      confirmed.map(p => ({ id: p.id, position: p.users?.general_position ?? 'midfielder' })),
+      rowsForTeam(startFormA, sizeA),
+      rowsForTeam(startFormB, sizeB),
+    )
   })
-  const [formA, setFormA] = useState(initialFormationA || defaultFormation(sizeA))
-  const [formB, setFormB] = useState(initialFormationB || defaultFormation(sizeB))
+  const [formA, setFormA] = useState(startFormA)
+  const [formB, setFormB] = useState(startFormB)
   const [nameA, setNameA] = useState(initialTeamAName || 'Local')
   const [nameB, setNameB] = useState(initialTeamBName || 'Visitante')
   const [saving, setSaving] = useState(false)
