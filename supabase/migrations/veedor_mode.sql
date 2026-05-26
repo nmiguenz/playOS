@@ -48,6 +48,7 @@ begin
         'slot_index', mp.slot_index,
         'first_name', u.first_name,
         'last_name', u.last_name,
+        'display_name', u.display_name,
         'profile_photo_url', u.profile_photo_url,
         'general_position', u.general_position
       ))
@@ -171,7 +172,12 @@ begin
   end if;
 
   update matches
-    set status = 'finished', winning_team = v_winner, final_score = v_a || '-' || v_b
+    set status = 'finished',
+        winning_team = v_winner,
+        final_score = v_a || '-' || v_b,
+        duration_played_seconds = case
+          when started_at is not null then extract(epoch from (now() - started_at))::int
+          else duration_played_seconds end
     where id = v_match.id;
 
   perform recalc_points_for_match(v_match.id);

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Camera, Pencil, Check, X, Trash2 } from 'lucide-react'
+import { Camera, Pencil, Check, X, Trash2, Info } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -75,6 +75,8 @@ export function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false)
   const [editFirstName, setEditFirstName] = useState('')
   const [editLastName, setEditLastName] = useState('')
+  const [editDisplayName, setEditDisplayName] = useState('')
+  const [showNicknameInfo, setShowNicknameInfo] = useState(false)
   const [editCity, setEditCity] = useState('')
   const [editCountry, setEditCountry] = useState('')
   const [editPosition, setEditPosition] = useState('')
@@ -210,6 +212,7 @@ export function ProfilePage() {
     if (!profile) return
     setEditFirstName(profile.first_name)
     setEditLastName(profile.last_name)
+    setEditDisplayName(profile.display_name ?? '')
     setEditCity(profile.city)
     setEditCountry(profile.country)
     setEditPosition(profile.general_position)
@@ -227,6 +230,7 @@ export function ProfilePage() {
       .update({
         first_name: editFirstName.trim(),
         last_name: editLastName.trim(),
+        display_name: editDisplayName.trim() || null,
         city: editCity.trim(),
         country: editCountry.trim(),
         general_position: editPosition as UserProfile['general_position'],
@@ -243,6 +247,7 @@ export function ProfilePage() {
       ...profile,
       first_name: editFirstName.trim(),
       last_name: editLastName.trim(),
+      display_name: editDisplayName.trim() || null,
       city: editCity.trim(),
       country: editCountry.trim(),
       general_position: editPosition as UserProfile['general_position'],
@@ -356,6 +361,20 @@ export function ProfilePage() {
             <div className="grid grid-cols-2 gap-2">
               <input value={editFirstName} onChange={e => setEditFirstName(e.target.value)} placeholder="Nombre" className={inputClass} />
               <input value={editLastName} onChange={e => setEditLastName(e.target.value)} placeholder="Apellido" className={inputClass} />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5 mb-1 px-1">
+                <label className="text-gray-500 text-xs">Apodo / cómo querés que te llamen</label>
+                <button
+                  type="button"
+                  onClick={() => setShowNicknameInfo(true)}
+                  aria-label="Dónde aparece tu apodo"
+                  className="w-4 h-4 rounded-full bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30 flex items-center justify-center transition-colors"
+                >
+                  <Info size={11} />
+                </button>
+              </div>
+              <input value={editDisplayName} onChange={e => setEditDisplayName(e.target.value)} placeholder="Ej: Nico (opcional)" className={inputClass} />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <input value={editCity} onChange={e => setEditCity(e.target.value)} placeholder="Ciudad" className={inputClass} />
@@ -661,6 +680,31 @@ export function ProfilePage() {
           </button>
         )}
       </div>
+
+      {/* Modal: dónde aparece el apodo */}
+      {showNicknameInfo && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/70 flex items-end sm:items-center justify-center p-4"
+          onClick={() => setShowNicknameInfo(false)}
+        >
+          <div
+            className="w-full max-w-md bg-gray-900 border border-white/10 rounded-2xl p-5 space-y-3 shadow-2xl"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-white font-semibold">Tu apodo</h3>
+              <button onClick={() => setShowNicknameInfo(false)} className="text-gray-500 hover:text-white transition-colors">
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-gray-300 text-sm">
+              Tu apodo se muestra en el <b>inicio</b> y en la <b>cancha</b>. Si es distinto de tu nombre,
+              quien registre el partido (veedor) te verá como <b>«Nombre Apellido (apodo)»</b> para poder identificarte.
+            </p>
+            <p className="text-gray-500 text-xs">Dejalo vacío para usar tu nombre y apellido.</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

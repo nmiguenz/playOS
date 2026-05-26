@@ -2,9 +2,9 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
-import { MapPin, ChevronDown, ChevronUp, Check, X, Settings } from 'lucide-react'
+import { MapPin, ChevronDown, ChevronUp, Check, X, Settings, Trophy } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { formatMatchDate, formatTime, formatPosition } from '@/utils/formatters'
+import { formatMatchDate, formatTime, formatPosition, formatDuration } from '@/utils/formatters'
 import { teamName } from '@/utils/formations'
 import { participantFullName, participantShortName, participantInitials, participantPhoto } from '@/utils/participants'
 import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
@@ -17,6 +17,7 @@ import {
 import { FormationBoard } from '@/components/match/FormationBoard'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
 import { GoalTimeline } from '@/components/match/GoalTimeline'
+import { WinnerPhoto } from '@/components/match/WinnerPhoto'
 import { ScoreEvolution } from '@/components/match/ScoreEvolution'
 import { TeamRatings, type TeamRatingEntry } from '@/components/match/TeamRatings'
 import type { MatchWithDetails, MatchParticipantWithUser } from '@/types/app.types'
@@ -683,6 +684,24 @@ export function MatchDetailPage() {
         ) : undefined}
       />
 
+      {/* Header: foto del equipo ganador (banner) — solo partido finalizado */}
+      {isFinished && (
+        <WinnerPhoto
+          matchId={match.id}
+          photoUrl={match.winner_photo_url}
+          photoPos={match.winner_photo_pos}
+          winnerLabel={
+            match.winning_team === 'draw' ? 'Empate'
+            : match.winning_team === 'A' ? `Ganó ${teamName('A', match.team_a_name, match.team_b_name)}`
+            : match.winning_team === 'B' ? `Ganó ${teamName('B', match.team_a_name, match.team_b_name)}`
+            : 'Equipo ganador'
+          }
+          canUpload={!match.winner_photo_url && (isOrganizer || myParticipant?.attendance_status === 'confirmed')}
+          canReplace={!!match.winner_photo_url && isOrganizer}
+          onChange={(patch) => setMatch({ ...match, ...patch })}
+        />
+      )}
+
       <div className="px-4 py-6 space-y-6">
         {/* Low attendance warning modal — se oculta solo al alcanzar el mínimo */}
         {showLowAttendanceWarning && isOrganizer && confirmedCount < minRequired && (
@@ -719,7 +738,8 @@ export function MatchDetailPage() {
           {STATUS_LABEL[match.status]}
         </span>
 
-        {/* Match info */}
+        {/* Match info (solo cuando NO está finalizado; finalizado lo muestra al pie) */}
+        {!isFinished && (
         <div className="bg-gray-900 rounded-xl p-4 space-y-3">
           <div className="flex items-center gap-2 text-gray-300">
             <span className="text-lg">📅</span>
@@ -803,17 +823,26 @@ export function MatchDetailPage() {
             )}
           </div>
         </div>
+        )}
 
         {/* Resumen del partido — solo cuando está finalizado */}
         {isFinished && (
           <div className="space-y-4">
-            {/* Resultado final */}
-            <div className="bg-gray-900 rounded-xl p-4">
-              <p className="text-gray-500 text-xs text-center mb-2">Resultado final</p>
+            {/* Resultado final — ganador destacado */}
+            <div className="bg-gradient-to-b from-gray-900 to-gray-900/50 border border-white/5 rounded-2xl p-4">
+              <div className="flex items-center justify-center gap-1.5 mb-3">
+                {match.winning_team && match.winning_team !== 'draw' && <Trophy size={14} className="text-yellow-400" />}
+                <p className="text-gray-400 text-[11px] text-center uppercase tracking-wide font-semibold">
+                  {match.winning_team === 'draw' ? 'Empate'
+                    : match.winning_team === 'A' ? `Ganó ${teamName('A', match.team_a_name, match.team_b_name)}`
+                    : match.winning_team === 'B' ? `Ganó ${teamName('B', match.team_a_name, match.team_b_name)}`
+                    : 'Resultado final'}
+                </p>
+              </div>
               <div className="flex items-center justify-center gap-3">
-                <span className="flex-1 text-right text-blue-400 text-sm font-semibold truncate">{teamName('A', match.team_a_name, match.team_b_name)}</span>
-                <span className="text-white text-3xl font-bold">{finalA} - {finalB}</span>
-                <span className="flex-1 text-left text-orange-400 text-sm font-semibold truncate">{teamName('B', match.team_a_name, match.team_b_name)}</span>
+                <span className={`flex-1 text-right text-sm font-bold truncate ${match.winning_team === 'A' ? 'text-yellow-300' : 'text-gray-400'}`}>{teamName('A', match.team_a_name, match.team_b_name)}</span>
+                <span className="text-white text-4xl font-extrabold tabular-nums">{finalA}<span className="text-gray-600 mx-1.5">-</span>{finalB}</span>
+                <span className={`flex-1 text-left text-sm font-bold truncate ${match.winning_team === 'B' ? 'text-yellow-300' : 'text-gray-400'}`}>{teamName('B', match.team_a_name, match.team_b_name)}</span>
               </div>
             </div>
 
@@ -822,53 +851,67 @@ export function MatchDetailPage() {
               <div className="grid grid-cols-2 gap-3">
                 {/* Goleador del partido */}
                 {topScorerLine && (
-                  <div className="bg-gradient-to-br from-emerald-500/15 to-emerald-700/10 border border-emerald-500/30 rounded-xl p-3 flex flex-col items-center text-center gap-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-300">⚽ Goleador</span>
-                    <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border-2 border-emerald-500/50">
+                  <div className="bg-gradient-to-br from-orange-500/20 to-amber-600/10 border border-orange-500/40 rounded-xl p-3 flex flex-col items-center text-center gap-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-orange-300">⚽ Goleador</span>
+                    <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border-2 border-orange-500/60">
                       {topScorerLine.participant && participantPhoto(topScorerLine.participant)
                         ? <img src={participantPhoto(topScorerLine.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                         : <span className="text-white text-sm font-bold">{topScorerLine.participant ? participantInitials(topScorerLine.participant) : '⚽'}</span>}
                     </div>
                     <p className="text-white text-sm font-bold leading-tight">{topScorerLine.name}</p>
-                    <p className="text-emerald-300 text-xs font-semibold">{topScorerLine.count} {topScorerLine.count === 1 ? 'gol' : 'goles'}</p>
+                    <p className="text-orange-300 text-xs font-semibold">{topScorerLine.count} {topScorerLine.count === 1 ? 'gol' : 'goles'}</p>
                   </div>
                 )}
                 {/* MVP (solo si revealed) */}
                 {mvp ? (
-                  <div className="bg-gradient-to-br from-yellow-500/15 to-amber-600/10 border border-yellow-500/30 rounded-xl p-3 flex flex-col items-center text-center gap-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-yellow-300">🏅 Mejor jugador</span>
-                    <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border-2 border-yellow-500/50">
+                  <div className="bg-gradient-to-br from-violet-500/20 to-purple-700/10 border border-violet-500/40 rounded-xl p-3 flex flex-col items-center text-center gap-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-violet-300">⭐ MVP</span>
+                    <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border-2 border-violet-500/60">
                       {participantPhoto(mvp.participant)
                         ? <img src={participantPhoto(mvp.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                         : <span className="text-white text-sm font-bold">{participantInitials(mvp.participant)}</span>}
                     </div>
                     <p className="text-white text-sm font-bold leading-tight">{participantFullName(mvp.participant)}</p>
-                    <p className="text-yellow-300 text-xs font-semibold">{mvp.avg.toFixed(1)} ★ · {mvp.count} voto{mvp.count !== 1 ? 's' : ''}</p>
+                    <p className="text-violet-300 text-xs font-semibold">{mvp.avg.toFixed(1)} ★ · {mvp.count} voto{mvp.count !== 1 ? 's' : ''}</p>
                   </div>
                 ) : (eligible > 0 && (
                   <div className="bg-gray-900 border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center text-center gap-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">🏅 Mejor jugador</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">⭐ MVP</span>
                     <p className="text-gray-400 text-xs leading-snug">Se revela cuando vote más del 50% ({votedCount}/{eligible}).</p>
                   </div>
                 ))}
               </div>
             )}
 
-            {/* Goleadores (detalle con minutos) */}
+            {/* Goleadores — Local a la izquierda, Visitante a la derecha */}
             {scorers.length > 0 && (
               <div className="bg-gray-900 rounded-xl p-4">
                 <p className="text-gray-500 text-xs font-medium mb-2">Goleadores</p>
-                <div className="space-y-1.5">
-                  {scorers.map(s => (
-                    <div key={s.key} className="flex items-center justify-between text-sm">
-                      <span className="text-white">
-                        <span className={s.team === 'A' ? 'text-blue-400' : 'text-orange-400'}>⚽</span> {s.name}
-                      </span>
-                      <span className="text-gray-400 text-xs">
-                        {s.count}{s.minutes.length > 0 ? ` (${s.minutes.map(m => `${m}'`).join(', ')})` : ''}
-                      </span>
-                    </div>
-                  ))}
+                <div className="grid grid-cols-2 gap-x-3">
+                  <div className="space-y-1.5">
+                    <p className="text-blue-400 text-[11px] font-semibold mb-1 truncate">{teamName('A', match.team_a_name, match.team_b_name)}</p>
+                    {scorers.filter(s => s.team === 'A').map(s => (
+                      <div key={s.key} className="text-sm">
+                        <span className="text-white">⚽ {s.name}</span>
+                        {s.minutes.length > 0 && (
+                          <span className="text-gray-500 text-xs"> {s.minutes.map(m => `${m}'`).join(', ')}</span>
+                        )}
+                        {s.count > 1 && <span className="text-gray-400 text-xs"> ×{s.count}</span>}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="space-y-1.5 text-right">
+                    <p className="text-orange-400 text-[11px] font-semibold mb-1 truncate">{teamName('B', match.team_a_name, match.team_b_name)}</p>
+                    {scorers.filter(s => s.team === 'B').map(s => (
+                      <div key={s.key} className="text-sm">
+                        {s.count > 1 && <span className="text-gray-400 text-xs">×{s.count} </span>}
+                        {s.minutes.length > 0 && (
+                          <span className="text-gray-500 text-xs">{s.minutes.map(m => `${m}'`).join(', ')} </span>
+                        )}
+                        <span className="text-white">{s.name} ⚽</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
@@ -1318,6 +1361,18 @@ export function MatchDetailPage() {
           <div className="bg-red-950/40 border border-red-500/30 rounded-xl p-4 text-center">
             <p className="text-red-400 font-semibold">Partido cancelado</p>
             <p className="text-gray-500 text-sm mt-1">Este partido no se jugará.</p>
+          </div>
+        )}
+
+        {/* Footer del partido finalizado — fecha · hora · tiempo jugado · lugar */}
+        {isFinished && (
+          <div className="pt-5 mt-2 border-t border-white/5 text-center">
+            <p className="text-gray-500 text-xs">
+              <span className="capitalize">{formatMatchDate(match.match_date)}</span>
+              {` · ${formatTime(match.start_time)}`}
+              {` · ${match.duration_played_seconds != null ? `${formatDuration(match.duration_played_seconds)} jugados` : `${match.estimated_duration_minutes} min`}`}
+              {match.location_name ? ` · ${match.location_name}` : ''}
+            </p>
           </div>
         )}
       </div>

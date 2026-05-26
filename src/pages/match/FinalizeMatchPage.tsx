@@ -106,12 +106,18 @@ export function FinalizeMatchPage() {
       )
     }
 
+    // Tiempo total jugado = lo que marcaba el contador del vivo al finalizar
+    const durationPlayed = match.started_at
+      ? Math.floor((Date.now() - new Date(match.started_at).getTime()) / 1000)
+      : null
+
     const { error: err } = await supabase
       .from('matches')
       .update({
         status: 'finished',
         winning_team: winningTeam as WinningTeam,
         final_score: finalScore || null,
+        duration_played_seconds: durationPlayed,
       })
       .eq('id', id)
 

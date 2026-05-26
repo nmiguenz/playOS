@@ -12,6 +12,7 @@ interface LiveParticipant {
   slot_index: number | null
   first_name: string | null
   last_name: string | null
+  display_name: string | null
   profile_photo_url: string | null
   general_position: string | null
 }
@@ -50,9 +51,13 @@ function teamLabel(team: 'A' | 'B', m: LiveMatch): string {
   return m.team_b_name || 'Equipo B'
 }
 
+// En los botones del veedor mostramos el nombre real y, si tiene apodo distinto,
+// entre paréntesis: "Nombre Apellido (apodo)" — para que el veedor lo identifique.
 function participantName(p: LiveParticipant): string {
-  if (p.user_id) return `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || 'Jugador'
-  return p.guest_name ?? 'Invitado'
+  if (!p.user_id) return p.guest_name ?? 'Invitado'
+  const full = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || 'Jugador'
+  if (p.display_name && p.display_name !== full) return `${full} (${p.display_name})`
+  return full
 }
 
 function participantInitials(p: LiveParticipant): string {
@@ -207,7 +212,7 @@ export function VeedorPage() {
     slot_index: p.slot_index,
     created_at: '',
     users: p.user_id
-      ? { id: p.user_id, first_name: p.first_name ?? '', last_name: p.last_name ?? '', profile_photo_url: p.profile_photo_url, general_position: p.general_position ?? 'midfielder' }
+      ? { id: p.user_id, first_name: p.first_name ?? '', last_name: p.last_name ?? '', display_name: p.display_name, profile_photo_url: p.profile_photo_url, general_position: p.general_position ?? 'midfielder' }
       : null,
   })) as unknown as MatchParticipantWithUser[]
 

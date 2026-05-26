@@ -21,6 +21,17 @@ export function formatCommitmentRatio(ratio: number): string {
   return `${Math.round(ratio * 100)}%`
 }
 
+// Duración jugada en formato MM:SS (o H:MM:SS si supera la hora).
+export function formatDuration(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  const mm = String(m).padStart(2, '0')
+  const ss = String(sec).padStart(2, '0')
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
+}
+
 export function calcNextEventDate(dayOfWeek: number, fromDateStr?: string): string {
   const today = new Date().toISOString().slice(0, 10)
   // Use the later of fromDate and today so we never suggest a past date

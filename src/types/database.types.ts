@@ -21,6 +21,7 @@ export type Database = {
           specific_position: string | null
           favorite_event_id: string | null
           global_points: number
+          display_name: string | null
           created_at: string
         }
         Insert: {
@@ -39,6 +40,7 @@ export type Database = {
           specific_position?: string | null
           favorite_event_id?: string | null
           global_points?: number
+          display_name?: string | null
           created_at?: string
         }
         Update: Partial<Database['public']['Tables']['users']['Insert']>
@@ -130,6 +132,9 @@ export type Database = {
           team_a_name: string | null
           team_b_name: string | null
           viewer_token: string | null
+          winner_photo_url: string | null
+          winner_photo_pos: number | null
+          duration_played_seconds: number | null
         }
         Insert: {
           id?: string
@@ -156,6 +161,9 @@ export type Database = {
           team_a_name?: string | null
           team_b_name?: string | null
           viewer_token?: string | null
+          winner_photo_url?: string | null
+          winner_photo_pos?: number | null
+          duration_played_seconds?: number | null
         }
         Update: Partial<Database['public']['Tables']['matches']['Insert']>
         Relationships: []

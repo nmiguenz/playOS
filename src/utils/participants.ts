@@ -11,7 +11,7 @@ export function participantFullName(p: MatchParticipantWithUser): string {
 }
 
 export function participantShortName(p: MatchParticipantWithUser): string {
-  if (p.users) return p.users.last_name
+  if (p.users) return p.users.display_name || p.users.last_name
   return p.guest_name ?? 'Invitado'
 }
 

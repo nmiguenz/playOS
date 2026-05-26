@@ -133,7 +133,7 @@ export function HomePage() {
   }
 
   const pendingCount = upcoming.filter((r) => r.attendance_status === 'invited').length
-  const firstName = userProfile?.first_name ?? ''
+  const firstName = userProfile?.display_name || userProfile?.first_name || ''
   const visibleExpired = expiredMatches.filter(m => !dismissedExpired.has(m.id))
 
   return (

@@ -22,6 +22,7 @@ export interface UserProfile {
   specific_position: string | null
   favorite_event_id: string | null
   global_points: number
+  display_name: string | null
   created_at: string
 }
 
@@ -61,6 +62,9 @@ export interface MatchWithDetails {
   team_a_name: string | null
   team_b_name: string | null
   viewer_token: string | null
+  winner_photo_url: string | null
+  winner_photo_pos: number | null
+  duration_played_seconds: number | null
 }
 
 export interface EventMember {
