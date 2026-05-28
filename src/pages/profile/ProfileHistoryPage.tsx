@@ -4,6 +4,8 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { formatMatchDate, formatTime } from '@/utils/formatters'
+import { teamName } from '@/utils/formations'
+import { Spinner } from '@/components/ui/Spinner'
 import type { MatchWithDetails } from '@/types/app.types'
 
 interface Row {
@@ -54,7 +56,7 @@ export function ProfileHistoryPage() {
 
         {loading ? (
           <div className="flex justify-center py-8">
-            <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+            <Spinner size={24} />
           </div>
         ) : rows.length === 0 ? (
           <p className="text-gray-500 text-sm">Todavía no hay partidos jugados.</p>
@@ -75,7 +77,7 @@ export function ProfileHistoryPage() {
                     </div>
                     <div className="text-right shrink-0 ml-3">
                       {m.final_score && <p className="text-white text-sm font-bold">{m.final_score}</p>}
-                      {r.team && <p className="text-gray-600 text-xs">Equipo {r.team}</p>}
+                      {r.team && <p className="text-gray-600 text-xs">{teamName(r.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>}
                     </div>
                   </div>
                 </Link>

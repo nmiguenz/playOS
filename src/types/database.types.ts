@@ -135,6 +135,7 @@ export type Database = {
           winner_photo_url: string | null
           winner_photo_pos: number | null
           duration_played_seconds: number | null
+          finished_at: string | null
         }
         Insert: {
           id?: string
@@ -164,6 +165,7 @@ export type Database = {
           winner_photo_url?: string | null
           winner_photo_pos?: number | null
           duration_played_seconds?: number | null
+          finished_at?: string | null
         }
         Update: Partial<Database['public']['Tables']['matches']['Insert']>
         Relationships: []

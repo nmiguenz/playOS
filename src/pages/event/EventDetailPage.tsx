@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/authStore";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PointsInfoButton } from "@/components/points/PointsInfoModal";
+import { Spinner } from "@/components/ui/Spinner";
 import {
   formatMatchDate,
   formatTime,
@@ -371,7 +372,7 @@ export function EventDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <Spinner size={32} />
       </div>
     );
   }
@@ -814,7 +815,7 @@ export function EventDetailPage() {
                     />
                     {searching && (
                       <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                        <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+                        <Spinner size={16} />
                       </div>
                     )}
                   </div>

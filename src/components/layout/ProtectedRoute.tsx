@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
+import { Spinner } from '@/components/ui/Spinner'
 
 interface Props {
   children: React.ReactNode
@@ -11,7 +12,7 @@ export function ProtectedRoute({ children }: Props) {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-900">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <Spinner size={32} />
       </div>
     )
   }

@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { LivePitch } from '@/components/match/LivePitch'
 import { WinTrend } from '@/components/match/WinTrend'
+import { Spinner } from '@/components/ui/Spinner'
 import { teamName } from '@/utils/formations'
 import { participantShortName, participantInitials, participantPhoto } from '@/utils/participants'
 import { topScorers } from '@/utils/matchStats'
@@ -133,7 +134,7 @@ export function LiveMatchPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <Spinner size={32} />
       </div>
     )
   }

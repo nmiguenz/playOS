@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { createMatchSchema, type CreateMatchFormData } from '@/utils/validation'
 import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
+import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { LocationAutocomplete, type LocationValue } from '@/components/location/LocationAutocomplete'
 import type { Database } from '@/types/database.types'
@@ -178,9 +179,11 @@ export function CreateMatchPage() {
       }
 
       // attendance % for sorting: members with no history = 0, so they're lower priority
+      // Prioridad por promedio de asistencia ajustado (no por % crudo): así un
+      // 1/1 no le gana a un habitué, y los sin historial quedan en el medio.
       const attPct = (userId: string) => {
         const s = attMap[userId]
-        return s && s.total > 0 ? s.played / s.total : 0
+        return s ? adjustedAttendance(s.played, s.total) : NEUTRAL_ATTENDANCE
       }
 
       // Step 2: get event members

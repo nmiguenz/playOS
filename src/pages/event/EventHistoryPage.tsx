@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Spinner } from '@/components/ui/Spinner'
 import { formatMatchDate, formatTime } from '@/utils/formatters'
 import type { Database } from '@/types/database.types'
 
@@ -35,7 +36,7 @@ export function EventHistoryPage() {
 
         {loading ? (
           <div className="flex justify-center py-8">
-            <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+            <Spinner size={24} />
           </div>
         ) : matches.length === 0 ? (
           <p className="text-gray-500 text-sm">Todavía no hay partidos jugados en este evento.</p>

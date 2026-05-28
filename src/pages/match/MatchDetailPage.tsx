@@ -2,16 +2,18 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
-import { MapPin, ChevronDown, ChevronUp, Check, X, Settings, Trophy } from 'lucide-react'
+import { MapPin, ChevronDown, ChevronUp, Check, X, Settings } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { formatMatchDate, formatTime, formatPosition, formatDuration } from '@/utils/formatters'
 import { teamName } from '@/utils/formations'
 import { participantFullName, participantShortName, participantInitials, participantPhoto } from '@/utils/participants'
 import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
 import { matchPointsBreakdown, topScorerUserIds } from '@/utils/points'
+import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
 import { PointsInfoButton } from '@/components/points/PointsInfoModal'
+import { Spinner } from '@/components/ui/Spinner'
 import {
-  rateableParticipants, ratingsRevealed, averageByPlayer, computeMvp, topScorers, votersCount,
+  rateableParticipants, ratingsRevealed, averageByPlayer, computeMvps, topScorers, votersCount,
   type RatingRow,
 } from '@/utils/matchStats'
 import { FormationBoard } from '@/components/match/FormationBoard'
@@ -26,6 +28,8 @@ import type { Database } from '@/types/database.types'
 type UserRow = Database['public']['Tables']['users']['Row']
 type EventMemberRow = Database['public']['Tables']['event_members']['Row'] & { users: UserRow }
 type Goal = Database['public']['Tables']['goals']['Row']
+
+const VOTING_WINDOW_HOURS = 24
 
 const STATUS_LABEL: Record<string, string> = {
   created: 'Abierto',
@@ -96,6 +100,9 @@ export function MatchDetailPage() {
   const [copied, setCopied] = useState(false)
   const [veedorCopied, setVeedorCopied] = useState(false)
 
+  // ¿El usuario es admin del evento del partido? (para editar la foto del ganador)
+  const [isEventAdmin, setIsEventAdmin] = useState(false)
+
   // Team formation
   const [showTeamFormation, setShowTeamFormation] = useState(false)
 
@@ -125,6 +132,8 @@ export function MatchDetailPage() {
 
   // Attendance % from previous event matches: userId → pct (0–100) or undefined if no history
   const [attendancePct, setAttendancePct] = useState<Record<string, number>>({})
+  // Promedio de asistencia ajustado (para prioridad invitados/lista de espera)
+  const [attendanceScore, setAttendanceScore] = useState<Record<string, number>>({})
 
   // Inline slot expansion
   const [editingSlots, setEditingSlots] = useState(false)
@@ -144,6 +153,20 @@ export function MatchDetailPage() {
     const t = setInterval(() => setNowTs(Date.now()), 30000)
     return () => clearInterval(t)
   }, [])
+
+  // ¿Soy admin del evento de este partido? (para editar la foto del ganador)
+  useEffect(() => {
+    const uid = session?.user.id
+    if (!uid || !match?.event_id) { setIsEventAdmin(false); return }
+    supabase
+      .from('event_members')
+      .select('role')
+      .eq('event_id', match.event_id)
+      .eq('user_id', uid)
+      .eq('status', 'active')
+      .maybeSingle()
+      .then(({ data }) => setIsEventAdmin(data?.role === 'admin'))
+  }, [match?.event_id, session?.user.id])
 
   // When the match fills up (organizer), surface team formation and tuck the lists away
   const wasFullRef = useRef(false)
@@ -187,9 +210,10 @@ export function MatchDetailPage() {
     const confirmedCnt = parts.filter(p => p.attendance_status === 'confirmed').length
     const availableSlots = totalSlots - confirmedCnt
 
+    const score = (uid: string) => attendanceScore[uid] ?? NEUTRAL_ATTENDANCE
     const pool = parts.filter(p => p.attendance_status === 'invited' || p.attendance_status === 'waitlist')
     const sorted = [...pool].sort((a, b) => {
-      const diff = (attendancePct[b.user_id ?? ''] ?? 0) - (attendancePct[a.user_id ?? ''] ?? 0)
+      const diff = score(b.user_id ?? '') - score(a.user_id ?? '')
       return diff !== 0 ? diff : participantFullName(a).localeCompare(participantFullName(b))
     })
 
@@ -199,8 +223,8 @@ export function MatchDetailPage() {
     } else if (sorted.length <= availableSlots) {
       invitedIds = new Set(sorted.map(p => p.user_id ?? ''))
     } else {
-      const cutoffPct = attendancePct[sorted[availableSlots - 1].user_id ?? ''] ?? 0
-      invitedIds = new Set(sorted.filter(p => (attendancePct[p.user_id ?? ''] ?? 0) >= cutoffPct).map(p => p.user_id ?? ''))
+      const cutoffScore = score(sorted[availableSlots - 1].user_id ?? '')
+      invitedIds = new Set(sorted.filter(p => score(p.user_id ?? '') >= cutoffScore).map(p => p.user_id ?? ''))
     }
 
     const updates = sorted
@@ -305,7 +329,7 @@ export function MatchDetailPage() {
     if (!id) return
     const { data } = await supabase
       .from('player_ratings')
-      .select('rater_id, rated_user_id, rating')
+      .select('rater_id, rated_user_id, rating, created_at')
       .eq('match_id', id)
     const rows = (data ?? []) as RatingRow[]
     setMatchRatings(rows)
@@ -387,12 +411,15 @@ export function MatchDetailPage() {
               if (row.attendance_status === 'confirmed') statsMap[row.user_id].played++
             }
             const pctMap: Record<string, number> = {}
+            const scoreMap: Record<string, number> = {}
             for (const uid in statsMap) {
               pctMap[uid] = statsMap[uid].total > 0
                 ? Math.round((statsMap[uid].played / statsMap[uid].total) * 100)
                 : 0
+              scoreMap[uid] = adjustedAttendance(statsMap[uid].played, statsMap[uid].total)
             }
             setAttendancePct(pctMap)
+            setAttendanceScore(scoreMap)
           }
         }
 
@@ -567,7 +594,7 @@ export function MatchDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <Spinner size={32} />
       </div>
     )
   }
@@ -582,6 +609,7 @@ export function MatchDetailPage() {
   }
 
   const isOrganizer = session?.user.id === match.created_by
+  const isMatchAdmin = isOrganizer || isEventAdmin
   const confirmed = participants.filter((p) => p.attendance_status === 'confirmed')
   const confirmedCount = confirmed.length
   const participantUserIds = new Set(participants.map((p) => p.user_id))
@@ -620,23 +648,33 @@ export function MatchDetailPage() {
   const isFinished = match.status === 'finished'
   const confirmedRegistered = rateableParticipants(confirmed)
   const eligible = confirmedRegistered.length
-  const revealed = ratingsRevealed(matchRatings, eligible)
-  const avgByPlayer = averageByPlayer(matchRatings)
-  const mvp = revealed ? computeMvp(matchRatings, confirmed) : null
+
+  // Ventana de votación: 24 h desde la finalización. Pasada la ventana la votación
+  // cierra y los votos posteriores no cuentan para MVP/puntos.
+  const votingCutoffMs = match.finished_at ? new Date(match.finished_at).getTime() + VOTING_WINDOW_HOURS * 3600_000 : null
+  const votingOpen = isFinished && (votingCutoffMs == null || nowTs <= votingCutoffMs)
+  const ratingsInWindow = votingCutoffMs == null
+    ? matchRatings
+    : matchRatings.filter(r => !r.created_at || new Date(r.created_at).getTime() <= votingCutoffMs)
+
+  const revealed = ratingsRevealed(ratingsInWindow, eligible)
+  const avgByPlayer = averageByPlayer(ratingsInWindow)
+  const mvps = revealed ? computeMvps(ratingsInWindow, confirmed) : []
   const scorers = topScorers(goals, participants)
   const finalA = goals.filter(g => g.team === 'A').length
   const finalB = goals.filter(g => g.team === 'B').length
   const iAmEligibleVoter = confirmedRegistered.some(p => p.user_id === session?.user.id)
   const rateableForMe = confirmedRegistered.filter(p => p.user_id !== session?.user.id)
   const iHaveVoted = myVotes != null
-  const votedCount = votersCount(matchRatings)
+  const votedCount = votersCount(ratingsInWindow)
 
-  // Goleador destacado: the top scorer(s) of the match
-  const topScorerLine = scorers[0] ?? null
+  // Goleador(es) destacados: todos los que igualan el máximo de goles
+  const maxGoals = scorers[0]?.count ?? 0
+  const topScorerLines = scorers.filter(s => s.count === maxGoals && s.count > 0)
 
-  // Desglose de puntos por jugador (registrados). MVP sin gate de reveal para que
-  // coincida con el total que calcula el SQL.
-  const pointsMvpId = computeMvp(matchRatings, confirmed)?.participant.user_id ?? null
+  // Desglose de puntos por jugador. El +1 de MVP solo si votó >50% (= revealed),
+  // contando votos dentro de la ventana — igual que el SQL.
+  const pointsMvpIds = new Set(revealed ? computeMvps(ratingsInWindow, confirmed).map(m => m.participant.user_id) : [])
   const pointsTopScorers = topScorerUserIds(goals)
   const pointsRows = participants
     .filter(p => p.user_id)
@@ -647,7 +685,7 @@ export function MatchDetailPage() {
         team: p.team,
         winningTeam: match.winning_team,
         lateCancel: p.late_cancel,
-        isMvp: p.user_id === pointsMvpId,
+        isMvp: !!p.user_id && pointsMvpIds.has(p.user_id),
         isTopScorer: !!p.user_id && pointsTopScorers.has(p.user_id),
       }),
     }))
@@ -696,8 +734,8 @@ export function MatchDetailPage() {
             : match.winning_team === 'B' ? `Ganó ${teamName('B', match.team_a_name, match.team_b_name)}`
             : 'Equipo ganador'
           }
-          canUpload={!match.winner_photo_url && (isOrganizer || myParticipant?.attendance_status === 'confirmed')}
-          canReplace={!!match.winner_photo_url && isOrganizer}
+          canUpload={!match.winner_photo_url && (isMatchAdmin || myParticipant?.attendance_status === 'confirmed')}
+          isAdmin={isMatchAdmin}
           onChange={(patch) => setMatch({ ...match, ...patch })}
         />
       )}
@@ -828,17 +866,8 @@ export function MatchDetailPage() {
         {/* Resumen del partido — solo cuando está finalizado */}
         {isFinished && (
           <div className="space-y-4">
-            {/* Resultado final — ganador destacado */}
+            {/* Resultado final — ganador resaltado (el "ganó X" ya está en el banner) */}
             <div className="bg-gradient-to-b from-gray-900 to-gray-900/50 border border-white/5 rounded-2xl p-4">
-              <div className="flex items-center justify-center gap-1.5 mb-3">
-                {match.winning_team && match.winning_team !== 'draw' && <Trophy size={14} className="text-yellow-400" />}
-                <p className="text-gray-400 text-[11px] text-center uppercase tracking-wide font-semibold">
-                  {match.winning_team === 'draw' ? 'Empate'
-                    : match.winning_team === 'A' ? `Ganó ${teamName('A', match.team_a_name, match.team_b_name)}`
-                    : match.winning_team === 'B' ? `Ganó ${teamName('B', match.team_a_name, match.team_b_name)}`
-                    : 'Resultado final'}
-                </p>
-              </div>
               <div className="flex items-center justify-center gap-3">
                 <span className={`flex-1 text-right text-sm font-bold truncate ${match.winning_team === 'A' ? 'text-yellow-300' : 'text-gray-400'}`}>{teamName('A', match.team_a_name, match.team_b_name)}</span>
                 <span className="text-white text-4xl font-extrabold tabular-nums">{finalA}<span className="text-gray-600 mx-1.5">-</span>{finalB}</span>
@@ -846,33 +875,49 @@ export function MatchDetailPage() {
               </div>
             </div>
 
-            {/* Destacados: Goleador + MVP */}
-            {(topScorerLine || mvp) && (
+            {/* Destacados: Goleador(es) + MVP(s) — todos los empatados, cards de igual alto */}
+            {(topScorerLines.length > 0 || mvps.length > 0 || eligible > 0) && (
               <div className="grid grid-cols-2 gap-3">
-                {/* Goleador del partido */}
-                {topScorerLine && (
-                  <div className="bg-gradient-to-br from-orange-500/20 to-amber-600/10 border border-orange-500/40 rounded-xl p-3 flex flex-col items-center text-center gap-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-orange-300">⚽ Goleador</span>
-                    <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border-2 border-orange-500/60">
-                      {topScorerLine.participant && participantPhoto(topScorerLine.participant)
-                        ? <img src={participantPhoto(topScorerLine.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                        : <span className="text-white text-sm font-bold">{topScorerLine.participant ? participantInitials(topScorerLine.participant) : '⚽'}</span>}
+                {/* Goleador(es) del partido */}
+                {topScorerLines.length > 0 && (
+                  <div className="bg-gradient-to-br from-orange-500/20 to-amber-600/10 border border-orange-500/40 rounded-xl p-3 flex flex-col">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-orange-300 text-center mb-2">
+                      ⚽ {topScorerLines.length > 1 ? 'Goleadores' : 'Goleador'}
+                    </span>
+                    <div className="flex-1 flex flex-col justify-around gap-3">
+                      {topScorerLines.map(s => (
+                        <div key={s.key} className="flex flex-col items-center text-center gap-1.5">
+                          <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border-2 border-orange-500/60">
+                            {s.participant && participantPhoto(s.participant)
+                              ? <img src={participantPhoto(s.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                              : <span className="text-white text-base font-bold">{s.participant ? participantInitials(s.participant) : '⚽'}</span>}
+                          </div>
+                          <p className="text-white text-base font-bold leading-tight">{s.name}</p>
+                          <p className="text-orange-300 text-sm font-semibold">{s.count} {s.count === 1 ? 'gol' : 'goles'}</p>
+                        </div>
+                      ))}
                     </div>
-                    <p className="text-white text-sm font-bold leading-tight">{topScorerLine.name}</p>
-                    <p className="text-orange-300 text-xs font-semibold">{topScorerLine.count} {topScorerLine.count === 1 ? 'gol' : 'goles'}</p>
                   </div>
                 )}
-                {/* MVP (solo si revealed) */}
-                {mvp ? (
-                  <div className="bg-gradient-to-br from-violet-500/20 to-purple-700/10 border border-violet-500/40 rounded-xl p-3 flex flex-col items-center text-center gap-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-violet-300">⭐ MVP</span>
-                    <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border-2 border-violet-500/60">
-                      {participantPhoto(mvp.participant)
-                        ? <img src={participantPhoto(mvp.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                        : <span className="text-white text-sm font-bold">{participantInitials(mvp.participant)}</span>}
+                {/* MVP(s) (solo si revealed) */}
+                {mvps.length > 0 ? (
+                  <div className="bg-gradient-to-br from-violet-500/20 to-purple-700/10 border border-violet-500/40 rounded-xl p-3 flex flex-col">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-violet-300 text-center mb-2">
+                      ⭐ {mvps.length > 1 ? 'MVPs' : 'MVP'}
+                    </span>
+                    <div className="flex-1 flex flex-col justify-around gap-3">
+                      {mvps.map(m => (
+                        <div key={m.participant.id} className="flex flex-col items-center text-center gap-1.5">
+                          <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border-2 border-violet-500/60">
+                            {participantPhoto(m.participant)
+                              ? <img src={participantPhoto(m.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                              : <span className="text-white text-base font-bold">{participantInitials(m.participant)}</span>}
+                          </div>
+                          <p className="text-white text-base font-bold leading-tight">{participantFullName(m.participant)}</p>
+                          <p className="text-violet-300 text-sm font-semibold">{m.avg.toFixed(1)} ★ · {m.count} voto{m.count !== 1 ? 's' : ''}</p>
+                        </div>
+                      ))}
                     </div>
-                    <p className="text-white text-sm font-bold leading-tight">{participantFullName(mvp.participant)}</p>
-                    <p className="text-violet-300 text-xs font-semibold">{mvp.avg.toFixed(1)} ★ · {mvp.count} voto{mvp.count !== 1 ? 's' : ''}</p>
                   </div>
                 ) : (eligible > 0 && (
                   <div className="bg-gray-900 border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center text-center gap-1.5">
@@ -980,8 +1025,8 @@ export function MatchDetailPage() {
               )
             )}
 
-            {/* CTA de votación */}
-            {iAmEligibleVoter && (
+            {/* CTA de votación — solo mientras la votación está abierta (24 h) */}
+            {iAmEligibleVoter && votingOpen && (
               iHaveVoted ? (
                 <button
                   onClick={() => setShowVoting(true)}
@@ -998,6 +1043,17 @@ export function MatchDetailPage() {
                 </button>
               )
             )}
+
+            {/* Votación cerrada (pasaron 24 h) */}
+            {iAmEligibleVoter && !votingOpen && (
+              <div className="bg-gray-900 border border-white/5 rounded-xl p-3 text-center">
+                {iHaveVoted ? (
+                  <p className="text-gray-400 text-sm">La votación cerró.</p>
+                ) : (
+                  <p className="text-gray-300 text-sm">La votación cerró. No llegaste a votar este partido.</p>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -1007,15 +1063,26 @@ export function MatchDetailPage() {
           </div>
         )}
 
-        {/* Quick confirm — invited player, prominent action right under the detail */}
+        {/* Quick confirm / reject — invited player, prominent action right under the detail */}
         {canRespond && myCanConfirm && (
-          <button
-            onClick={() => handleAttendance(myParticipant!.id, 'confirmed')}
-            disabled={responding}
-            className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50 text-white font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-emerald-500/20"
-          >
-            {responding ? 'Confirmando...' : 'Confirmar asistencia'}
-          </button>
+          <div className="space-y-2">
+            <button
+              onClick={() => handleAttendance(myParticipant!.id, 'confirmed')}
+              disabled={responding}
+              className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50 text-white font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-emerald-500/20"
+            >
+              {responding ? 'Confirmando...' : 'Confirmar asistencia'}
+            </button>
+            {myParticipant?.attendance_status === 'invited' && (
+              <button
+                onClick={() => handleAttendance(myParticipant!.id, 'declined')}
+                disabled={responding}
+                className="w-full border border-gray-700 hover:border-red-500 text-gray-400 hover:text-red-400 disabled:opacity-50 text-sm rounded-xl py-2.5 transition-colors"
+              >
+                No voy
+              </button>
+            )}
+          </div>
         )}
 
         {/* Match-time prompt — solo aparece desde 15 min antes de la hora fijada */}

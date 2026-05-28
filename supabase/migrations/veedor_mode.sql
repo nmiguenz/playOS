@@ -175,6 +175,7 @@ begin
     set status = 'finished',
         winning_team = v_winner,
         final_score = v_a || '-' || v_b,
+        finished_at = now(),
         duration_played_seconds = case
           when started_at is not null then extract(epoch from (now() - started_at))::int
           else duration_played_seconds end

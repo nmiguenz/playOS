@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { LocationAutocomplete, type LocationValue } from '@/components/location/LocationAutocomplete'
+import { Spinner } from '@/components/ui/Spinner'
 import type { EventWithDetails } from '@/types/app.types'
 
 const DAYS = [
@@ -111,7 +112,7 @@ export function EditEventPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <Spinner size={32} />
       </div>
     )
   }

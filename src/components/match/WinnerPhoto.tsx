@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Camera, X, Trophy, MoveVertical } from 'lucide-react'
+import { Camera, X, Trophy, MoveVertical, MoreVertical } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 interface Props {
@@ -7,25 +7,29 @@ interface Props {
   photoUrl: string | null
   photoPos: number | null
   winnerLabel: string
-  // Sin foto: cualquier confirmado puede subir. Con foto: solo admin reemplaza/ajusta.
+  // Sin foto: cualquier confirmado puede subir. Con foto: el menú (editar) solo lo ve un admin.
   canUpload: boolean
-  canReplace: boolean
+  isAdmin: boolean
   onChange: (patch: { winner_photo_url?: string; winner_photo_pos?: number }) => void
 }
 
-export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUpload, canReplace, onChange }: Props) {
+export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUpload, isAdmin, onChange }: Props) {
   const [open, setOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [editingPos, setEditingPos] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [savingPos, setSavingPos] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pos, setPos] = useState(photoPos ?? 50)
+  const [savedPos, setSavedPos] = useState(photoPos ?? 50)
   const [justUploaded, setJustUploaded] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
-  const posTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    setUploading(true); setError(null)
+    setUploading(true); setError(null); setMenuOpen(false)
     const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
     const path = `match-winners/${matchId}.${ext}`
     const { error: upErr } = await supabase.storage
@@ -37,21 +41,24 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
     const { error: dbErr } = await supabase.from('matches').update({ winner_photo_url: url, winner_photo_pos: 50 }).eq('id', matchId)
     setUploading(false)
     if (dbErr) { setError('No se pudo guardar la foto.'); return }
-    setPos(50)
-    setJustUploaded(true)
+    setPos(50); setSavedPos(50); setJustUploaded(true); setConfirmed(false)
+    setEditingPos(true) // recién subida: que el que la subió acomode la posición
     onChange({ winner_photo_url: url, winner_photo_pos: 50 })
   }
 
-  function handlePos(value: number) {
-    setPos(value)
-    onChange({ winner_photo_pos: value })
-    if (posTimer.current) clearTimeout(posTimer.current)
-    posTimer.current = setTimeout(() => {
-      supabase.from('matches').update({ winner_photo_pos: value }).eq('id', matchId)
-    }, 400)
+  async function handleSavePos() {
+    setSavingPos(true); setError(null)
+    const { error: err } = await supabase.from('matches').update({ winner_photo_pos: pos }).eq('id', matchId)
+    setSavingPos(false)
+    if (err) { setError('No se pudo guardar la posición.'); return }
+    setSavedPos(pos)
+    onChange({ winner_photo_pos: pos })
+    setEditingPos(false) // al guardar se oculta la barra
+    if (!isAdmin) setConfirmed(true) // primera instancia confirmada: en adelante solo admin
   }
 
-  const canAdjust = !!photoUrl && (canReplace || justUploaded)
+  // ¿Puede acomodar la posición ahora? Admin siempre; o el que recién subió (primera instancia).
+  const canEditPos = isAdmin || (justUploaded && !confirmed)
 
   return (
     <div>
@@ -59,40 +66,69 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
 
       {photoUrl ? (
         <>
-          <button
-            onClick={() => setOpen(true)}
-            className="relative w-full aspect-[16/7] overflow-hidden block bg-gray-900"
-          >
-            <img
-              src={photoUrl}
-              alt="Equipo ganador"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-              style={{ objectPosition: `center ${pos}%` }}
-            />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 py-2.5 flex items-center gap-2">
+          <div className="relative w-full aspect-[16/7] overflow-hidden bg-gray-900">
+            <button onClick={() => setOpen(true)} className="block w-full h-full">
+              <img
+                src={photoUrl}
+                alt="Equipo ganador"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+                style={{ objectPosition: `center ${pos}%` }}
+              />
+            </button>
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 py-2.5 flex items-center gap-2 pointer-events-none">
               <Trophy size={16} className="text-yellow-400 shrink-0" />
               <span className="text-white text-sm font-bold truncate">{winnerLabel}</span>
             </div>
-          </button>
 
-          {canAdjust && (
+            {/* Menú (solo admin): modificar posición / cambiar foto */}
+            {isAdmin && (
+              <div className="absolute top-2 right-2">
+                <button
+                  onClick={() => setMenuOpen(v => !v)}
+                  aria-label="Opciones de la foto"
+                  className="w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors"
+                >
+                  <MoreVertical size={18} />
+                </button>
+                {menuOpen && (
+                  <div className="absolute right-0 mt-1 w-44 bg-gray-900 border border-white/10 rounded-xl shadow-2xl overflow-hidden z-10">
+                    <button
+                      onClick={() => { setEditingPos(true); setMenuOpen(false) }}
+                      className="w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-white/5 transition-colors"
+                    >
+                      Modificar posición
+                    </button>
+                    <button
+                      onClick={() => fileRef.current?.click()}
+                      className="w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-white/5 border-t border-white/5 transition-colors"
+                    >
+                      Cambiar foto
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Barra de posición: solo mientras se está editando */}
+          {editingPos && canEditPos && (
             <div className="px-4 mt-2 space-y-2">
               <div className="flex items-center gap-2">
                 <MoveVertical size={14} className="text-gray-500 shrink-0" />
                 <input
                   type="range" min={0} max={100} value={pos}
-                  onChange={e => handlePos(Number(e.target.value))}
+                  onChange={e => setPos(Number(e.target.value))}
                   className="w-full accent-yellow-400"
                   aria-label="Ajustar posición de la foto"
                 />
               </div>
               <button
-                onClick={() => fileRef.current?.click()}
-                disabled={uploading}
-                className="w-full text-gray-500 hover:text-yellow-400 disabled:opacity-50 text-xs font-medium transition-colors"
+                onClick={handleSavePos}
+                disabled={savingPos || pos === savedPos}
+                className="w-full bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 disabled:opacity-40 rounded-lg py-2 text-xs font-semibold transition-colors"
               >
-                {uploading ? 'Subiendo...' : 'Cambiar foto'}
+                {savingPos ? 'Guardando...' : 'Guardar posición'}
               </button>
             </div>
           )}

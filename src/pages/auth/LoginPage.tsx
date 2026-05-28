@@ -6,6 +6,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Wordmark } from '@/components/layout/Wordmark'
 import { loginSchema, type LoginFormData } from '@/utils/validation'
+import logoPOS from '@/assets/logoPOS.png'
 
 const inputClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 focus:bg-white/8 transition-all text-sm'
 
@@ -59,9 +60,7 @@ export function LoginPage() {
 
       {/* Brand */}
       <div className="mb-10 text-center">
-        <div className="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/30">
-          <span className="text-2xl">⚽</span>
-        </div>
+        <img src={logoPOS} alt="PlayOS" className="w-20 h-20 object-contain mx-auto mb-4" />
         <Wordmark />
         <p className="text-gray-500 text-sm mt-1">Bienvenido de vuelta</p>
       </div>

@@ -3,7 +3,7 @@ import type { Database } from '@/types/database.types'
 import { participantFullName, isGuest } from './participants'
 
 type Goal = Database['public']['Tables']['goals']['Row']
-export type RatingRow = { rater_id: string; rated_user_id: string; rating: number }
+export type RatingRow = { rater_id: string; rated_user_id: string; rating: number; created_at?: string }
 
 // Registered, confirmed participants — the only people who can vote AND be rated.
 export function rateableParticipants(confirmed: MatchParticipantWithUser[]): MatchParticipantWithUser[] {
@@ -55,6 +55,24 @@ export function computeMvp(
     if (better) best = { participant: p, avg: a.avg, count: a.count }
   }
   return best
+}
+
+// Todos los MVP: jugadores rateables cuyo promedio (redondeado a 3) iguala el máximo.
+// Empate => varios co-MVP. Sin desempate por votos ni goles (justo para el arquero).
+export function computeMvps(
+  rows: RatingRow[],
+  confirmed: MatchParticipantWithUser[],
+): { participant: MatchParticipantWithUser; avg: number; count: number }[] {
+  const avgs = averageByPlayer(rows)
+  const round3 = (n: number) => Math.round(n * 1000) / 1000
+  const entries = rateableParticipants(confirmed)
+    .map(p => ({ participant: p, a: avgs[p.user_id!] }))
+    .filter((e): e is { participant: MatchParticipantWithUser; a: { avg: number; count: number } } => !!e.a)
+  if (entries.length === 0) return []
+  const max = Math.max(...entries.map(e => round3(e.a.avg)))
+  return entries
+    .filter(e => round3(e.a.avg) === max)
+    .map(e => ({ participant: e.participant, avg: e.a.avg, count: e.a.count }))
 }
 
 export interface ScorerLine {

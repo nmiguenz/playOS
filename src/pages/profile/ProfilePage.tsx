@@ -6,7 +6,9 @@ import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { BadgeList } from '@/components/profile/BadgeList'
 import { PointsInfoButton } from '@/components/points/PointsInfoModal'
+import { Spinner } from '@/components/ui/Spinner'
 import { formatMatchDate, formatCommitmentRatio, formatPosition } from '@/utils/formatters'
+import { teamName } from '@/utils/formations'
 import type { UserProfile, UserStats, MatchWithDetails, EventWithDetails } from '@/types/app.types'
 import type { BadgeType } from '@/types/app.types'
 
@@ -321,7 +323,7 @@ export function ProfilePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <Spinner size={32} />
       </div>
     )
   }
@@ -467,7 +469,7 @@ export function ProfilePage() {
                       ) : (
                         <div className="w-full h-full bg-emerald-500/20 flex items-center justify-center text-2xl font-bold text-emerald-400">
                           {uploadingPhoto ? (
-                            <div className="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                            <Spinner size={20} />
                           ) : initials}
                         </div>
                       )}
@@ -651,7 +653,7 @@ export function ProfilePage() {
                           {STATUS_LABEL[m.status] ?? m.status}
                         </p>
                         {h.team && (
-                          <p className="text-gray-600 text-xs">Equipo {h.team}</p>
+                          <p className="text-gray-600 text-xs">{teamName(h.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>
                         )}
                       </div>
                     </div>

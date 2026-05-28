@@ -4,6 +4,7 @@ import { Plus, CalendarPlus, ChevronRight, Bell, Star } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { formatMatchDate, formatTime } from '@/utils/formatters'
+import { Spinner } from '@/components/ui/Spinner'
 import type { Database } from '@/types/database.types'
 
 type Match = Database['public']['Tables']['matches']['Row']
@@ -310,7 +311,7 @@ export function HomePage() {
 
           {loading ? (
             <div className="flex justify-center py-8">
-              <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+              <Spinner size={24} />
             </div>
           ) : upcoming.length === 0 ? (
             <div className="bg-white/3 border border-white/5 rounded-2xl px-4 py-8 text-center">

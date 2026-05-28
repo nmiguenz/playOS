@@ -10,11 +10,12 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
+      includeAssets: ['logoPOS.png', 'favicon.svg'],
       manifest: {
         name: 'PlayOS',
         short_name: 'PlayOS',
         description: 'Organizá tu partido amateur',
+        lang: 'es',
         theme_color: '#10B981',
         background_color: '#111827',
         display: 'standalone',
@@ -22,14 +23,10 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: 'pwa-192x192.png',
-            sizes: '192x192',
+            src: 'logoPOS.png',
+            sizes: '365x413',
             type: 'image/png',
-          },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
+            purpose: 'any',
           },
         ],
       },

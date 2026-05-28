@@ -65,6 +65,7 @@ export interface MatchWithDetails {
   winner_photo_url: string | null
   winner_photo_pos: number | null
   duration_played_seconds: number | null
+  finished_at: string | null
 }
 
 export interface EventMember {

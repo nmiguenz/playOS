@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
+import { Spinner } from '@/components/ui/Spinner'
 import { rateableParticipants } from '@/utils/matchStats'
 import { formatMatchDate } from '@/utils/formatters'
 import type { MatchParticipantWithUser, EventWithDetails } from '@/types/app.types'
@@ -118,6 +119,7 @@ export function FinalizeMatchPage() {
         winning_team: winningTeam as WinningTeam,
         final_score: finalScore || null,
         duration_played_seconds: durationPlayed,
+        finished_at: new Date().toISOString(),
       })
       .eq('id', id)
 
@@ -148,7 +150,7 @@ export function FinalizeMatchPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <Spinner size={32} />
       </div>
     )
   }

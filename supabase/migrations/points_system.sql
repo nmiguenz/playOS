@@ -17,6 +17,7 @@
 
 alter table match_participants add column if not exists late_cancel boolean not null default false;
 alter table users add column if not exists global_points int not null default 0;
+alter table matches add column if not exists finished_at timestamptz;
 
 -- ----------------------------------------------------------------------------
 -- Aporte de un jugador en un partido (0 si el partido no está finalizado)
@@ -33,7 +34,11 @@ declare
   v_pts int := 0;
   v_my_goals int;
   v_max_goals int;
-  v_mvp uuid;
+  v_my_avg numeric;
+  v_max_avg numeric;
+  v_cutoff timestamptz;
+  v_eligible int;
+  v_voters int;
 begin
   select * into v_match from matches where id = p_match_id;
   if v_match.id is null or v_match.status <> 'finished' then return 0; end if;
@@ -64,13 +69,30 @@ begin
       if v_my_goals = v_max_goals then v_pts := v_pts + 1; end if;
     end if;
 
-    -- MVP
-    select rated_user_id into v_mvp from player_ratings
-      where match_id = p_match_id
-      group by rated_user_id
-      order by avg(rating) desc, count(*) desc, rated_user_id
-      limit 1;
-    if v_mvp = p_user_id then v_pts := v_pts + 1; end if;
+    -- MVP: solo cuenta lo votado dentro de la ventana (24 h desde finished_at) y
+    -- solo se asigna si votó > 50% de los habilitados. Empate de promedio => todos.
+    v_cutoff := case when v_match.finished_at is not null
+      then v_match.finished_at + interval '24 hours' else null end;
+
+    select count(*) into v_eligible from match_participants
+      where match_id = p_match_id and attendance_status = 'confirmed' and user_id is not null;
+
+    select count(distinct rater_id) into v_voters from player_ratings
+      where match_id = p_match_id and (v_cutoff is null or created_at <= v_cutoff);
+
+    if v_eligible > 0 and v_voters::numeric / v_eligible > 0.5 then
+      select round(avg(rating), 3) into v_my_avg from player_ratings
+        where match_id = p_match_id and rated_user_id = p_user_id
+          and (v_cutoff is null or created_at <= v_cutoff);
+      if v_my_avg is not null then
+        select max(a) into v_max_avg from (
+          select round(avg(rating), 3) a from player_ratings
+            where match_id = p_match_id and (v_cutoff is null or created_at <= v_cutoff)
+            group by rated_user_id
+        ) t;
+        if v_my_avg = v_max_avg then v_pts := v_pts + 1; end if;
+      end if;
+    end if;
 
   elsif v_part.attendance_status = 'absent' then
     v_pts := -3;

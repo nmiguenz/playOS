@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { LivePitch } from '@/components/match/LivePitch'
+import { Spinner } from '@/components/ui/Spinner'
 import type { MatchParticipantWithUser } from '@/types/app.types'
 
 interface LiveParticipant {
@@ -161,7 +162,7 @@ export function VeedorPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <Spinner size={32} />
       </div>
     )
   }
