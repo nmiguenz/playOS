@@ -327,6 +327,16 @@ export function EventDetailPage() {
     await loadMembers();
   }
 
+  // Admin del evento: aceptar la invitación pendiente en nombre del usuario
+  // (pasa el miembro de "invited" a "active" sin esperar que confirme).
+  async function handleIncludeMember(memberId: string) {
+    await supabase
+      .from("event_members")
+      .update({ status: "active" })
+      .eq("id", memberId);
+    await loadMembers();
+  }
+
   async function handleLeaveEvent() {
     if (!session || !id) return;
     setLeaving(true);
@@ -765,9 +775,19 @@ export function EventDetailPage() {
                             </p>
                           </div>
                         </div>
-                        <span className="bg-yellow-500/20 text-yellow-400 text-xs font-medium px-2 py-0.5 rounded">
-                          Pendiente
-                        </span>
+                        <div className="flex items-center gap-3 shrink-0">
+                          {isAdmin && (
+                            <button
+                              onClick={() => handleIncludeMember(m.id)}
+                              className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap"
+                            >
+                              Incluir
+                            </button>
+                          )}
+                          <span className="bg-yellow-500/20 text-yellow-400 text-xs font-medium px-2 py-0.5 rounded">
+                            Pendiente
+                          </span>
+                        </div>
                       </div>
                     ))}
                   </>

@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { formatMatchDate, formatTime } from '@/utils/formatters'
 import { Spinner } from '@/components/ui/Spinner'
+import { PWAInstallModal } from '@/components/pwa/PWAInstallModal'
 import type { Database } from '@/types/database.types'
 
 type Match = Database['public']['Tables']['matches']['Row']
@@ -44,6 +45,18 @@ export function HomePage() {
   // Track which expired matches have been dismissed this session
   const [dismissedExpired, setDismissedExpired] = useState<Set<string>>(new Set())
   const [resolvingExpired, setResolvingExpired] = useState<string | null>(null)
+  // Modal de instalación PWA — se muestra solo al primer Home post-login,
+  // si el usuario no eligió "No volver a mostrar" y la app no corre en standalone.
+  const [showPwaModal, setShowPwaModal] = useState(false)
+
+  useEffect(() => {
+    if (localStorage.getItem('pwaInstallDismissed') === '1') return
+    if (typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches) return
+    if (sessionStorage.getItem('justLoggedIn') === '1') {
+      sessionStorage.removeItem('justLoggedIn')
+      setShowPwaModal(true)
+    }
+  }, [])
 
   useEffect(() => {
     if (!session) return
@@ -359,6 +372,13 @@ export function HomePage() {
           )}
         </div>
       </div>
+
+      {showPwaModal && (
+        <PWAInstallModal
+          onClose={() => setShowPwaModal(false)}
+          onDismiss={() => { localStorage.setItem('pwaInstallDismissed', '1'); setShowPwaModal(false) }}
+        />
+      )}
     </div>
   )
 }

@@ -7,13 +7,10 @@ export interface Slot {
   y: number // 0-100, vertical across the full pitch
 }
 
-// Outfield-only formations (GK is implicit). Keyed by team size (GK + outfield).
-export const FORMATIONS: Record<number, string[]> = {
-  5: ['2-2', '2-1-1', '1-2-1', '3-1'],
-  7: ['3-2-1', '2-3-1', '2-2-2', '3-1-2'],
-  9: ['3-3-2', '3-2-3', '4-3-1', '2-4-2'],
-  11: ['4-3-3', '4-4-2', '4-5-1', '3-5-2', '5-3-2', '4-2-3-1'],
-}
+// Las formaciones siempre tienen 3 filas: Defensores - Mediocampistas - Delanteros.
+// Por eso ya no hace falta una lista curada: se generan dinámicamente todas las
+// combinaciones válidas (a-b-c con a,b,c >= 1) según la cantidad de jugadores de
+// campo en cada equipo. Ver generateFormations() y formationOptions().
 
 export const FOOTBALL_TYPE_LABEL: Record<number, string> = {
   5: 'Fútbol 5',
@@ -48,12 +45,35 @@ export function teamSizes(total: number): [number, number] {
   return [Math.ceil(total / 2), Math.floor(total / 2)]
 }
 
+// Genera todas las formaciones válidas de EXACTAMENTE 3 filas (DEF-MED-DEL)
+// con cada fila >= 1, para una cantidad dada de jugadores de campo.
+// Ej: outfield=5 -> ['1-1-3', '1-2-2', '1-3-1', '2-1-2', '2-2-1', '3-1-1'].
+// Si hay menos de 3 jugadores de campo, no se puede armar (se devuelve []).
+export function generateFormations(outfield: number): string[] {
+  if (outfield < 3) return []
+  const out: string[] = []
+  for (let d = 1; d <= outfield - 2; d++) {
+    for (let m = 1; m <= outfield - d - 1; m++) {
+      const f = outfield - d - m
+      out.push(`${d}-${m}-${f}`)
+    }
+  }
+  return out.sort((a, b) => a.localeCompare(b))
+}
+
 export function defaultFormation(size: number): string {
-  return FORMATIONS[size]?.[0] ?? autoRows(Math.max(0, size - 1)).join('-')
+  const outfield = Math.max(0, size - 1)
+  const generated = generateFormations(outfield)
+  return generated[0] ?? autoRows(outfield).join('-')
 }
 
 export function formationOptions(size: number): string[] {
-  return FORMATIONS[size] ?? [autoRows(Math.max(0, size - 1)).join('-')]
+  const outfield = Math.max(0, size - 1)
+  const generated = generateFormations(outfield)
+  if (generated.length > 0) return generated
+  // Fallback para equipos chicos (1 ó 2 jugadores de campo) donde no se
+  // pueden armar 3 filas: una sola opción auto.
+  return [autoRows(outfield).join('-')]
 }
 
 export function rowsForTeam(formation: string | null, size: number): number[] {

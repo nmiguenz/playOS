@@ -38,8 +38,12 @@ export default function App() {
   const { setSession, setUserProfile, setLoading } = useAuthStore()
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session)
+      if (event === 'SIGNED_IN') {
+        // Marca para que el Home muestre el modal de instalación PWA al entrar.
+        sessionStorage.setItem('justLoggedIn', '1')
+      }
       if (!session) {
         setUserProfile(null)
         setLoading(false)
