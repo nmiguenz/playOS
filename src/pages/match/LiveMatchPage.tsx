@@ -131,6 +131,19 @@ export function LiveMatchPage() {
     setToast(null)
   }
 
+  // Botón persistente para el organizador: borra el gol más reciente del partido.
+  async function undoLastGoal() {
+    if (!id || busy || goals.length === 0) return
+    setBusy(true)
+    const last = goals[goals.length - 1]
+    await supabase.from('goals').delete().eq('id', last.id)
+    const { data: gd } = await supabase.from('goals').select('*').eq('match_id', id)
+      .order('created_at', { ascending: true })
+    if (gd) setGoals(gd)
+    setToast(null)
+    setBusy(false)
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-950 flex items-center justify-center">
@@ -312,6 +325,16 @@ export function LiveMatchPage() {
         )}
 
         {/* Finalize — organizer only */}
+        {isOrganizer && match.status === 'in_progress' && goals.length > 0 && (
+          <button
+            onClick={undoLastGoal}
+            disabled={busy}
+            className="w-full text-red-400 hover:text-red-300 disabled:opacity-50 text-sm font-medium py-2 transition-colors"
+          >
+            Deshacer último gol
+          </button>
+        )}
+
         {isOrganizer && match.status === 'in_progress' && (
           <button
             onClick={() => navigate(`/matches/${match.id}/finalize`)}
