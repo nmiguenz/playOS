@@ -48,6 +48,7 @@ export const createMatchSchema = z.object({
   location_lng: z.number().optional(),
   place_id: z.string().optional(),
   total_slots: z.number({ error: 'Requerido' }).min(2, 'Mínimo 2').max(50, 'Máximo 50'),
+  confirm_cutoff_hours: z.number().min(0, 'Mínimo 0').max(72, 'Máximo 72').optional(),
   event_id: z.string().check(z.uuid()).optional().or(z.literal('')),
 })
 
@@ -56,6 +57,7 @@ export const createEventSchema = z.object({
   frequency: z.enum(['weekly', 'biweekly'], { error: 'Seleccioná la frecuencia' }),
   day_of_week: z.number({ error: 'Seleccioná el día' }).min(0).max(6),
   start_time: z.string().optional(),
+  confirm_cutoff_hours: z.number().min(0, 'Mínimo 0').max(72, 'Máximo 72').optional(),
 })
 
 export type RegisterFormData = z.infer<typeof registerSchema>

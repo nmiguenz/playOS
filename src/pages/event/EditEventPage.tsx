@@ -36,6 +36,7 @@ export function EditEventPage() {
   const [frequency, setFrequency] = useState<'weekly' | 'biweekly' | ''>('')
   const [dayOfWeek, setDayOfWeek] = useState<number | ''>('')
   const [startTime, setStartTime] = useState('')
+  const [cutoffHours, setCutoffHours] = useState<number | ''>(6)
 
   const [location, setLocation] = useState<LocationValue>({
     location_name: '', location_address: '', location_lat: null, location_lng: null, place_id: null,
@@ -52,6 +53,7 @@ export function EditEventPage() {
       setFrequency(ev.frequency ?? '')
       setDayOfWeek(ev.day_of_week ?? '')
       setStartTime(ev.start_time ?? '')
+      setCutoffHours(ev.confirm_cutoff_hours ?? 6)
       setLocation({
         location_name: ev.location_name ?? '',
         location_address: ev.location_address ?? '',
@@ -99,6 +101,7 @@ export function EditEventPage() {
       location_lat: location.location_lat,
       location_lng: location.location_lng,
       place_id: location.place_id,
+      confirm_cutoff_hours: typeof cutoffHours === 'number' ? cutoffHours : 6,
     }).eq('id', id)
 
     if (error) {
@@ -181,6 +184,17 @@ export function EditEventPage() {
             onChange={e => setStartTime(e.target.value)}
             className={inputClass}
           />
+        </div>
+
+        <div>
+          <label className="block text-gray-500 text-xs mb-1.5 px-1">Horas de espera para invitados</label>
+          <input
+            type="number" min={0} max={72}
+            value={cutoffHours}
+            onChange={e => setCutoffHours(e.target.value === '' ? '' : Number(e.target.value))}
+            className={inputClass}
+          />
+          <p className="text-gray-600 text-[11px] mt-1 px-1">Cada partido del evento se crea con este valor (se puede cambiar por partido).</p>
         </div>
 
         {serverError && (

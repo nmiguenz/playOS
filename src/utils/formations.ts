@@ -130,37 +130,91 @@ export function autoAssign(
   }
 
   const result: Record<string, { team: 'A' | 'B'; slot: number }> = {}
-  const gks = shuffle(players.filter(p => p.position === 'goalkeeper'))
-  let field = shuffle(players.filter(p => p.position !== 'goalkeeper'))
 
-  const aGk = gks.shift()
-  const bGk = gks.shift()
-  field = [...field, ...gks] // any extra keepers play outfield
-
-  if (aGk) result[aGk.id] = { team: 'A', slot: 0 }
-  else if (field.length) { const p = field.shift()!; result[p.id] = { team: 'A', slot: 0 } }
-  if (bGk) result[bGk.id] = { team: 'B', slot: 0 }
-  else if (field.length) { const p = field.shift()!; result[p.id] = { team: 'B', slot: 0 } }
-
-  const outSlots = [
-    ...slotPositions(rowsA, 'A').filter(s => s.index !== 0).map(s => ({ team: 'A' as const, slot: s.index, role: s.role })),
-    ...slotPositions(rowsB, 'B').filter(s => s.index !== 0).map(s => ({ team: 'B' as const, slot: s.index, role: s.role })),
-  ]
-  // Fill by role tier (defenders first, then mids, then forwards) so positions
-  // spread across both teams instead of piling onto one
-  const tier = (r: SlotRole) => (r === 'DEF' ? 0 : r === 'MID' ? 1 : 2)
-  outSlots.sort((a, b) => tier(a.role) - tier(b.role))
-
-  const prefPos: Record<SlotRole, string> = {
-    GK: 'goalkeeper', DEF: 'defender', MID: 'midfielder', FWD: 'forward',
+  // Buckets por posición (mezclados internamente para aleatoriedad)
+  const buckets: Record<'GK' | 'DEF' | 'MID' | 'FWD', PlayerLite[]> = {
+    GK: shuffle(players.filter(p => p.position === 'goalkeeper')),
+    DEF: shuffle(players.filter(p => p.position === 'defender')),
+    MID: shuffle(players.filter(p => p.position === 'midfielder')),
+    FWD: shuffle(players.filter(p => p.position === 'forward')),
   }
-  for (const s of outSlots) {
-    if (!field.length) break
-    const want = prefPos[s.role]
-    let i = field.findIndex(p => p.position === want)
-    if (i === -1) i = 0
-    const [p] = field.splice(i, 1)
-    result[p.id] = { team: s.team, slot: s.slot }
+
+  // Slots por equipo agrupados por rol
+  type RoleSlot = { team: 'A' | 'B'; slot: number }
+  function slotsByTeam(rows: number[], team: 'A' | 'B') {
+    const ss = slotPositions(rows, team)
+    const gk: RoleSlot[] = ss.filter(s => s.role === 'GK').map(s => ({ team, slot: s.index }))
+    const byRole: Record<'DEF' | 'MID' | 'FWD', RoleSlot[]> = { DEF: [], MID: [], FWD: [] }
+    for (const s of ss) {
+      if (s.role === 'GK') continue
+      byRole[s.role as 'DEF' | 'MID' | 'FWD'].push({ team, slot: s.index })
+    }
+    return { gk, byRole }
   }
+  const a = slotsByTeam(rowsA, 'A')
+  const b = slotsByTeam(rowsB, 'B')
+
+  // 1) Arqueros: uno a cada arco si hay
+  for (const team of [a, b]) {
+    if (team.gk.length > 0 && buckets.GK.length > 0) {
+      const slot = team.gk.shift()!
+      const p = buckets.GK.shift()!
+      result[p.id] = { team: slot.team, slot: slot.slot }
+    }
+  }
+  // GKs sobrantes se vuelven defensores (suelen aguantar atrás)
+  if (buckets.GK.length > 0) {
+    buckets.DEF.push(...buckets.GK)
+    buckets.GK.length = 0
+  }
+
+  // 2) Cada rol del campo: alternar A/B hasta llenar o agotar pool
+  const roles: ('DEF' | 'MID' | 'FWD')[] = ['DEF', 'MID', 'FWD']
+  for (const role of roles) {
+    const slotsA = a.byRole[role]
+    const slotsB = b.byRole[role]
+    let turn: 'A' | 'B' = 'A'
+    while ((slotsA.length > 0 || slotsB.length > 0) && buckets[role].length > 0) {
+      const useA = turn === 'A' ? slotsA.length > 0 : slotsB.length === 0
+      const slot = useA ? slotsA.shift()! : slotsB.shift()!
+      const p = buckets[role].shift()!
+      result[p.id] = { team: slot.team, slot: slot.slot }
+      turn = turn === 'A' ? 'B' : 'A'
+    }
+  }
+
+  // 3) Fallback: si quedan slots sin cubrir en un rol, agarrar de pools vecinos
+  const fallback: Record<'DEF' | 'MID' | 'FWD', ('DEF' | 'MID' | 'FWD' | 'GK')[]> = {
+    DEF: ['MID', 'FWD', 'GK'],
+    MID: ['DEF', 'FWD', 'GK'],
+    FWD: ['MID', 'DEF', 'GK'],
+  }
+  function fillFromFallback(slots: RoleSlot[], role: 'DEF' | 'MID' | 'FWD') {
+    for (const fb of fallback[role]) {
+      while (slots.length > 0 && buckets[fb].length > 0) {
+        const slot = slots.shift()!
+        const p = buckets[fb].shift()!
+        result[p.id] = { team: slot.team, slot: slot.slot }
+      }
+    }
+  }
+  for (const role of roles) {
+    fillFromFallback(a.byRole[role], role)
+    fillFromFallback(b.byRole[role], role)
+  }
+
+  // 4) Si quedan slots GK sin asignar (no había arqueros) → cualquier sobrante
+  function fillGkFromAny(slots: RoleSlot[]) {
+    for (const pool of ['DEF', 'MID', 'FWD', 'GK'] as const) {
+      while (slots.length > 0 && buckets[pool].length > 0) {
+        const slot = slots.shift()!
+        const p = buckets[pool].shift()!
+        result[p.id] = { team: slot.team, slot: slot.slot }
+      }
+    }
+  }
+  fillGkFromAny(a.gk)
+  fillGkFromAny(b.gk)
+
   return result
 }

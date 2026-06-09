@@ -16,6 +16,7 @@
 -- ============================================================================
 
 alter table match_participants add column if not exists late_cancel boolean not null default false;
+alter table match_participants add column if not exists data_removed boolean not null default false;
 alter table users add column if not exists global_points int not null default 0;
 alter table matches add column if not exists finished_at timestamptz;
 
@@ -46,6 +47,8 @@ begin
   select * into v_part from match_participants
     where match_id = p_match_id and user_id = p_user_id;
   if v_part.user_id is null then return 0; end if;
+  -- El dueño quitó sus datos de este partido: no suma ni resta puntos.
+  if v_part.data_removed then return 0; end if;
 
   if v_part.attendance_status = 'confirmed' then
     v_pts := 3; -- jugar

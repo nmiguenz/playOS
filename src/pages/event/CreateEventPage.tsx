@@ -32,6 +32,7 @@ export function CreateEventPage() {
         day_of_week: data.day_of_week,
         start_time: data.start_time ?? null,
         main_organizer_id: session.user.id,
+        confirm_cutoff_hours: Number.isFinite(data.confirm_cutoff_hours) ? data.confirm_cutoff_hours : 6,
       })
       .select()
       .single()
@@ -93,6 +94,17 @@ export function CreateEventPage() {
             type="time"
             className={inputClass}
           />
+        </div>
+
+        <div>
+          <label className="block text-gray-500 text-xs mb-1.5 px-1">Horas de espera para invitados</label>
+          <input
+            {...register('confirm_cutoff_hours', { valueAsNumber: true })}
+            type="number" placeholder="6" min={0} max={72}
+            className={inputClass}
+          />
+          <p className="text-gray-600 text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados a confirmar. Cada partido del evento se crea con este valor (se puede cambiar por partido).</p>
+          {errors.confirm_cutoff_hours && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.confirm_cutoff_hours.message}</p>}
         </div>
 
         {errors.root && <p className="text-red-400 text-sm">{errors.root.message}</p>}

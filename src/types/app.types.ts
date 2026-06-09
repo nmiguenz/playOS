@@ -66,6 +66,7 @@ export interface MatchWithDetails {
   winner_photo_pos: number | null
   duration_played_seconds: number | null
   finished_at: string | null
+  confirm_cutoff_hours: number
 }
 
 export interface EventMember {
@@ -94,6 +95,7 @@ export interface EventWithDetails {
   location_lat: number | null
   location_lng: number | null
   place_id: string | null
+  confirm_cutoff_hours: number
 }
 
 export interface MatchParticipantWithUser {
@@ -106,6 +108,7 @@ export interface MatchParticipantWithUser {
   slot_index: number | null
   guest_name: string | null
   late_cancel: boolean
+  data_removed: boolean
   created_at: string
   users: UserProfile | null
 }

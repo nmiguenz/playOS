@@ -51,3 +51,14 @@ export function formatPosition(position: string): string {
   }
   return map[position] ?? position
 }
+
+// Abreviatura de posición en español (para chips de composición).
+export function positionAbbr(position: string): string {
+  const map: Record<string, string> = {
+    goalkeeper: 'ARQ',
+    defender: 'DEF',
+    midfielder: 'MED',
+    forward: 'DEL',
+  }
+  return map[position] ?? position
+}

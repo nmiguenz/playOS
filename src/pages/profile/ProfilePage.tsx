@@ -7,7 +7,11 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { BadgeList } from '@/components/profile/BadgeList'
 import { PointsInfoButton } from '@/components/points/PointsInfoModal'
 import { Spinner } from '@/components/ui/Spinner'
-import { formatMatchDate, formatCommitmentRatio, formatPosition } from '@/utils/formatters'
+import { RatingGauge } from '@/components/ui/RatingGauge'
+import { StatRing } from '@/components/ui/StatRing'
+import { KpiCard } from '@/components/ui/KpiCard'
+import { RatingTimeline, type RatingPoint } from '@/components/ui/RatingTimeline'
+import { formatMatchDate, formatPosition } from '@/utils/formatters'
 import { teamName } from '@/utils/formations'
 import type { UserProfile, UserStats, MatchWithDetails, EventWithDetails } from '@/types/app.types'
 import type { BadgeType } from '@/types/app.types'
@@ -86,6 +90,10 @@ export function ProfilePage() {
   const [editError, setEditError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [pendingRemove, setPendingRemove] = useState<MatchHistoryItem | null>(null)
+  const [removingHist, setRemovingHist] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [ratingTimeline, setRatingTimeline] = useState<RatingPoint[]>([])
 
   // Photo upload
   const photoInputRef = useRef<HTMLInputElement>(null)
@@ -130,8 +138,9 @@ export function ProfilePage() {
         supabase.from('badges').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
         supabase
           .from('match_participants')
-          .select('id, match_id, attendance_status, team, matches(*)')
+          .select('id, match_id, attendance_status, team, data_removed, matches(*)')
           .eq('user_id', userId)
+          .eq('data_removed', false)
           .order('created_at', { ascending: false })
           .limit(50),
         supabase
@@ -145,6 +154,22 @@ export function ProfilePage() {
 
       setProfile(profileData ?? null)
       setBadges(badgeData ?? [])
+
+      // Evolución de rating por fecha (partidos finalizados)
+      const { data: rtData } = await supabase
+        .from('player_ratings')
+        .select('rating, matches!inner(match_date, status)')
+        .eq('rated_user_id', userId)
+      type RtRow = { rating: number; matches: { match_date: string; status: string } | null }
+      const byDate: Record<string, { sum: number; count: number }> = {}
+      for (const r of (rtData ?? []) as unknown as RtRow[]) {
+        if (r.matches?.status !== 'finished') continue
+        const d = r.matches.match_date
+        if (!byDate[d]) byDate[d] = { sum: 0, count: 0 }
+        byDate[d].sum += r.rating
+        byDate[d].count++
+      }
+      setRatingTimeline(Object.keys(byDate).sort().map(d => ({ date: d, rating: byDate[d].sum / byDate[d].count })))
 
       const histRows = (historyData as unknown as MatchHistoryItem[]) ?? []
       setHistory(histRows)
@@ -208,7 +233,17 @@ export function ProfilePage() {
     }
 
     load()
-  }, [username, isOwnProfile, session?.user.id])
+  }, [username, isOwnProfile, session?.user.id, reloadKey])
+
+  async function handleRemoveFromHistory() {
+    if (!pendingRemove) return
+    setRemovingHist(true)
+    await supabase.from('match_participants').update({ data_removed: true }).eq('id', pendingRemove.id)
+    await supabase.rpc('recalc_points_for_match', { p_match_id: pendingRemove.match_id })
+    setPendingRemove(null)
+    setRemovingHist(false)
+    setReloadKey(k => k + 1)
+  }
 
   function startEditing() {
     if (!profile) return
@@ -530,32 +565,30 @@ export function ProfilePage() {
           <p className="text-red-400 text-xs px-1">{photoError}</p>
         )}
 
-        {/* Puntos globales */}
-        <div className="bg-gradient-to-br from-emerald-500/15 to-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <p className="text-gray-300 text-sm font-medium">Puntos</p>
-            <PointsInfoButton />
-          </div>
-          <p className="text-emerald-400 text-3xl font-bold">{profile.global_points ?? 0}</p>
-        </div>
-
-        {/* Stats grid */}
+        {/* Dashboard: gauges + KPIs */}
         {stats && (
-          <div className="grid grid-cols-3 gap-3">
-            <div className="bg-gray-900 rounded-xl p-3 text-center">
-              <p className="text-white text-2xl font-bold">{stats.matches_played}</p>
-              <p className="text-gray-500 text-xs mt-1">Partidos</p>
+          <>
+            <div className="bg-white/4 border border-white/8 rounded-2xl p-4 flex items-center justify-around">
+              <RatingGauge value={stats.average_rating} label="Rating" />
+              <StatRing pct={stats.commitment_ratio * 100} label="Compromiso" />
             </div>
-            <div className="bg-gray-900 rounded-xl p-3 text-center">
-              <p className="text-white text-2xl font-bold">{formatCommitmentRatio(stats.commitment_ratio)}</p>
-              <p className="text-gray-500 text-xs mt-1">Compromiso</p>
+
+            <div className="grid grid-cols-3 gap-3">
+              <KpiCard value={stats.matches_played} label="Partidos" />
+              <div className="relative">
+                <KpiCard value={profile.global_points ?? 0} label="Puntos" accent="text-emerald-400" />
+                <div className="absolute top-1.5 right-1.5"><PointsInfoButton /></div>
+              </div>
+              <KpiCard value={stats.average_rating != null ? stats.average_rating.toFixed(1) : '—'} label="Rating" accent="text-violet-400" />
             </div>
-            <div className="bg-gray-900 rounded-xl p-3 text-center">
-              <p className="text-white text-2xl font-bold">
-                {stats.average_rating != null ? stats.average_rating.toFixed(1) : '—'}
-              </p>
-              <p className="text-gray-500 text-xs mt-1">Rating</p>
-            </div>
+          </>
+        )}
+
+        {/* Evolución de rating por fechas */}
+        {ratingTimeline.length > 0 && (
+          <div className="bg-white/4 border border-white/8 rounded-2xl p-4">
+            <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold mb-2">Evolución de rating</p>
+            <RatingTimeline points={ratingTimeline} />
           </div>
         )}
 
@@ -635,17 +668,13 @@ export function ProfilePage() {
                 const m = h.matches
                 if (!m) return null
                 return (
-                  <Link
-                    key={h.id}
-                    to={`/matches/${m.id}`}
-                    className="block bg-gray-900 rounded-xl px-4 py-3 hover:bg-gray-800 transition-colors"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-white text-sm font-medium">{m.location_name}</p>
+                  <div key={h.id} className="flex items-stretch bg-gray-900 rounded-xl overflow-hidden">
+                    <Link to={`/matches/${m.id}`} className="flex-1 min-w-0 flex items-center justify-between px-4 py-3 hover:bg-gray-800 transition-colors">
+                      <div className="min-w-0 pr-3">
+                        <p className="text-white text-sm font-medium truncate">{m.location_name}</p>
                         <p className="text-gray-500 text-xs mt-0.5">{formatMatchDate(m.match_date)}</p>
                       </div>
-                      <div className="text-right">
+                      <div className="text-right shrink-0">
                         {m.status === 'finished' && m.final_score && (
                           <p className="text-white text-sm font-bold">{m.final_score}</p>
                         )}
@@ -656,8 +685,17 @@ export function ProfilePage() {
                           <p className="text-gray-600 text-xs">{teamName(h.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>
                         )}
                       </div>
-                    </div>
-                  </Link>
+                    </Link>
+                    {isOwnProfile && (
+                      <button
+                        onClick={() => setPendingRemove(h)}
+                        title="Quitar de mi historial"
+                        className="shrink-0 w-11 flex items-center justify-center text-gray-600 hover:text-red-400 hover:bg-red-500/10 border-l border-white/5 transition-colors"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
                 )
               })}
             </div>
@@ -707,6 +745,32 @@ export function ProfilePage() {
           </div>
         </div>
       )}
+
+      {/* Modal: quitar partido de mi historial */}
+      {pendingRemove && (() => {
+        const played = pendingRemove.attendance_status === 'confirmed' && pendingRemove.matches?.status === 'finished'
+        return (
+          <div className="fixed inset-0 z-[60] bg-black/70 flex items-end sm:items-center justify-center p-4" onClick={() => setPendingRemove(null)}>
+            <div className="w-full max-w-md bg-gray-900 border border-white/10 rounded-2xl p-5 space-y-3 shadow-2xl" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between">
+                <h3 className="text-white font-semibold">Quitar de mi historial</h3>
+                <button onClick={() => setPendingRemove(null)} className="text-gray-500 hover:text-white transition-colors"><X size={18} /></button>
+              </div>
+              <p className="text-gray-300 text-sm">
+                {played
+                  ? <>Vas a quitar este partido de tu historial. Se <b>descontarán tus puntos y tu PJ</b> de este partido. Vas a seguir figurando en el partido como <b>«datos eliminados»</b>. Solo afecta tus datos.</>
+                  : <>Se quitará este partido de tu historial.</>}
+              </p>
+              <div className="flex gap-3 pt-1">
+                <button onClick={handleRemoveFromHistory} disabled={removingHist} className="flex-1 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors">
+                  {removingHist ? 'Quitando…' : 'Sí, quitar'}
+                </button>
+                <button onClick={() => setPendingRemove(null)} disabled={removingHist} className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-semibold rounded-lg py-2.5 transition-colors">Cancelar</button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }

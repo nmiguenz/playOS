@@ -9,8 +9,10 @@ import { teamName } from '@/utils/formations'
 import { participantFullName, participantShortName, participantInitials, participantPhoto } from '@/utils/participants'
 import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
 import { matchPointsBreakdown, topScorerUserIds } from '@/utils/points'
+import { loadEventInsights, type EventInsights } from '@/utils/eventInsights'
 import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
 import { PointsInfoButton } from '@/components/points/PointsInfoModal'
+import { AttendanceInfoButton } from '@/components/match/AttendanceInfoModal'
 import { Spinner } from '@/components/ui/Spinner'
 import {
   rateableParticipants, ratingsRevealed, averageByPlayer, computeMvps, topScorers, votersCount,
@@ -130,10 +132,13 @@ export function MatchDetailPage() {
   const [goals, setGoals] = useState<Goal[]>([])
   const [showVoting, setShowVoting] = useState(false)
 
-  // Attendance % from previous event matches: userId → pct (0–100) or undefined if no history
-  const [attendancePct, setAttendancePct] = useState<Record<string, number>>({})
-  // Promedio de asistencia ajustado (para prioridad invitados/lista de espera)
+  // Promedio de asistencia ajustado de partidos anteriores del evento (prioridad invitados/lista de espera)
   const [attendanceScore, setAttendanceScore] = useState<Record<string, number>>({})
+  // PJ por usuario en el evento (para ordenar la lista de asistentes)
+  const [playedMap, setPlayedMap] = useState<Record<string, number>>({})
+
+  // "La previa" — datos del evento para mostrar antes del partido (created/full)
+  const [insights, setInsights] = useState<EventInsights | null>(null)
 
   // Inline slot expansion
   const [editingSlots, setEditingSlots] = useState(false)
@@ -167,6 +172,51 @@ export function MatchDetailPage() {
       .maybeSingle()
       .then(({ data }) => setIsEventAdmin(data?.role === 'admin'))
   }, [match?.event_id, session?.user.id])
+
+  // "La previa" — cargar insights del evento cuando el partido es de evento,
+  // no está finalizado y hay confirmados.
+  const confirmedUserIdsForPrevia = participants
+    .filter(p => p.attendance_status === 'confirmed' && p.user_id)
+    .map(p => p.user_id as string)
+  const confirmedIdsKey = confirmedUserIdsForPrevia.join(',')
+  useEffect(() => {
+    if (!match?.event_id) { setInsights(null); return }
+    if (match.status === 'finished' || match.status === 'cancelled') { setInsights(null); return }
+    if (confirmedUserIdsForPrevia.length === 0) { setInsights(null); return }
+    let cancelled = false
+    loadEventInsights(match.event_id, confirmedUserIdsForPrevia).then(r => {
+      if (!cancelled) setInsights(r)
+    })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [match?.event_id, match?.status, confirmedIdsKey])
+
+  // Auto-promoción: pasado el cierre de confirmación, los invitados sin confirmar
+  // liberan su lugar y entran los de la lista de espera por prioridad.
+  const autoPromoRef = useRef(false)
+  useEffect(() => {
+    const uid = session?.user.id
+    if (!match || !uid) return
+    if (match.status !== 'created' && match.status !== 'full') return
+    if (autoPromoRef.current) return
+    const startMs = new Date(`${match.match_date}T${match.start_time}`).getTime()
+    const cMs = startMs - (match.confirm_cutoff_hours ?? 6) * 3600_000
+    if (Date.now() < cMs) return
+    const staleInvited = participants.filter(p => p.attendance_status === 'invited')
+    if (staleInvited.length === 0) return
+    const amInvolved = match.created_by === uid || participants.some(p => p.user_id === uid)
+    if (!amInvolved) return
+    autoPromoRef.current = true
+    ;(async () => {
+      await Promise.all(staleInvited.map(p =>
+        supabase.from('match_participants').update({ attendance_status: 'declined' }).eq('id', p.id)))
+      const { data } = await supabase.from('match_participants').select('*, users(*)').eq('match_id', match.id)
+      const fresh = (data as unknown as MatchParticipantWithUser[]) ?? []
+      await recomputeInvitations(fresh, match.total_slots)
+      const { data: d2 } = await supabase.from('match_participants').select('*, users(*)').eq('match_id', match.id)
+      setParticipants((d2 as unknown as MatchParticipantWithUser[]) ?? [])
+    })()
+  }, [match, participants, session?.user.id, nowTs])
 
   // When the match fills up (organizer), surface team formation and tuck the lists away
   const wasFullRef = useRef(false)
@@ -410,16 +460,14 @@ export function MatchDetailPage() {
               statsMap[row.user_id].total++
               if (row.attendance_status === 'confirmed') statsMap[row.user_id].played++
             }
-            const pctMap: Record<string, number> = {}
             const scoreMap: Record<string, number> = {}
+            const pjMap: Record<string, number> = {}
             for (const uid in statsMap) {
-              pctMap[uid] = statsMap[uid].total > 0
-                ? Math.round((statsMap[uid].played / statsMap[uid].total) * 100)
-                : 0
               scoreMap[uid] = adjustedAttendance(statsMap[uid].played, statsMap[uid].total)
+              pjMap[uid] = statsMap[uid].played
             }
-            setAttendancePct(pctMap)
             setAttendanceScore(scoreMap)
+            setPlayedMap(pjMap)
           }
         }
 
@@ -615,13 +663,18 @@ export function MatchDetailPage() {
   const participantUserIds = new Set(participants.map((p) => p.user_id))
   const minRequired = Math.ceil(match.total_slots * 0.8)
 
-  const hasAttendanceData = Object.keys(attendancePct).length > 0
-
-  // Display order: group by status, alphabetical by last name within each group
+  // Orden: por grupo de estado y, dentro de cada grupo, por PRIORIDAD de asistencia
+  // (lo que define quién juega) desc; desempate: rating desc, PJ desc, nombre.
+  const prioFor = (p: MatchParticipantWithUser) => attendanceScore[p.user_id ?? ''] ?? NEUTRAL_ATTENDANCE
+  const ratingFor = (p: MatchParticipantWithUser) => playerRatings[p.user_id ?? ''] ?? -1
+  const pjFor = (p: MatchParticipantWithUser) => playedMap[p.user_id ?? ''] ?? -1
   const sortedParticipants = [...participants].sort((a, b) => {
     const aOrder = STATUS_DISPLAY_ORDER[a.attendance_status] ?? 99
     const bOrder = STATUS_DISPLAY_ORDER[b.attendance_status] ?? 99
     if (aOrder !== bOrder) return aOrder - bOrder
+    if (prioFor(b) !== prioFor(a)) return prioFor(b) - prioFor(a)
+    if (ratingFor(b) !== ratingFor(a)) return ratingFor(b) - ratingFor(a)
+    if (pjFor(b) !== pjFor(a)) return pjFor(b) - pjFor(a)
     return participantFullName(a).localeCompare(participantFullName(b))
   })
 
@@ -635,6 +688,11 @@ export function MatchDetailPage() {
   const matchStartMs = new Date(`${match.match_date}T${match.start_time}`).getTime()
   // El partido solo se puede iniciar desde 15 minutos antes de la hora fijada
   const canStart = nowTs >= matchStartMs - 15 * 60 * 1000
+  // Cierre de confirmación de invitados (N horas antes del partido)
+  const cutoffHours = match.confirm_cutoff_hours ?? 6
+  const cutoffMs = matchStartMs - cutoffHours * 3600_000
+  const cutoffPassed = nowTs >= cutoffMs
+  const cutoffDate = new Date(cutoffMs)
 
   // Current user's own participation (drives the quick confirm / cancel actions)
   const myParticipant = participants.find(p => p.user_id === session?.user.id)
@@ -643,6 +701,17 @@ export function MatchDetailPage() {
   const canRespond = !isOrganizer && !!myParticipant && isOpen
   const myConfirmed = myParticipant?.attendance_status === 'confirmed'
   const myCanConfirm = myParticipant?.attendance_status === 'invited' || myParticipant?.attendance_status === 'declined'
+
+  // Puesto en la lista de espera del usuario actual (por prioridad de asistencia)
+  const priorityOf = (uid: string | null | undefined) => attendanceScore[uid ?? ''] ?? NEUTRAL_ATTENDANCE
+  const myWaitlistPos = (() => {
+    if (myParticipant?.attendance_status !== 'waitlist') return null
+    const waitlisted = participants
+      .filter(p => p.attendance_status === 'waitlist')
+      .sort((a, b) => priorityOf(b.user_id) - priorityOf(a.user_id))
+    const idx = waitlisted.findIndex(p => p.id === myParticipant.id)
+    return idx >= 0 ? idx + 1 : null
+  })()
 
   // Post-match summary / voting (only relevant when finished)
   const isFinished = match.status === 'finished'
@@ -677,7 +746,7 @@ export function MatchDetailPage() {
   const pointsMvpIds = new Set(revealed ? computeMvps(ratingsInWindow, confirmed).map(m => m.participant.user_id) : [])
   const pointsTopScorers = topScorerUserIds(goals)
   const pointsRows = participants
-    .filter(p => p.user_id)
+    .filter(p => p.user_id && !p.data_removed)
     .map(p => ({
       p,
       bd: matchPointsBreakdown({
@@ -1100,6 +1169,182 @@ export function MatchDetailPage() {
           </div>
         )}
 
+        {/* La previa — datos del evento (solo partido de evento, no finalizado, con confirmados) */}
+        {!isFinished && match.event_id && insights && confirmedCount > 0 && (() => {
+          const userById = (uid: string) => participants.find(p => p.user_id === uid)
+          // Posiciones del plantel confirmado registrado
+          const posCounts: Record<string, number> = { goalkeeper: 0, defender: 0, midfielder: 0, forward: 0 }
+          for (const p of confirmed) {
+            const pos = p.users?.general_position
+            if (pos && pos in posCounts) posCounts[pos]++
+          }
+          const teamsFormedNow = confirmed.some(p => p.team === 'A' || p.team === 'B')
+          // Balance por equipo
+          const teamA = confirmed.filter(p => p.team === 'A' && p.user_id)
+          const teamB = confirmed.filter(p => p.team === 'B' && p.user_id)
+          const avgFor = (rows: typeof teamA) => {
+            const vs = rows.map(p => insights.ratingAvgByUser[p.user_id!]).filter(v => v != null)
+            return vs.length > 0 ? vs.reduce((s, v) => s + v, 0) / vs.length : null
+          }
+          const ptsFor = (rows: typeof teamA) =>
+            rows.reduce((s, p) => s + (insights.eventPointsByUser[p.user_id!] ?? 0), 0)
+          const avgA = avgFor(teamA), avgB = avgFor(teamB)
+          const ptsA = ptsFor(teamA), ptsB = ptsFor(teamB)
+          const TOP_N = 3
+          const topScorers = insights.scorers.slice(0, TOP_N)
+          const topFiguras = insights.figuras.slice(0, TOP_N)
+          const nameA = teamName('A', match.team_a_name, match.team_b_name)
+          const nameB = teamName('B', match.team_a_name, match.team_b_name)
+
+          // Cara a cara: el mejor de cada equipo (si están formados) o el top-2 de la
+          // tabla (puntos desc, rating desc, PJ desc) mientras no haya equipos.
+          const ptsOf = (uid: string) => insights.eventPointsByUser[uid] ?? 0
+          const ratingOfU = (uid: string) => insights.ratingAvgByUser[uid] ?? null
+          const goalsOf = (uid: string) => insights.scorers.find(s => s.user_id === uid)?.goals ?? 0
+          const confirmedRanked = confirmed.filter(p => p.user_id).sort((a, b) => {
+            if (ptsOf(b.user_id!) !== ptsOf(a.user_id!)) return ptsOf(b.user_id!) - ptsOf(a.user_id!)
+            const ra = ratingOfU(a.user_id!) ?? -1, rb = ratingOfU(b.user_id!) ?? -1
+            if (rb !== ra) return rb - ra
+            return (playedMap[b.user_id!] ?? 0) - (playedMap[a.user_id!] ?? 0)
+          })
+          let duelA: MatchParticipantWithUser | undefined
+          let duelB: MatchParticipantWithUser | undefined
+          if (teamsFormedNow) {
+            duelA = confirmedRanked.find(p => p.team === 'A')
+            duelB = confirmedRanked.find(p => p.team === 'B')
+          } else if (confirmedRanked.length >= 2) {
+            duelA = confirmedRanked[0]
+            duelB = confirmedRanked[1]
+          }
+
+          return (
+            <div className="bg-gray-900 rounded-xl p-4 space-y-4">
+              <h3 className="text-white font-semibold text-sm">🔎 La previa</h3>
+
+              {/* Expectativa + composición */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-white/4 border border-white/8 rounded-xl p-3">
+                  <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold">Expectativa de goles</p>
+                  {insights.avgGoalsPerMatch != null && insights.totalFinishedMatches >= 3 ? (
+                    <>
+                      <p className="text-white text-2xl font-bold mt-1">{insights.avgGoalsPerMatch.toFixed(1)}</p>
+                      <p className="text-gray-500 text-[11px]">goles por partido ({insights.totalFinishedMatches})</p>
+                    </>
+                  ) : (
+                    <p className="text-gray-400 text-xs mt-1">Pocos datos aún.</p>
+                  )}
+                </div>
+                <div className="bg-white/4 border border-white/8 rounded-xl p-3">
+                  <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold">Composición</p>
+                  <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                    <span className="bg-yellow-500/15 text-yellow-300 px-1.5 py-0.5 rounded">ARQ {posCounts.goalkeeper}</span>
+                    <span className="bg-blue-500/15 text-blue-300 px-1.5 py-0.5 rounded">DEF {posCounts.defender}</span>
+                    <span className="bg-emerald-500/15 text-emerald-300 px-1.5 py-0.5 rounded">MED {posCounts.midfielder}</span>
+                    <span className="bg-red-500/15 text-red-300 px-1.5 py-0.5 rounded">DEL {posCounts.forward}</span>
+                  </div>
+                  {posCounts.goalkeeper === 0 && (
+                    <p className="text-red-400 text-[11px] mt-1.5">Sin arqueros confirmados.</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Top goleadores y figuras */}
+              {(topScorers.length > 0 || topFiguras.length > 0) && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-gradient-to-br from-orange-500/15 to-amber-600/5 border border-orange-500/30 rounded-xl p-3">
+                    <p className="text-orange-300 text-[10px] uppercase tracking-wide font-semibold mb-2">⚽ Goleadores</p>
+                    {topScorers.length > 0 ? (
+                      <ul className="space-y-1.5">
+                        {topScorers.map(s => {
+                          const p = userById(s.user_id)
+                          return (
+                            <li key={s.user_id} className="flex items-center justify-between gap-2 text-xs">
+                              <span className="text-white truncate">{p ? participantShortName(p) : '—'}</span>
+                              <span className="text-orange-300 font-semibold shrink-0">{s.goals}</span>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    ) : <p className="text-gray-500 text-xs">Sin datos.</p>}
+                  </div>
+                  <div className="bg-gradient-to-br from-violet-500/15 to-purple-700/5 border border-violet-500/30 rounded-xl p-3">
+                    <p className="text-violet-300 text-[10px] uppercase tracking-wide font-semibold mb-2">⭐ Figuras</p>
+                    {topFiguras.length > 0 ? (
+                      <ul className="space-y-1.5">
+                        {topFiguras.map(f => {
+                          const p = userById(f.user_id)
+                          return (
+                            <li key={f.user_id} className="flex items-center justify-between gap-2 text-xs">
+                              <span className="text-white truncate">{p ? participantShortName(p) : '—'}</span>
+                              <span className="text-violet-300 font-semibold shrink-0">{f.avg.toFixed(1)}</span>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    ) : <p className="text-gray-500 text-xs">Necesita más votos.</p>}
+                  </div>
+                </div>
+              )}
+
+              {/* Cara a cara: mejor de cada equipo (o top-2 de la tabla) */}
+              {duelA && duelB && duelA.user_id && duelB.user_id && (() => {
+                const aId = duelA.user_id, bId = duelB.user_id
+                const rows: { label: string; a: number; b: number; fmt: (n: number) => string }[] = [
+                  { label: 'Rating', a: ratingOfU(aId) ?? 0, b: ratingOfU(bId) ?? 0, fmt: n => (n > 0 ? n.toFixed(1) : '—') },
+                  { label: 'Goles', a: goalsOf(aId), b: goalsOf(bId), fmt: n => `${n}` },
+                  { label: 'Puntos', a: ptsOf(aId), b: ptsOf(bId), fmt: n => `${n}` },
+                ]
+                return (
+                  <div className="bg-white/4 border border-white/8 rounded-xl p-3">
+                    <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold mb-2">
+                      Cara a cara · {teamsFormedNow ? 'mejor de cada equipo' : 'top 2 del evento (cambia al armar los equipos)'}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      {[duelA, duelB].map((pl, i) => (
+                        <div key={i} className={`flex flex-col items-center gap-1 text-center min-w-0 flex-1 ${i === 1 ? 'order-3' : ''}`}>
+                          <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border border-white/15">
+                            {participantPhoto(pl!)
+                              ? <img src={participantPhoto(pl!)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                              : <span className="text-white text-xs font-bold">{participantInitials(pl!)}</span>}
+                          </div>
+                          <span className="text-white text-xs font-semibold truncate max-w-full">{participantShortName(pl!)}</span>
+                        </div>
+                      ))}
+                      <span className="order-2 text-gray-500 text-lg shrink-0">⚔</span>
+                    </div>
+                    <div className="space-y-1">
+                      {rows.map(r => (
+                        <div key={r.label} className="grid grid-cols-3 items-center text-xs">
+                          <span className={`text-left font-semibold ${r.a >= r.b ? 'text-emerald-400' : 'text-gray-400'}`}>{r.fmt(r.a)}</span>
+                          <span className="text-center text-gray-500 text-[10px] uppercase">{r.label}</span>
+                          <span className={`text-right font-semibold ${r.b >= r.a ? 'text-emerald-400' : 'text-gray-400'}`}>{r.fmt(r.b)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
+
+              {/* Balance de equipos (solo cuando ya están formados) */}
+              {teamsFormedNow && (
+                <div className="bg-white/4 border border-white/8 rounded-xl p-3">
+                  <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold mb-2">Balance de equipos</p>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <p className="text-blue-300 font-semibold truncate">{nameA}</p>
+                      <p className="text-gray-300">⭐ {avgA != null ? avgA.toFixed(1) : '—'} · <span className="text-emerald-400 font-semibold">{ptsA}</span> pts</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-orange-300 font-semibold truncate">{nameB}</p>
+                      <p className="text-gray-300"><span className="text-emerald-400 font-semibold">{ptsB}</span> pts · ⭐ {avgB != null ? avgB.toFixed(1) : '—'}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })()}
+
         {/* Team formation — below the general detail */}
         {canManage && confirmedCount >= 2 && (
           <div className="bg-gray-900 rounded-xl p-4 space-y-4">
@@ -1158,6 +1403,34 @@ export function MatchDetailPage() {
           </div>
         )}
 
+        {/* Banner de estado del usuario (partido abierto) */}
+        {isOpen && myParticipant && !isOrganizer && (
+          <div className={`rounded-xl p-3 border text-sm flex items-start gap-2 ${
+            myConfirmed ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+            : myParticipant.attendance_status === 'invited' ? 'bg-yellow-500/10 border-yellow-500/30 text-yellow-200'
+            : myParticipant.attendance_status === 'waitlist' ? 'bg-orange-500/10 border-orange-500/30 text-orange-200'
+            : 'bg-gray-800/60 border-white/10 text-gray-300'
+          }`}>
+            <span>
+              {myConfirmed && 'Estás confirmado. Jugás este partido.'}
+              {myParticipant.attendance_status === 'invited' && (
+                cutoffPassed
+                  ? 'Estás invitado. Cerró el plazo de confirmación: confirmá cuanto antes o liberás tu lugar.'
+                  : `Estás invitado. Confirmá antes de las ${formatTime(`${cutoffDate.getHours()}:${cutoffDate.getMinutes()}`)} del ${formatMatchDate(cutoffDate.toISOString().slice(0, 10))} (hasta ${cutoffHours} h antes) o liberás tu lugar.`
+              )}
+              {myParticipant.attendance_status === 'waitlist' && (
+                <>
+                  {myWaitlistPos != null
+                    ? `Estás en lista de espera (puesto ${myWaitlistPos}). Entrás si se liberan ${myWaitlistPos} lugar${myWaitlistPos > 1 ? 'es' : ''}: apenas se libera un cupo, sube el de mayor prioridad. `
+                    : 'Estás en lista de espera. Entrás si se libera un cupo. '}
+                  {!cutoffPassed && `Los invitados confirman hasta ${cutoffHours} h antes; si no, entrás por prioridad.`}
+                </>
+              )}
+              {myParticipant.attendance_status === 'declined' && 'Cancelaste tu asistencia a este partido.'}
+            </span>
+          </div>
+        )}
+
         {/* Players see the pitch once teams are set; otherwise the confirmed list with ratings */}
         {!isOrganizer && teamsFormed ? (
           <div>
@@ -1176,15 +1449,15 @@ export function MatchDetailPage() {
           </div>
         ) : (
           <div>
-            <button
-              onClick={() => setShowPlayers(v => !v)}
-              className="w-full flex items-center justify-between mb-3"
-            >
-              <h2 className="text-white font-semibold">Jugadores ({visibleParticipants.length})</h2>
-              {showPlayers
-                ? <ChevronUp size={18} className="text-gray-400" />
-                : <ChevronDown size={18} className="text-gray-400" />}
-            </button>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-white font-semibold">Jugadores ({visibleParticipants.length})</h2>
+                {isOpen && match.event_id && <AttendanceInfoButton cutoffHours={cutoffHours} />}
+              </div>
+              <button onClick={() => setShowPlayers(v => !v)} className="text-gray-400">
+                {showPlayers ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+              </button>
+            </div>
 
             {showPlayers && (visibleParticipants.length === 0 ? (
               <p className="text-gray-500 text-sm">Aún no hay jugadores invitados.</p>
@@ -1201,14 +1474,16 @@ export function MatchDetailPage() {
                       </p>
                       <p className="text-gray-500 text-sm">
                         {p.users ? (
-                          <>
-                            @{p.users.username} · {formatPosition(p.users.general_position)}
-                            {hasAttendanceData && (
-                              <span className="ml-1.5 text-gray-400">
-                                · {attendancePct[p.user_id ?? ''] != null ? `${attendancePct[p.user_id ?? '']}%` : '—'}
-                              </span>
-                            )}
-                          </>
+                          p.data_removed ? (
+                            <span className="text-gray-500 italic">Datos eliminados por el jugador</span>
+                          ) : (
+                            <>
+                              @{p.users.username} · {formatPosition(p.users.general_position)}
+                              {isOpen && match.event_id && p.user_id && (
+                                <span className="ml-1.5 text-gray-400">· Prioridad {priorityOf(p.user_id).toFixed(2)}</span>
+                              )}
+                            </>
+                          )
                         ) : (
                           <span className="text-gray-500">Invitado</span>
                         )}

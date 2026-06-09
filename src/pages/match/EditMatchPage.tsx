@@ -24,6 +24,7 @@ export function EditMatchPage() {
   const [matchDate, setMatchDate] = useState('')
   const [startTime, setStartTime] = useState('')
   const [duration, setDuration] = useState<number | ''>('')
+  const [cutoffHours, setCutoffHours] = useState<number | ''>(6)
 
   const [location, setLocation] = useState<LocationValue>({
     location_name: '', location_address: '', location_lat: null, location_lng: null, place_id: null,
@@ -38,6 +39,7 @@ export function EditMatchPage() {
       setMatchDate(data.match_date)
       setStartTime(data.start_time?.slice(0, 5) ?? '')
       setDuration(data.estimated_duration_minutes)
+      setCutoffHours(data.confirm_cutoff_hours ?? 6)
       setLocation({
         location_name: data.location_name ?? '',
         location_address: data.location_address ?? '',
@@ -65,6 +67,7 @@ export function EditMatchPage() {
       location_lat: location.location_lat,
       location_lng: location.location_lng,
       place_id: location.place_id,
+      confirm_cutoff_hours: typeof cutoffHours === 'number' ? cutoffHours : 6,
     }).eq('id', id)
 
     if (error) setServerError(error.message)
@@ -112,6 +115,17 @@ export function EditMatchPage() {
             onChange={e => setDuration(e.target.value === '' ? '' : Number(e.target.value))}
             className={inputClass}
           />
+        </div>
+
+        <div>
+          <label className="block text-gray-500 text-xs mb-1.5 px-1">Horas de espera para invitados</label>
+          <input
+            type="number" min={0} max={72}
+            value={cutoffHours}
+            onChange={e => setCutoffHours(e.target.value === '' ? '' : Number(e.target.value))}
+            className={inputClass}
+          />
+          <p className="text-gray-600 text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados; después entran los de la lista de espera.</p>
         </div>
 
         <LocationAutocomplete value={location} onChange={setLocation} />

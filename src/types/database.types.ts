@@ -86,6 +86,7 @@ export type Database = {
           location_lat: number | null
           location_lng: number | null
           place_id: string | null
+          confirm_cutoff_hours: number
         }
         Insert: {
           id?: string
@@ -102,6 +103,7 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           place_id?: string | null
+          confirm_cutoff_hours?: number
         }
         Update: Partial<Database['public']['Tables']['events']['Insert']>
         Relationships: []
@@ -136,6 +138,7 @@ export type Database = {
           winner_photo_pos: number | null
           duration_played_seconds: number | null
           finished_at: string | null
+          confirm_cutoff_hours: number
         }
         Insert: {
           id?: string
@@ -166,6 +169,7 @@ export type Database = {
           winner_photo_pos?: number | null
           duration_played_seconds?: number | null
           finished_at?: string | null
+          confirm_cutoff_hours?: number
         }
         Update: Partial<Database['public']['Tables']['matches']['Insert']>
         Relationships: []
@@ -203,6 +207,7 @@ export type Database = {
           team: 'A' | 'B' | null
           slot_index: number | null
           late_cancel: boolean
+          data_removed: boolean
           created_at: string
         }
         Insert: {
@@ -215,6 +220,7 @@ export type Database = {
           team?: 'A' | 'B' | null
           slot_index?: number | null
           late_cancel?: boolean
+          data_removed?: boolean
           created_at?: string
         }
         Update: Partial<Database['public']['Tables']['match_participants']['Insert']>

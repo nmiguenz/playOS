@@ -96,6 +96,8 @@ export function CreateMatchPage() {
     if (!eventId) return
     const selectedEvent = events.find(e => e.id === eventId)
     if (!selectedEvent) return
+    // Prefijar el plazo de espera de invitados con el del evento (se puede cambiar)
+    setValue('confirm_cutoff_hours', selectedEvent.confirm_cutoff_hours ?? 6)
     if (selectedEvent.location_name && !location.location_name) {
       setLocation({
         location_name: selectedEvent.location_name,
@@ -135,6 +137,7 @@ export function CreateMatchPage() {
         location_lng: data.location_lng ?? null,
         place_id: data.place_id ?? null,
         total_slots: data.total_slots,
+        confirm_cutoff_hours: Number.isFinite(data.confirm_cutoff_hours) ? data.confirm_cutoff_hours : 6,
         event_id: data.event_id || null,
         created_by: session.user.id,
       })
@@ -280,6 +283,17 @@ export function CreateMatchPage() {
             className={inputClass}
           />
           {errors.total_slots && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.total_slots.message}</p>}
+        </div>
+
+        <div>
+          <label className="block text-gray-500 text-xs mb-1.5 px-1">Horas de espera para invitados (antes del partido)</label>
+          <input
+            {...register('confirm_cutoff_hours', { valueAsNumber: true })}
+            type="number" placeholder="6" min={0} max={72}
+            className={inputClass}
+          />
+          <p className="text-gray-600 text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados a confirmar. Después, entran los de la lista de espera por prioridad.</p>
+          {errors.confirm_cutoff_hours && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.confirm_cutoff_hours.message}</p>}
         </div>
 
         {events.length > 0 && (
