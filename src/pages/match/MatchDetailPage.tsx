@@ -191,8 +191,9 @@ export function MatchDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [match?.event_id, match?.status, confirmedIdsKey])
 
-  // Auto-promoción: pasado el cierre de confirmación, los invitados sin confirmar
-  // liberan su lugar y entran los de la lista de espera por prioridad.
+  // Pasado el cierre de confirmación, se abre el cupo a la lista de espera:
+  // los que estaban "en espera" pasan a "invitado" (pueden confirmar). NO se
+  // marca a nadie como rechazado: quien no confirmó simplemente no confirmó.
   const autoPromoRef = useRef(false)
   useEffect(() => {
     const uid = session?.user.id
@@ -202,19 +203,16 @@ export function MatchDetailPage() {
     const startMs = new Date(`${match.match_date}T${match.start_time}`).getTime()
     const cMs = startMs - (match.confirm_cutoff_hours ?? 6) * 3600_000
     if (Date.now() < cMs) return
-    const staleInvited = participants.filter(p => p.attendance_status === 'invited')
-    if (staleInvited.length === 0) return
+    const waitlisted = participants.filter(p => p.attendance_status === 'waitlist')
+    if (waitlisted.length === 0) return
     const amInvolved = match.created_by === uid || participants.some(p => p.user_id === uid)
     if (!amInvolved) return
     autoPromoRef.current = true
     ;(async () => {
-      await Promise.all(staleInvited.map(p =>
-        supabase.from('match_participants').update({ attendance_status: 'declined' }).eq('id', p.id)))
+      await Promise.all(waitlisted.map(p =>
+        supabase.from('match_participants').update({ attendance_status: 'invited' }).eq('id', p.id)))
       const { data } = await supabase.from('match_participants').select('*, users(*)').eq('match_id', match.id)
-      const fresh = (data as unknown as MatchParticipantWithUser[]) ?? []
-      await recomputeInvitations(fresh, match.total_slots)
-      const { data: d2 } = await supabase.from('match_participants').select('*, users(*)').eq('match_id', match.id)
-      setParticipants((d2 as unknown as MatchParticipantWithUser[]) ?? [])
+      setParticipants((data as unknown as MatchParticipantWithUser[]) ?? [])
     })()
   }, [match, participants, session?.user.id, nowTs])
 
@@ -259,6 +257,19 @@ export function MatchDetailPage() {
   async function recomputeInvitations(parts: MatchParticipantWithUser[], totalSlots: number) {
     const confirmedCnt = parts.filter(p => p.attendance_status === 'confirmed').length
     const availableSlots = totalSlots - confirmedCnt
+
+    // Pasado el cierre de confirmación, ya no hay lista de espera: todos los del
+    // pool quedan como invitados (pueden confirmar; entra el que llega primero).
+    if (match) {
+      const cMs = new Date(`${match.match_date}T${match.start_time}`).getTime() - (match.confirm_cutoff_hours ?? 6) * 3600_000
+      if (Date.now() >= cMs) {
+        const toInvite = parts.filter(p => p.attendance_status === 'waitlist')
+        if (toInvite.length > 0) {
+          await Promise.all(toInvite.map(u => supabase.from('match_participants').update({ attendance_status: 'invited' }).eq('id', u.id)))
+        }
+        return
+      }
+    }
 
     const score = (uid: string) => attendanceScore[uid] ?? NEUTRAL_ATTENDANCE
     const pool = parts.filter(p => p.attendance_status === 'invited' || p.attendance_status === 'waitlist')
