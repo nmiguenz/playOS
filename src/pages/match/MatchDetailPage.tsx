@@ -191,30 +191,31 @@ export function MatchDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [match?.event_id, match?.status, confirmedIdsKey])
 
-  // Pasado el cierre de confirmación, se abre el cupo a la lista de espera:
-  // los que estaban "en espera" pasan a "invitado" (pueden confirmar). NO se
-  // marca a nadie como rechazado: quien no confirmó simplemente no confirmó.
-  const autoPromoRef = useRef(false)
+  // Reconverge el split invitado/espera según el plazo actual + prioridad.
+  // Reversible: si cambia el plazo (o pasa/retrocede el cierre), reacomoda.
+  // No marca a nadie como rechazado. Idempotente: solo escribe si hay diferencia.
+  const recomputingRef = useRef(false)
   useEffect(() => {
     const uid = session?.user.id
     if (!match || !uid) return
     if (match.status !== 'created' && match.status !== 'full') return
-    if (autoPromoRef.current) return
-    const startMs = new Date(`${match.match_date}T${match.start_time}`).getTime()
-    const cMs = startMs - (match.confirm_cutoff_hours ?? 6) * 3600_000
-    if (Date.now() < cMs) return
-    const waitlisted = participants.filter(p => p.attendance_status === 'waitlist')
-    if (waitlisted.length === 0) return
+    if (recomputingRef.current) return
     const amInvolved = match.created_by === uid || participants.some(p => p.user_id === uid)
     if (!amInvolved) return
-    autoPromoRef.current = true
+    recomputingRef.current = true
     ;(async () => {
-      await Promise.all(waitlisted.map(p =>
-        supabase.from('match_participants').update({ attendance_status: 'invited' }).eq('id', p.id)))
-      const { data } = await supabase.from('match_participants').select('*, users(*)').eq('match_id', match.id)
-      setParticipants((data as unknown as MatchParticipantWithUser[]) ?? [])
+      try {
+        const changed = await recomputeInvitations(participants, match.total_slots)
+        if (changed > 0) {
+          const { data } = await supabase.from('match_participants').select('*, users(*)').eq('match_id', match.id)
+          setParticipants((data as unknown as MatchParticipantWithUser[]) ?? [])
+        }
+      } finally {
+        recomputingRef.current = false
+      }
     })()
-  }, [match, participants, session?.user.id, nowTs])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [match?.id, match?.confirm_cutoff_hours, match?.total_slots, participants, attendanceScore, nowTs])
 
   // When the match fills up (organizer), surface team formation and tuck the lists away
   const wasFullRef = useRef(false)
@@ -254,43 +255,44 @@ export function MatchDetailPage() {
   // Re-divide the invited/waitlist pool by attendance %, leaving confirmed/declined untouched.
   // Tie-aware: if the cutoff % is shared, everyone at that % stays invited (whoever confirms
   // first plays). This keeps the highest-priority players invited as spots free up or fill.
-  async function recomputeInvitations(parts: MatchParticipantWithUser[], totalSlots: number) {
+  // Recalcula el split invitado/espera del pool (no toca confirmados ni rechazados).
+  // Idempotente y reversible: devuelve la cantidad de filas que cambió.
+  // - Pasado el cierre de confirmación: todos los del pool quedan "invitado" (gate abierto).
+  // - Antes del cierre: invitados = los de mayor prioridad hasta los cupos libres
+  //   (tie-aware); el resto vuelve a "en espera".
+  async function recomputeInvitations(parts: MatchParticipantWithUser[], totalSlots: number): Promise<number> {
     const confirmedCnt = parts.filter(p => p.attendance_status === 'confirmed').length
     const availableSlots = totalSlots - confirmedCnt
-
-    // Pasado el cierre de confirmación, ya no hay lista de espera: todos los del
-    // pool quedan como invitados (pueden confirmar; entra el que llega primero).
-    if (match) {
-      const cMs = new Date(`${match.match_date}T${match.start_time}`).getTime() - (match.confirm_cutoff_hours ?? 6) * 3600_000
-      if (Date.now() >= cMs) {
-        const toInvite = parts.filter(p => p.attendance_status === 'waitlist')
-        if (toInvite.length > 0) {
-          await Promise.all(toInvite.map(u => supabase.from('match_participants').update({ attendance_status: 'invited' }).eq('id', u.id)))
-        }
-        return
-      }
-    }
-
-    const score = (uid: string) => attendanceScore[uid] ?? NEUTRAL_ATTENDANCE
     const pool = parts.filter(p => p.attendance_status === 'invited' || p.attendance_status === 'waitlist')
-    const sorted = [...pool].sort((a, b) => {
-      const diff = score(b.user_id ?? '') - score(a.user_id ?? '')
-      return diff !== 0 ? diff : participantFullName(a).localeCompare(participantFullName(b))
-    })
 
-    let invitedIds: Set<string>
-    if (availableSlots <= 0) {
-      invitedIds = new Set()
-    } else if (sorted.length <= availableSlots) {
-      invitedIds = new Set(sorted.map(p => p.user_id ?? ''))
+    const cutoffPassedNow = match
+      ? Date.now() >= new Date(`${match.match_date}T${match.start_time}`).getTime() - (match.confirm_cutoff_hours ?? 6) * 3600_000
+      : false
+
+    let targetOf: (p: MatchParticipantWithUser) => 'invited' | 'waitlist'
+    if (cutoffPassedNow) {
+      targetOf = () => 'invited'
     } else {
-      const cutoffScore = score(sorted[availableSlots - 1].user_id ?? '')
-      invitedIds = new Set(sorted.filter(p => score(p.user_id ?? '') >= cutoffScore).map(p => p.user_id ?? ''))
+      const score = (uid: string) => attendanceScore[uid] ?? NEUTRAL_ATTENDANCE
+      const sorted = [...pool].sort((a, b) => {
+        const diff = score(b.user_id ?? '') - score(a.user_id ?? '')
+        return diff !== 0 ? diff : participantFullName(a).localeCompare(participantFullName(b))
+      })
+      let invitedIds: Set<string>
+      if (availableSlots <= 0) {
+        invitedIds = new Set()
+      } else if (sorted.length <= availableSlots) {
+        invitedIds = new Set(sorted.map(p => p.user_id ?? ''))
+      } else {
+        const cutoffScore = score(sorted[availableSlots - 1].user_id ?? '')
+        invitedIds = new Set(sorted.filter(p => score(p.user_id ?? '') >= cutoffScore).map(p => p.user_id ?? ''))
+      }
+      targetOf = (p) => (invitedIds.has(p.user_id ?? '') ? 'invited' : 'waitlist')
     }
 
-    const updates = sorted
+    const updates = pool
       .map(p => {
-        const target: 'invited' | 'waitlist' = invitedIds.has(p.user_id ?? '') ? 'invited' : 'waitlist'
+        const target = targetOf(p)
         return p.attendance_status !== target ? { id: p.id, target } : null
       })
       .filter((u): u is { id: string; target: 'invited' | 'waitlist' } => u !== null)
@@ -300,6 +302,7 @@ export function MatchDetailPage() {
         updates.map(u => supabase.from('match_participants').update({ attendance_status: u.target }).eq('id', u.id)),
       )
     }
+    return updates.length
   }
 
   async function handleAttendance(participantId: string, status: 'confirmed' | 'declined') {
