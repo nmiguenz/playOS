@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   DndContext, useDraggable, useDroppable, PointerSensor, TouchSensor,
   useSensor, useSensors, type DragEndEvent,
@@ -6,8 +6,8 @@ import {
 import { supabase } from '@/lib/supabase'
 import type { MatchParticipantWithUser } from '@/types/app.types'
 import {
-  FOOTBALL_TYPE_LABEL, formationOptions, defaultFormation, rowsForTeam,
-  slotPositions, autoAssign, teamSizes, parseFormation,
+  FOOTBALL_TYPE_LABEL, formationOptions, rowsForTeam,
+  slotPositions, autoAssign, teamSizes, fitFormation,
 } from '@/utils/formations'
 import { participantInitials, participantShortName, participantPhoto } from '@/utils/participants'
 
@@ -18,18 +18,7 @@ const POS_BORDER: Record<string, string> = {
   forward: 'border-red-400',
 }
 
-type Assign = Record<string, { team: 'A' | 'B'; slot: number }>
-
-// Una formación "encaja" si su total (arquero + jugadores de campo) = tamaño del equipo.
-// Si la formación guardada quedó chica (se sumaron jugadores luego de crear el partido),
-// se usa la formación por defecto del tamaño actual para que haya slots para todos.
-function fitFormation(formation: string | null, size: number): string {
-  if (formation) {
-    const rows = parseFormation(formation)
-    if (rows.length > 0 && rows.reduce((a, b) => a + b, 0) + 1 === size) return formation
-  }
-  return defaultFormation(size)
-}
+export type Assign = Record<string, { team: 'A' | 'B'; slot: number }>
 
 interface Props {
   matchId: string
@@ -38,7 +27,18 @@ interface Props {
   initialFormationB: string | null
   initialTeamAName: string | null
   initialTeamBName: string | null
-  editable: boolean
+  /** Solo los admins (organizador o admin del evento) pueden tocar los equipos. */
+  canEdit: boolean
+  /** Los equipos ya fueron confirmados por un admin: mandan los datos guardados. */
+  locked: boolean
+  /**
+   * Reparto balanceado calculado afuera (determinista). Mientras no esté
+   * confirmado, la cancha lo sigue y se reacomoda al confirmar jugadores.
+   * `null` = el evento no llega al umbral, se usa el reparto aleatorio de antes.
+   */
+  preview?: Assign | null
+  /** Panel de balance, renderizado con la asignación que se está viendo. */
+  renderBalance?: (assign: Assign) => ReactNode
   onSaved: () => void
 }
 
@@ -91,7 +91,7 @@ function SlotCell({ id, x, y, children }: { id: string; x: number; y: number; ch
   )
 }
 
-export function FormationBoard({ matchId, confirmed, initialFormationA, initialFormationB, initialTeamAName, initialTeamBName, editable, onSaved }: Props) {
+export function FormationBoard({ matchId, confirmed, initialFormationA, initialFormationB, initialTeamAName, initialTeamBName, canEdit, locked, preview, renderBalance, onSaved }: Props) {
   const n = confirmed.length
   const [sizeA, sizeB] = teamSizes(n)
 
@@ -99,45 +99,58 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
   const startFormA = fitFormation(initialFormationA, sizeA)
   const startFormB = fitFormation(initialFormationB, sizeB)
 
-  const savedComplete = confirmed.length > 0 && confirmed.every(p => p.team && p.slot_index != null)
+  // Reparto por defecto cuando no hay previa balanceada (evento sin historial
+  // suficiente o partido suelto): el aleatorio por posición de siempre.
+  function fallbackAssign(fa: string, fb: string): Assign {
+    return autoAssign(
+      confirmed.map(p => ({ id: p.id, position: p.users?.general_position ?? 'midfielder' })),
+      rowsForTeam(fa, sizeA),
+      rowsForTeam(fb, sizeB),
+    )
+  }
 
-  const [assign, setAssign] = useState<Assign>(() => {
-    // Se preserva la ubicación guardada SOLO si es consistente: todos los
-    // confirmados tienen lugar, sin colisiones (dos en el mismo slot) y con una
-    // formación que encaja en el tamaño actual. Si no, se auto-asigna todo limpio
-    // (caso típico: se sumaron jugadores luego de formar equipos, o datos viejos).
+  // Ubicación guardada, solo si es consistente: todos los confirmados tienen
+  // lugar, sin colisiones (dos en el mismo slot) y con una formación que encaja
+  // en el tamaño actual.
+  function savedAssign(): Assign | null {
     const placed = confirmed.filter(p => p.team && p.slot_index != null)
-    const everyonePlaced = placed.length === confirmed.length
-    const formationsFit = startFormA === initialFormationA && startFormB === initialFormationB
-
-    let collision = false
+    if (placed.length !== confirmed.length || confirmed.length === 0) return null
+    if (startFormA !== initialFormationA || startFormB !== initialFormationB) return null
     const seen = new Set<string>()
     for (const p of placed) {
       const k = `${p.team}:${p.slot_index}`
-      if (seen.has(k)) { collision = true; break }
+      if (seen.has(k)) return null
       seen.add(k)
     }
+    const saved: Assign = {}
+    for (const p of placed) saved[p.id] = { team: p.team!, slot: p.slot_index! }
+    return saved
+  }
 
-    if (everyonePlaced && !collision && formationsFit) {
-      const saved: Assign = {}
-      for (const p of placed) saved[p.id] = { team: p.team!, slot: p.slot_index! }
-      return saved
-    }
-
-    return autoAssign(
-      confirmed.map(p => ({ id: p.id, position: p.users?.general_position ?? 'midfielder' })),
-      rowsForTeam(startFormA, sizeA),
-      rowsForTeam(startFormB, sizeB),
-    )
+  const [assign, setAssign] = useState<Assign>(() => {
+    // Confirmados: manda lo guardado. Sin confirmar: manda la previa (igual para
+    // todos los que miran, porque es determinista).
+    if (locked) return savedAssign() ?? preview ?? fallbackAssign(startFormA, startFormB)
+    return preview ?? savedAssign() ?? fallbackAssign(startFormA, startFormB)
   })
+
+  // Mientras no esté confirmado, la cancha sigue a la previa: si entra o sale un
+  // jugador, los equipos se reacomodan solos. Se deja de seguir apenas un admin
+  // mueve algo a mano, para no pisarle los cambios.
+  const touched = useRef(false)
+  useEffect(() => {
+    if (locked || !preview || touched.current) return
+    setAssign(preview)
+  }, [preview, locked])
   const [formA, setFormA] = useState(startFormA)
   const [formB, setFormB] = useState(startFormB)
   const [nameA, setNameA] = useState(initialTeamAName || 'Local')
   const [nameB, setNameB] = useState(initialTeamBName || 'Visitante')
   const [saving, setSaving] = useState(false)
-  // Already-saved formations open locked; press "Editar formaciones" to unlock
-  const [editing, setEditing] = useState(!savedComplete)
-  const interactive = editable && editing
+  // Los equipos confirmados abren bloqueados; hay que apretar "Editar equipos".
+  // La previa (sin confirmar) es editable directo por un admin.
+  const [editing, setEditing] = useState(false)
+  const interactive = canEdit && (!locked || editing)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -171,6 +184,7 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
     const displaced = confirmed.find(
       p => p.id !== activeId && assign[p.id]?.team === target.team && assign[p.id]?.slot === target.slot,
     )
+    touched.current = true
     setAssign(prev => {
       const next = { ...prev, [activeId]: target }
       if (displaced && current) next[displaced.id] = current
@@ -195,15 +209,15 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
   function changeFormation(team: 'A' | 'B', value: string) {
     if (team === 'A') setFormA(value)
     else setFormB(value)
+    touched.current = true
     setAssign(prev => relayout(team, value, prev))
   }
 
+  // Con previa balanceada vuelve al reparto óptimo (es determinista, siempre da
+  // lo mismo). Sin previa, mezcla al azar como antes.
   function reshuffle() {
-    setAssign(autoAssign(
-      confirmed.map(p => ({ id: p.id, position: p.users?.general_position ?? 'midfielder' })),
-      rowsForTeam(formA, sizeA),
-      rowsForTeam(formB, sizeB),
-    ))
+    touched.current = false
+    setAssign(preview ?? fallbackAssign(formA, formB))
   }
 
   async function handleSave() {
@@ -214,16 +228,25 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
         .update({ team: a?.team ?? null, slot_index: a?.slot ?? null })
         .eq('id', p.id)
     }))
+    const { data: sessionData } = await supabase.auth.getSession()
     await supabase.from('matches').update({
       formation_a: formA,
       formation_b: formB,
       team_a_name: nameA.trim() || 'Local',
       team_b_name: nameB.trim() || 'Visitante',
+      teams_confirmed_at: new Date().toISOString(),
+      teams_confirmed_by: sessionData.session?.user.id ?? null,
     }).eq('id', matchId)
     setSaving(false)
     setEditing(false)
+    touched.current = false
     onSaved()
   }
+
+  // Jugadores confirmados que quedaron sin lugar tras confirmar los equipos
+  // (típico: alguien se sumó después). No se re-equilibra solo para no pisarle
+  // la decisión al admin.
+  const unplaced = locked ? confirmed.filter(p => !assign[p.id]) : []
 
   const slotsA = slotPositions(rowsForTeam(formA, sizeA), 'A')
   const slotsB = slotPositions(rowsForTeam(formB, sizeB), 'B')
@@ -233,9 +256,28 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
 
   return (
     <div className="space-y-3">
-      <p className="text-gray-400 text-xs font-medium">{typeLabel}</p>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <p className="text-gray-400 text-xs font-medium">{typeLabel}</p>
+        {!locked && preview && (
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            Previa · se reacomoda al confirmar
+          </span>
+        )}
+        {locked && (
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Equipos confirmados
+          </span>
+        )}
+      </div>
 
-      {editable && (
+      {locked && unplaced.length > 0 && (
+        <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-2.5 text-yellow-200 text-xs">
+          Cambió el plantel: {unplaced.length} jugador{unplaced.length > 1 ? 'es' : ''} sin ubicar.
+          {canEdit ? ' Editá los equipos para reacomodarlos.' : ' Un admin tiene que reacomodar los equipos.'}
+        </div>
+      )}
+
+      {canEdit && (
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1.5">
             <input
@@ -279,7 +321,7 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
           onClick={reshuffle}
           className="w-full border border-gray-700 rounded-lg py-2 text-sm text-gray-300 hover:border-emerald-500 hover:text-emerald-400 transition-colors"
         >
-          🔀 Mezclar
+          {preview ? '⚖️ Re-equilibrar' : '🔀 Mezclar'}
         </button>
       )}
 
@@ -340,21 +382,23 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
         </div>
       </DndContext>
 
-      {editable && (
-        editing ? (
+      {renderBalance?.(assign)}
+
+      {canEdit && (
+        interactive ? (
           <button
             onClick={handleSave}
             disabled={saving}
             className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold rounded-lg py-2.5 text-sm transition-colors"
           >
-            {saving ? 'Guardando...' : 'Guardar equipos'}
+            {saving ? 'Guardando...' : locked ? 'Guardar cambios' : 'Confirmar equipos'}
           </button>
         ) : (
           <button
             onClick={() => setEditing(true)}
             className="w-full border border-gray-700 rounded-lg py-2.5 text-sm text-gray-300 hover:border-emerald-500 hover:text-emerald-400 transition-colors"
           >
-            Editar formaciones
+            Editar equipos
           </button>
         )
       )}

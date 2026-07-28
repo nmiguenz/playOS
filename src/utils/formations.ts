@@ -81,6 +81,18 @@ export function rowsForTeam(formation: string | null, size: number): number[] {
   return autoRows(Math.max(0, size - 1))
 }
 
+// Una formación "encaja" si su total (arquero + jugadores de campo) = tamaño del
+// equipo. Si la guardada quedó chica (se sumaron jugadores después de crear el
+// partido), se usa la formación por defecto del tamaño actual para que haya
+// slots para todos.
+export function fitFormation(formation: string | null, size: number): string {
+  if (formation) {
+    const rows = parseFormation(formation)
+    if (rows.length > 0 && rows.reduce((a, b) => a + b, 0) + 1 === size) return formation
+  }
+  return defaultFormation(size)
+}
+
 // Compute slot positions (GK at index 0) for a team. Team A occupies the top
 // half (own goal at the top); Team B the bottom half (mirrored).
 export function slotPositions(rows: number[], team: 'A' | 'B'): Slot[] {

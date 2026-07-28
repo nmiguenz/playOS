@@ -139,6 +139,8 @@ export type Database = {
           duration_played_seconds: number | null
           finished_at: string | null
           confirm_cutoff_hours: number
+          teams_confirmed_at: string | null
+          teams_confirmed_by: string | null
         }
         Insert: {
           id?: string
@@ -170,6 +172,8 @@ export type Database = {
           duration_played_seconds?: number | null
           finished_at?: string | null
           confirm_cutoff_hours?: number
+          teams_confirmed_at?: string | null
+          teams_confirmed_by?: string | null
         }
         Update: Partial<Database['public']['Tables']['matches']['Insert']>
         Relationships: []

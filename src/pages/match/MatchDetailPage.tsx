@@ -1,11 +1,15 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { MapPin, ChevronDown, ChevronUp, Check, X, Settings } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { formatMatchDate, formatTime, formatPosition, formatDuration } from '@/utils/formatters'
-import { teamName } from '@/utils/formations'
+import { teamName, teamSizes, rowsForTeam, fitFormation } from '@/utils/formations'
+import {
+  emptyMetrics, buildBalancedPlayers, balancedAssign, teamBalanceSummary,
+  type BalancedPlayer,
+} from '@/utils/teamBalance'
 import { participantFullName, participantShortName, participantInitials, participantPhoto } from '@/utils/participants'
 import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
 import { matchPointsBreakdown, topScorerUserIds } from '@/utils/points'
@@ -18,7 +22,8 @@ import {
   rateableParticipants, ratingsRevealed, averageByPlayer, computeMvps, topScorers, votersCount,
   type RatingRow,
 } from '@/utils/matchStats'
-import { FormationBoard } from '@/components/match/FormationBoard'
+import { FormationBoard, type Assign } from '@/components/match/FormationBoard'
+import { TeamBalancePanel } from '@/components/match/TeamBalancePanel'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
 import { GoalTimeline } from '@/components/match/GoalTimeline'
 import { WinnerPhoto } from '@/components/match/WinnerPhoto'
@@ -32,6 +37,11 @@ type EventMemberRow = Database['public']['Tables']['event_members']['Row'] & { u
 type Goal = Database['public']['Tables']['goals']['Row']
 
 const VOTING_WINDOW_HOURS = 24
+
+// El armado equilibrado necesita historial: por debajo de estos mínimos se usa
+// el reparto aleatorio por posición de siempre.
+const MIN_MATCHES_FOR_BALANCE = 5
+const MIN_PLAYERS_FOR_BALANCE = 4
 
 const STATUS_LABEL: Record<string, string> = {
   created: 'Abierto',
@@ -191,6 +201,52 @@ export function MatchDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [match?.event_id, match?.status, confirmedIdsKey])
 
+  // Previa de equipos equilibrados. Se activa recién cuando el evento tiene
+  // historial suficiente (MIN_MATCHES_FOR_BALANCE partidos finalizados); por
+  // debajo de eso se usa el reparto aleatorio por posición de siempre.
+  // Es determinista: todos los que miran el partido ven exactamente lo mismo,
+  // y se recalcula solo a medida que confirman jugadores.
+  const balancedConfirmed = participants.filter(p => p.attendance_status === 'confirmed')
+  const balancedKey = balancedConfirmed.map(p => p.id).sort().join(',')
+  const balanced = useMemo(() => {
+    if (!match || !insights) return null
+    if (insights.totalFinishedMatches < MIN_MATCHES_FOR_BALANCE) return null
+    if (balancedConfirmed.length < MIN_PLAYERS_FOR_BALANCE) return null
+
+    const players = balancedConfirmed.map(p => {
+      const uid = p.user_id
+      const metrics = emptyMetrics()
+      if (uid) {
+        metrics.ratingEventSum = (insights.ratingAvgByUser[uid] ?? 0) * (insights.ratingCountByUser[uid] ?? 0)
+        metrics.ratingEventCount = insights.ratingCountByUser[uid] ?? 0
+        metrics.ratingGlobalAvg = insights.globalByUser[uid]?.ratingAvg ?? null
+        metrics.ratingGlobalCount = insights.globalByUser[uid]?.ratingCount ?? 0
+        metrics.eventPoints = insights.eventPointsByUser[uid] ?? null
+        metrics.globalPoints = p.users?.global_points ?? null
+        metrics.goals = insights.goalsByUser[uid] ?? 0
+        metrics.played = insights.playedByUser[uid] ?? 0
+        metrics.committed = insights.committedByUser[uid] ?? 0
+        const rec = insights.recordByUser[uid]
+        if (rec) { metrics.wins = rec.g; metrics.draws = rec.e; metrics.losses = rec.p }
+      }
+      return { id: p.id, position: p.users?.general_position ?? 'midfielder', metrics }
+    })
+
+    const scored = buildBalancedPlayers(players)
+    const [sizeA, sizeB] = teamSizes(balancedConfirmed.length)
+    // Mismas formaciones que usa FormationBoard, para que los slot_index coincidan.
+    const assign = balancedAssign(
+      scored,
+      rowsForTeam(fitFormation(match.formation_a, sizeA), sizeA),
+      rowsForTeam(fitFormation(match.formation_b, sizeB), sizeB),
+      match.id,
+    )
+    const byId: Record<string, (typeof scored)[number]> = {}
+    for (const s of scored) byId[s.id] = s
+    return { assign, byId }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [match?.id, match?.formation_a, match?.formation_b, insights, balancedKey])
+
   // Reconverge el split invitado/espera según el plazo actual + prioridad.
   // El recálculo corre server-side (RPC recompute_invitations, SECURITY DEFINER)
   // porque toca filas de otros participantes. Idempotente: refresca solo si cambió.
@@ -218,10 +274,11 @@ export function MatchDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [match?.id, match?.confirm_cutoff_hours, match?.total_slots, participants, attendanceScore, nowTs])
 
-  // When the match fills up (organizer), surface team formation and tuck the lists away
+  // When the match fills up (admins), surface team formation and tuck the lists away
   const wasFullRef = useRef(false)
   useEffect(() => {
-    if (!match || match.created_by !== session?.user.id) return
+    if (!match) return
+    if (match.created_by !== session?.user.id && !isEventAdmin) return
     const cc = participants.filter(p => p.attendance_status === 'confirmed').length
     const full = match.total_slots > 0 && cc >= match.total_slots
     if (full && !wasFullRef.current) {
@@ -230,7 +287,7 @@ export function MatchDetailPage() {
       setShowInvite(false)
     }
     wasFullRef.current = full
-  }, [participants, match, session?.user.id])
+  }, [participants, match, session?.user.id, isEventAdmin])
 
   async function handleStartMatch() {
     if (!match) return
@@ -647,8 +704,56 @@ export function MatchDetailPage() {
     ? sortedParticipants
     : sortedParticipants.filter(p => p.attendance_status === 'confirmed')
 
-  const canManage = isOrganizer && (match.status === 'created' || match.status === 'full')
+  // Los admins del evento arman equipos igual que el organizador (la RLS ya los
+  // habilita vía is_match_admin).
+  const canManage = isMatchAdmin && (match.status === 'created' || match.status === 'full')
   const teamsFormed = confirmed.some(p => p.team === 'A' || p.team === 'B')
+  // Los equipos mandan sobre la previa apenas están guardados. Se contempla
+  // `teamsFormed` además de la marca de confirmación para no pisar los equipos
+  // de partidos armados antes de esta feature.
+  const teamsLocked = match.teams_confirmed_at != null || teamsFormed
+
+  // Panel de balance para la asignación que se está viendo (previa o guardada).
+  const renderBalance = (assign: Assign) => {
+    if (!balanced) return null
+    const side = (t: 'A' | 'B'): BalancedPlayer[] =>
+      confirmed.filter(p => assign[p.id]?.team === t).map(p => balanced.byId[p.id]).filter(Boolean)
+    const teamA = side('A'), teamB = side('B')
+    if (teamA.length === 0 || teamB.length === 0) return null
+    const compFor = (t: 'A' | 'B') => {
+      const counts: Record<string, number> = {}
+      for (const p of confirmed) {
+        if (assign[p.id]?.team !== t) continue
+        const pos = p.users?.general_position ?? 'midfielder'
+        counts[pos] = (counts[pos] ?? 0) + 1
+      }
+      return counts
+    }
+    return (
+      <TeamBalancePanel
+        summary={teamBalanceSummary(teamA, teamB)}
+        teamAName={teamName('A', match.team_a_name, match.team_b_name)}
+        teamBName={teamName('B', match.team_a_name, match.team_b_name)}
+        composition={{ a: compFor('A'), b: compFor('B') }}
+        note={teamsLocked
+          ? 'Equipos confirmados por un admin. Calculado con valoración, puntos, goles, resultados y asistencia del evento.'
+          : 'Previa: se recalcula sola a medida que confirman jugadores, hasta que un admin la confirme.'}
+      />
+    )
+  }
+
+  // Props comunes de los tres montajes del tablero.
+  const boardProps = {
+    matchId: match.id,
+    confirmed,
+    initialFormationA: match.formation_a,
+    initialFormationB: match.formation_b,
+    initialTeamAName: match.team_a_name,
+    initialTeamBName: match.team_b_name,
+    locked: teamsLocked,
+    preview: balanced?.assign ?? null,
+    renderBalance,
+  }
   const matchStartMs = new Date(`${match.match_date}T${match.start_time}`).getTime()
   // El partido solo se puede iniciar desde 15 minutos antes de la hora fijada
   const canStart = nowTs >= matchStartMs - 15 * 60 * 1000
@@ -1289,8 +1394,9 @@ export function MatchDetailPage() {
                 )
               })()}
 
-              {/* Balance de equipos (solo cuando ya están formados) */}
-              {teamsFormedNow && (
+              {/* Balance simple: solo si el evento no llega al umbral del armado
+                  equilibrado (si llega, manda el TeamBalancePanel de la cancha). */}
+              {teamsFormedNow && !balanced && (
                 <div className="bg-white/4 border border-white/8 rounded-xl p-3">
                   <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold mb-2">Balance de equipos</p>
                   <div className="grid grid-cols-2 gap-3 text-xs">
@@ -1325,21 +1431,16 @@ export function MatchDetailPage() {
             {showTeamFormation && (
               <FormationBoard
                 key={`fb-edit-${confirmedCount}`}
-                matchId={match.id}
-                confirmed={confirmed}
-                initialFormationA={match.formation_a}
-                initialFormationB={match.formation_b}
-                initialTeamAName={match.team_a_name}
-                initialTeamBName={match.team_b_name}
-                editable
+                {...boardProps}
+                canEdit
                 onSaved={() => fetchParticipants()}
               />
             )}
           </div>
         )}
 
-        {/* Read-only formation for the organizer once the match is locked (in progress / finished) */}
-        {isOrganizer && !canManage && teamsFormed && (
+        {/* Read-only formation for admins once the match is locked (in progress / finished) */}
+        {isMatchAdmin && !canManage && teamsFormed && (
           <div className="bg-gray-900 rounded-xl p-4 space-y-4">
             <button
               onClick={() => setShowTeamFormation(v => !v)}
@@ -1354,13 +1455,8 @@ export function MatchDetailPage() {
             {showTeamFormation && (
               <FormationBoard
                 key={`fb-view-${confirmedCount}`}
-                matchId={match.id}
-                confirmed={confirmed}
-                initialFormationA={match.formation_a}
-                initialFormationB={match.formation_b}
-                initialTeamAName={match.team_a_name}
-                initialTeamBName={match.team_b_name}
-                editable={false}
+                {...boardProps}
+                canEdit={false}
                 onSaved={() => {}}
               />
             )}
@@ -1395,19 +1491,18 @@ export function MatchDetailPage() {
           </div>
         )}
 
-        {/* Players see the pitch once teams are set; otherwise the confirmed list with ratings */}
-        {!isOrganizer && teamsFormed ? (
+        {/* Los confirmados ven la cancha: la previa equilibrada mientras no esté
+            confirmada, y los equipos definitivos después. Invitados y lista de
+            espera siguen viendo la lista de jugadores. */}
+        {!isMatchAdmin && (teamsFormed || (myConfirmed && balanced)) ? (
           <div>
-            <h2 className="text-white font-semibold mb-3">Equipos</h2>
+            <h2 className="text-white font-semibold mb-3">
+              {teamsLocked || teamsFormed ? 'Equipos' : 'Equipos (previa)'}
+            </h2>
             <FormationBoard
               key={`fb-view-${confirmedCount}`}
-              matchId={match.id}
-              confirmed={confirmed}
-              initialFormationA={match.formation_a}
-              initialFormationB={match.formation_b}
-              initialTeamAName={match.team_a_name}
-              initialTeamBName={match.team_b_name}
-              editable={false}
+              {...boardProps}
+              canEdit={false}
               onSaved={() => {}}
             />
           </div>
