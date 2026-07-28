@@ -271,12 +271,22 @@ export function MatchDetailPage() {
       setActionError(null)
       setResponding(true)
       await supabase.from('match_participants').update({ attendance_status: newStatus }).eq('id', participantId)
-      // Ensure the player has an event_members row when confirmed into an event match
+      // Ensure the player has an event_members row when confirmed into an event match.
+      // Ojo: no usar upsert acá — pisaría el `role` de un admin y lo degradaría a member.
       if (newStatus === 'confirmed' && match.event_id && participant?.user_id) {
-        await supabase.from('event_members').upsert(
-          { event_id: match.event_id, user_id: participant.user_id, role: 'member', status: 'active' },
-          { onConflict: 'event_id,user_id' },
-        )
+        const { data: existing } = await supabase
+          .from('event_members')
+          .select('id, status')
+          .eq('event_id', match.event_id)
+          .eq('user_id', participant.user_id)
+          .maybeSingle()
+        if (!existing) {
+          await supabase.from('event_members').insert(
+            { event_id: match.event_id, user_id: participant.user_id, role: 'member', status: 'active' },
+          )
+        } else if (existing.status !== 'active') {
+          await supabase.from('event_members').update({ status: 'active' }).eq('id', existing.id)
+        }
       }
     } else {
       setResponding(true)
