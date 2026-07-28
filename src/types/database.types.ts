@@ -358,6 +358,14 @@ export type Database = {
         Args: { p_match_id: string }
         Returns: undefined
       }
+      recompute_invitations: {
+        Args: { p_match_id: string }
+        Returns: undefined
+      }
+      set_winner_photo: {
+        Args: { p_match_id: string; p_url: string | null; p_pos: number | null }
+        Returns: undefined
+      }
     }
     Enums: Record<string, never>
   }

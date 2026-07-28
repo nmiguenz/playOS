@@ -38,7 +38,7 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
     if (upErr) { setError(`No se pudo subir la foto: ${upErr.message}`); setUploading(false); return }
     const { data } = supabase.storage.from('avatars').getPublicUrl(path)
     const url = `${data.publicUrl}?t=${Date.now()}`
-    const { error: dbErr } = await supabase.from('matches').update({ winner_photo_url: url, winner_photo_pos: 50 }).eq('id', matchId)
+    const { error: dbErr } = await supabase.rpc('set_winner_photo', { p_match_id: matchId, p_url: url, p_pos: 50 })
     setUploading(false)
     if (dbErr) { setError('No se pudo guardar la foto.'); return }
     setPos(50); setSavedPos(50); setJustUploaded(true); setConfirmed(false)
@@ -48,7 +48,7 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
 
   async function handleSavePos() {
     setSavingPos(true); setError(null)
-    const { error: err } = await supabase.from('matches').update({ winner_photo_pos: pos }).eq('id', matchId)
+    const { error: err } = await supabase.rpc('set_winner_photo', { p_match_id: matchId, p_url: null, p_pos: pos })
     setSavingPos(false)
     if (err) { setError('No se pudo guardar la posición.'); return }
     setSavedPos(pos)
