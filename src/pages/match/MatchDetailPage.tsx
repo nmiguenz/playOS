@@ -2,9 +2,9 @@ import { useEffect, useState, useRef, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
-import { ChevronDown, ChevronUp, Check, X, Settings } from 'lucide-react'
+import { ChevronDown, ChevronUp, Settings } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { formatMatchDate, formatTime, formatPosition, formatDuration } from '@/utils/formatters'
+import { formatMatchDate, formatTime } from '@/utils/formatters'
 import { teamName, teamSizes, rowsForTeam, fitFormation } from '@/utils/formations'
 import {
   emptyMetrics, buildBalancedPlayers, balancedAssign, teamBalanceSummary,
@@ -15,7 +15,6 @@ import { confirmAttendance } from '@/utils/attendanceActions'
 import { matchPointsBreakdown, topScorerUserIds } from '@/utils/points'
 import { loadEventInsights, type EventInsights } from '@/utils/eventInsights'
 import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
-import { AttendanceInfoButton } from '@/components/match/AttendanceInfoModal'
 import { Spinner } from '@/components/ui/Spinner'
 import {
   rateableParticipants, ratingsRevealed, averageByPlayer, computeMvps, topScorers, votersCount,
@@ -27,7 +26,9 @@ import { MatchPrevia } from '@/components/match/detail/MatchPrevia'
 import { MatchResult } from '@/components/match/detail/MatchResult'
 import { MatchAdminTools } from '@/components/match/detail/MatchAdminTools'
 import { MatchHero } from '@/components/match/detail/MatchHero'
+import { MatchRoster } from '@/components/match/detail/MatchRoster'
 import { Button } from '@/components/ui/Button'
+import { Sheet } from '@/components/ui/Sheet'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
 import { WinnerPhoto } from '@/components/match/WinnerPhoto'
 import type { TeamRatingEntry } from '@/components/match/TeamRatings'
@@ -47,23 +48,7 @@ const MIN_PLAYERS_FOR_BALANCE = 4
 
 // El estado del partido lo muestra MatchHero.
 
-// El estado usa la misma palabra que el botón: se dice "Voy", así que el estado
-// es "Va". "Rechazó" sonaba a trámite y confundía.
-const ATTENDANCE_LABEL: Record<string, string> = {
-  invited: 'Falta responder',
-  confirmed: 'Va',
-  declined: 'No va',
-  absent: 'Faltó',
-  waitlist: 'En espera',
-}
-
-const ATTENDANCE_COLOR: Record<string, string> = {
-  invited: 'text-attention',
-  confirmed: 'text-accent',
-  declined: 'text-live',
-  absent: 'text-fg-muted',
-  waitlist: 'text-team-b',
-}
+// Las etiquetas de asistencia viven en MatchRoster, que es quien las muestra.
 
 // Display grouping: confirmed first, then invited, waitlist, declined, absent
 const STATUS_DISPLAY_ORDER: Record<string, number> = {
@@ -1011,31 +996,29 @@ export function MatchDetailPage() {
           </div>
         )}
 
-        {/* Banner de estado del usuario (partido abierto) */}
+        {/* Tu situación en este partido, en una línea */}
         {isOpen && myParticipant && !isOrganizer && (
-          <div className={`rounded-xl p-3 border text-sm flex items-start gap-2 ${
-            myConfirmed ? 'bg-accent/10 border-accent/30 text-emerald-200'
-            : myParticipant.attendance_status === 'invited' ? 'bg-attention/10 border-attention/30 text-attention'
-            : myParticipant.attendance_status === 'waitlist' ? 'bg-orange-500/10 border-orange-500/30 text-orange-200'
-            : 'bg-surface-2/60 border-border text-fg'
+          <div className={`rounded-card border p-3 text-xs leading-relaxed ${
+            myConfirmed ? 'border-accent/30 bg-accent/8 text-fg'
+            : myParticipant.attendance_status === 'declined' ? 'border-border bg-surface text-fg-muted'
+            : 'border-attention/30 bg-attention/8 text-fg'
           }`}>
-            <span>
-              {myConfirmed && 'Estás confirmado. Jugás este partido.'}
-              {myParticipant.attendance_status === 'invited' && (
-                cutoffPassed
-                  ? 'Estás invitado. Cerró el plazo de confirmación: confirmá cuanto antes o liberás tu lugar.'
-                  : `Estás invitado. Confirmá antes de las ${formatTime(`${cutoffDate.getHours()}:${cutoffDate.getMinutes()}`)} del ${formatMatchDate(cutoffDate.toISOString().slice(0, 10))} (hasta ${cutoffHours} h antes) o liberás tu lugar.`
-              )}
-              {myParticipant.attendance_status === 'waitlist' && (
-                <>
-                  {myWaitlistPos != null
-                    ? `Estás en lista de espera (puesto ${myWaitlistPos}). Entrás si se liberan ${myWaitlistPos} lugar${myWaitlistPos > 1 ? 'es' : ''}: apenas se libera un cupo, sube el de mayor prioridad. `
-                    : 'Estás en lista de espera. Entrás si se libera un cupo. '}
-                  {!cutoffPassed && `Los invitados confirman hasta ${cutoffHours} h antes; si no, entrás por prioridad.`}
-                </>
-              )}
-              {myParticipant.attendance_status === 'declined' && 'Cancelaste tu asistencia a este partido.'}
-            </span>
+            {myConfirmed && <><b className="text-accent">Vas.</b> Ya tenés tu lugar en este partido.</>}
+            {myParticipant.attendance_status === 'invited' && (
+              cutoffPassed
+                ? <><b className="text-attention">Te falta responder.</b> Cerró el plazo: si no decís que vas, liberás tu lugar.</>
+                : <><b className="text-attention">Te falta responder.</b> Tenés hasta las {formatTime(`${cutoffDate.getHours()}:${cutoffDate.getMinutes()}`)} del {formatMatchDate(cutoffDate.toISOString().slice(0, 10))}, {cutoffHours} h antes del partido.</>
+            )}
+            {myParticipant.attendance_status === 'waitlist' && (
+              <>
+                <b className="text-attention">Estás en espera{myWaitlistPos != null ? `, puesto ${myWaitlistPos}` : ''}.</b>{' '}
+                {myWaitlistPos != null
+                  ? `Entrás si se liberan ${myWaitlistPos} lugar${myWaitlistPos > 1 ? 'es' : ''}: cuando alguien baja, sube el de mayor prioridad. `
+                  : 'Entrás si se libera un lugar. '}
+                {!cutoffPassed && `Los que no responden ${cutoffHours} h antes liberan el suyo.`}
+              </>
+            )}
+            {myParticipant.attendance_status === 'declined' && 'Dijiste que no vas a este partido.'}
           </div>
         )}
 
@@ -1055,94 +1038,22 @@ export function MatchDetailPage() {
             />
           </div>
         ) : (
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-fg font-semibold">Jugadores ({visibleParticipants.length})</h2>
-                {isOpen && match.event_id && <AttendanceInfoButton cutoffHours={cutoffHours} />}
-              </div>
-              <button onClick={() => setShowPlayers(v => !v)} className="text-fg-muted">
-                {showPlayers ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-              </button>
-            </div>
-
-            {showPlayers && (visibleParticipants.length === 0 ? (
-              <p className="text-fg-muted text-sm">Aún no hay jugadores invitados.</p>
-            ) : (
-              <div className="space-y-2">
-                {visibleParticipants.map((p) => (
-                  <div
-                    key={p.id}
-                    className="bg-surface rounded-xl px-4 py-3 flex items-center justify-between"
-                  >
-                    <div>
-                      <p className="text-fg font-medium">
-                        {participantFullName(p)}
-                      </p>
-                      <p className="text-fg-muted text-sm">
-                        {p.users ? (
-                          p.data_removed ? (
-                            <span className="text-fg-muted italic">Datos eliminados por el jugador</span>
-                          ) : (
-                            <>
-                              @{p.users.username} · {formatPosition(p.users.general_position)}
-                              {isOpen && match.event_id && p.user_id && (
-                                <span className="ml-1.5 text-fg-muted">· Prioridad {priorityOf(p.user_id).toFixed(2)}</span>
-                              )}
-                            </>
-                          )
-                        ) : (
-                          <span className="text-fg-muted">Invitado sin cuenta</span>
-                        )}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      {!isOrganizer ? (
-                        <span className="text-attention text-sm font-medium">
-                          {playerRatings[p.user_id ?? ''] != null ? `${playerRatings[p.user_id ?? ''].toFixed(1)} ★` : '—'}
-                        </span>
-                      ) : (
-                        <div className="flex items-center gap-2 justify-end">
-                          <div className="text-right">
-                            <span className={`text-sm font-medium ${ATTENDANCE_COLOR[p.attendance_status]}`}>
-                              {ATTENDANCE_LABEL[p.attendance_status]}
-                            </span>
-                            {revealed && ratings[p.user_id ?? ''] != null && (
-                              <p className="text-attention text-xs mt-0.5">{ratings[p.user_id ?? ''].toFixed(1)} ★</p>
-                            )}
-                            {p.team && (
-                              <p className="text-fg-muted text-xs mt-0.5">{teamName(p.team, match.team_a_name, match.team_b_name)}</p>
-                            )}
-                          </div>
-                          {isOpen && (
-                            p.attendance_status === 'confirmed' ? (
-                              <button
-                                onClick={() => setPendingAction({ participant: p, action: 'cancel' })}
-                                disabled={responding}
-                                title="Cancelar jugador"
-                                className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-live/15 text-live hover:bg-live/25 disabled:opacity-40 transition-colors"
-                              >
-                                <X size={16} />
-                              </button>
-                            ) : !isFull ? (
-                              <button
-                                onClick={() => setPendingAction({ participant: p, action: 'confirm' })}
-                                disabled={responding}
-                                title="Confirmar jugador"
-                                className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-accent/15 text-accent hover:bg-accent-hover/25 disabled:opacity-40 transition-colors"
-                              >
-                                <Check size={16} />
-                              </button>
-                            ) : null
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
+          <MatchRoster
+            match={match}
+            participants={visibleParticipants}
+            open={showPlayers}
+            onToggle={() => setShowPlayers(v => !v)}
+            isAdmin={isMatchAdmin}
+            isOpenMatch={isOpen}
+            isFull={isFull}
+            responding={responding}
+            cutoffHours={cutoffHours}
+            priorityOf={priorityOf}
+            globalRating={playerRatings}
+            matchRating={ratings}
+            ratingsRevealed={revealed}
+            onAct={(participant, action) => setPendingAction({ participant, action })}
+          />
         )}
 
         {/* Herramientas de admin: veedor, invitar y cancelar */}
@@ -1212,81 +1123,56 @@ export function MatchDetailPage() {
           </div>
         )}
 
-        {/* Footer del partido finalizado — fecha · hora · tiempo jugado · lugar */}
-        {isFinished && (
-          <div className="pt-5 mt-2 border-t border-border text-center">
-            <p className="text-fg-muted text-xs">
-              <span className="capitalize">{formatMatchDate(match.match_date)}</span>
-              {` · ${formatTime(match.start_time)}`}
-              {` · ${match.duration_played_seconds != null ? `${formatDuration(match.duration_played_seconds)} jugados` : `${match.estimated_duration_minutes} min`}`}
-              {match.location_name ? ` · ${match.location_name}` : ''}
-            </p>
-          </div>
-        )}
+        {/* La fecha, la hora, el lugar y el tiempo jugado ya los muestra MatchHero. */}
       </div>
 
       {/* Admin confirm/cancel player — confirmation step */}
-      {pendingAction && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-6"
-          onClick={() => setPendingAction(null)}
-        >
-          <div
-            className="bg-surface border border-border rounded-2xl p-5 w-full max-w-sm space-y-4"
-            onClick={e => e.stopPropagation()}
-          >
-            <p className="text-fg font-semibold">
-              {pendingAction.action === 'confirm' ? '¿Confirmar jugador?' : '¿Cancelar jugador?'}
-            </p>
-            <p className="text-fg-muted text-sm">
+      <Sheet
+        open={pendingAction != null}
+        onClose={() => setPendingAction(null)}
+        title={pendingAction?.action === 'confirm' ? '¿Confirmar jugador?' : '¿Bajar del partido?'}
+      >
+        {pendingAction && (
+          <>
+            <p className="text-sm text-fg-muted">
               {pendingAction.action === 'confirm'
-                ? `Vas a confirmar la asistencia de ${participantFullName(pendingAction.participant)}.`
-                : `Vas a cancelar la asistencia de ${participantFullName(pendingAction.participant)}.`}
+                ? `Vas a darle el lugar a ${participantFullName(pendingAction.participant)}.`
+                : `Vas a liberar el lugar de ${participantFullName(pendingAction.participant)}.`}
             </p>
-            <div className="flex gap-3">
-              <button
-                onClick={confirmPendingAction}
+            <div className="flex gap-2">
+              <Button
+                className="flex-1"
+                variant={pendingAction.action === 'confirm' ? 'primary' : 'dangerSolid'}
                 disabled={responding}
-                className={`flex-1 text-fg text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors ${
-                  pendingAction.action === 'confirm'
-                    ? 'bg-accent hover:bg-accent-hover'
-                    : 'bg-live-solid hover:brightness-110'
-                }`}
+                onClick={confirmPendingAction}
               >
-                {responding ? '...' : pendingAction.action === 'confirm' ? 'Sí, confirmar' : 'Sí, cancelar'}
-              </button>
-              <button
-                onClick={() => setPendingAction(null)}
-                className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors"
-              >
+                {responding ? '…' : pendingAction.action === 'confirm' ? 'Sí, confirmar' : 'Sí, bajar'}
+              </Button>
+              <Button variant="secondary" className="flex-1" onClick={() => setPendingAction(null)}>
                 Volver
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Sheet>
 
       {/* Player voting modal */}
-      {showVoting && session && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center p-4 overflow-y-auto">
-          <div className="bg-surface border border-border rounded-2xl p-5 w-full max-w-md my-8" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-fg font-semibold">{iHaveVoted ? 'Editar mis votos' : 'Valorar jugadores'}</h3>
-              <button onClick={() => setShowVoting(false)} className="text-fg-muted hover:text-fg transition-colors">
-                <X size={18} />
-              </button>
-            </div>
-            <PlayerVoting
-              matchId={match.id}
-              raterId={session.user.id}
-              rateablePlayers={rateableForMe}
-              existingVotes={myVotes}
-              onDone={() => setShowVoting(false)}
-              onVoted={refetchRatings}
-            />
-          </div>
-        </div>
-      )}
+      <Sheet
+        open={showVoting && session != null}
+        onClose={() => setShowVoting(false)}
+        title={iHaveVoted ? 'Editar mis votos' : 'Valorar jugadores'}
+      >
+        {session && (
+          <PlayerVoting
+            matchId={match.id}
+            raterId={session.user.id}
+            rateablePlayers={rateableForMe}
+            existingVotes={myVotes}
+            onDone={() => setShowVoting(false)}
+            onVoted={refetchRatings}
+          />
+        )}
+      </Sheet>
     </div>
   )
 }
