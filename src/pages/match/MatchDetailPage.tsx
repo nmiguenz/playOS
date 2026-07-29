@@ -15,7 +15,6 @@ import { confirmAttendance } from '@/utils/attendanceActions'
 import { matchPointsBreakdown, topScorerUserIds } from '@/utils/points'
 import { loadEventInsights, type EventInsights } from '@/utils/eventInsights'
 import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
-import { PointsInfoButton } from '@/components/points/PointsInfoModal'
 import { AttendanceInfoButton } from '@/components/match/AttendanceInfoModal'
 import { Spinner } from '@/components/ui/Spinner'
 import {
@@ -24,11 +23,13 @@ import {
 } from '@/utils/matchStats'
 import { FormationBoard, type Assign } from '@/components/match/FormationBoard'
 import { TeamBalancePanel } from '@/components/match/TeamBalancePanel'
+import { MatchPrevia } from '@/components/match/detail/MatchPrevia'
+import { MatchResult } from '@/components/match/detail/MatchResult'
+import { MatchAdminTools } from '@/components/match/detail/MatchAdminTools'
+import { Button } from '@/components/ui/Button'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
-import { GoalTimeline } from '@/components/match/GoalTimeline'
 import { WinnerPhoto } from '@/components/match/WinnerPhoto'
-import { ScoreEvolution } from '@/components/match/ScoreEvolution'
-import { TeamRatings, type TeamRatingEntry } from '@/components/match/TeamRatings'
+import type { TeamRatingEntry } from '@/components/match/TeamRatings'
 import type { MatchWithDetails, MatchParticipantWithUser } from '@/types/app.types'
 import type { Database } from '@/types/database.types'
 
@@ -988,198 +989,17 @@ export function MatchDetailPage() {
         </div>
         )}
 
-        {/* Resumen del partido — solo cuando está finalizado */}
+        {/* Qué pasó en el partido — solo cuando está finalizado */}
         {isFinished && (
-          <div className="space-y-4">
-            {/* Resultado final — ganador resaltado (el "ganó X" ya está en el banner) */}
-            <div className="bg-surface border border-border rounded-2xl p-4">
-              <div className="flex items-center justify-center gap-3">
-                <span className={`flex-1 text-right text-sm font-bold truncate ${match.winning_team === 'A' ? 'text-attention' : 'text-fg-muted'}`}>{teamName('A', match.team_a_name, match.team_b_name)}</span>
-                <span className="text-fg text-4xl font-extrabold tabular-nums">{finalA}<span className="text-fg-muted mx-1.5">-</span>{finalB}</span>
-                <span className={`flex-1 text-left text-sm font-bold truncate ${match.winning_team === 'B' ? 'text-attention' : 'text-fg-muted'}`}>{teamName('B', match.team_a_name, match.team_b_name)}</span>
-              </div>
-            </div>
-
-            {/* Destacados: Goleador(es) + MVP(s) — todos los empatados, cards de igual alto */}
-            {(topScorerLines.length > 0 || mvps.length > 0 || eligible > 0) && (
-              <div className="grid grid-cols-2 gap-3">
-                {/* Goleador(es) del partido */}
-                {topScorerLines.length > 0 && (
-                  <div className="bg-gradient-to-br from-orange-500/20 to-amber-600/10 border border-orange-500/40 rounded-xl p-3 flex flex-col">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-team-b text-center mb-2">
-                      ⚽ {topScorerLines.length > 1 ? 'Goleadores' : 'Goleador'}
-                    </span>
-                    <div className="flex-1 flex flex-col justify-around gap-3">
-                      {topScorerLines.map(s => (
-                        <div key={s.key} className="flex flex-col items-center text-center gap-1.5">
-                          <div className="w-16 h-16 rounded-full overflow-hidden bg-surface-2 flex items-center justify-center border-2 border-orange-500/60">
-                            {s.participant && participantPhoto(s.participant)
-                              ? <img src={participantPhoto(s.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                              : <span className="text-fg text-base font-bold">{s.participant ? participantInitials(s.participant) : '⚽'}</span>}
-                          </div>
-                          <p className="text-fg text-base font-bold leading-tight">{s.name}</p>
-                          <p className="text-team-b text-sm font-semibold">{s.count} {s.count === 1 ? 'gol' : 'goles'}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {/* MVP(s) (solo si revealed) */}
-                {mvps.length > 0 ? (
-                  <div className="bg-gradient-to-br from-violet-500/20 to-purple-700/10 border border-violet-500/40 rounded-xl p-3 flex flex-col">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-violet-300 text-center mb-2">
-                      ⭐ {mvps.length > 1 ? 'MVPs' : 'MVP'}
-                    </span>
-                    <div className="flex-1 flex flex-col justify-around gap-3">
-                      {mvps.map(m => (
-                        <div key={m.participant.id} className="flex flex-col items-center text-center gap-1.5">
-                          <div className="w-16 h-16 rounded-full overflow-hidden bg-surface-2 flex items-center justify-center border-2 border-violet-500/60">
-                            {participantPhoto(m.participant)
-                              ? <img src={participantPhoto(m.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                              : <span className="text-fg text-base font-bold">{participantInitials(m.participant)}</span>}
-                          </div>
-                          <p className="text-fg text-base font-bold leading-tight">{participantFullName(m.participant)}</p>
-                          <p className="text-violet-300 text-sm font-semibold">{m.avg.toFixed(1)} ★ · {m.count} voto{m.count !== 1 ? 's' : ''}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : (eligible > 0 && (
-                  <div className="bg-surface border border-border rounded-xl p-3 flex flex-col items-center justify-center text-center gap-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">⭐ MVP</span>
-                    <p className="text-fg-muted text-xs leading-snug">Se revela cuando vote más del 50% ({votedCount}/{eligible}).</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Goleadores — Local a la izquierda, Visitante a la derecha */}
-            {scorers.length > 0 && (
-              <div className="bg-surface rounded-xl p-4">
-                <p className="text-fg-muted text-xs font-medium mb-2">Goleadores</p>
-                <div className="grid grid-cols-2 gap-x-3">
-                  <div className="space-y-1.5">
-                    <p className="text-team-a text-[11px] font-semibold mb-1 truncate">{teamName('A', match.team_a_name, match.team_b_name)}</p>
-                    {scorers.filter(s => s.team === 'A').map(s => (
-                      <div key={s.key} className="text-sm">
-                        <span className="text-fg">⚽ {s.name}</span>
-                        {s.minutes.length > 0 && (
-                          <span className="text-fg-muted text-xs"> {s.minutes.map(m => `${m}'`).join(', ')}</span>
-                        )}
-                        {s.count > 1 && <span className="text-fg-muted text-xs"> ×{s.count}</span>}
-                      </div>
-                    ))}
-                  </div>
-                  <div className="space-y-1.5 text-right">
-                    <p className="text-team-b text-[11px] font-semibold mb-1 truncate">{teamName('B', match.team_a_name, match.team_b_name)}</p>
-                    {scorers.filter(s => s.team === 'B').map(s => (
-                      <div key={s.key} className="text-sm">
-                        {s.count > 1 && <span className="text-fg-muted text-xs">×{s.count} </span>}
-                        {s.minutes.length > 0 && (
-                          <span className="text-fg-muted text-xs">{s.minutes.map(m => `${m}'`).join(', ')} </span>
-                        )}
-                        <span className="text-fg">{s.name} ⚽</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Gráficos */}
-            {goals.length > 0 && (
-              <div className="bg-surface rounded-xl p-4 space-y-4">
-                <GoalTimeline goals={goals} totalMin={match.estimated_duration_minutes} teamAName={teamName('A', match.team_a_name, match.team_b_name)} teamBName={teamName('B', match.team_a_name, match.team_b_name)} />
-                <ScoreEvolution goals={goals} totalMin={match.estimated_duration_minutes} teamAName={teamName('A', match.team_a_name, match.team_b_name)} teamBName={teamName('B', match.team_a_name, match.team_b_name)} />
-              </div>
-            )}
-
-            {/* Tabla de puntos del partido */}
-            {pointsRows.length > 0 && (
-              <div className="bg-surface rounded-xl overflow-hidden">
-                <div className="flex items-center gap-1.5 px-4 pt-3 pb-1">
-                  <h3 className="text-fg font-semibold text-sm">Puntos del partido</h3>
-                  <PointsInfoButton />
-                </div>
-                <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto_auto_auto] gap-x-2 px-3 py-2 border-b border-border">
-                  <span className="text-fg-muted text-[10px] font-medium">Jugador</span>
-                  <span className="text-fg-muted text-[10px] font-medium text-right w-7">PTS</span>
-                  <span className="text-fg-muted text-[10px] font-medium text-right w-6">ASI</span>
-                  <span className="text-fg-muted text-[10px] font-medium text-right w-5">G</span>
-                  <span className="text-fg-muted text-[10px] font-medium text-right w-5">E</span>
-                  <span className="text-fg-muted text-[10px] font-medium text-right w-5">P</span>
-                  <span className="text-fg-muted text-[10px] font-medium text-right w-6">GOL</span>
-                  <span className="text-fg-muted text-[10px] font-medium text-right w-7">MVP</span>
-                </div>
-                {pointsRows.map(({ p, bd }) => {
-                  const outcome = p.attendance_status === 'confirmed' && match.winning_team && p.team
-                    ? (match.winning_team === 'draw' ? 'E' : match.winning_team === p.team ? 'G' : 'P')
-                    : null
-                  return (
-                    <div key={p.id} className="grid grid-cols-[1fr_auto_auto_auto_auto_auto_auto_auto] gap-x-2 px-3 py-2.5 border-b border-border/40 last:border-0 items-center">
-                      <span className="text-fg text-xs font-medium truncate">{participantFullName(p)}</span>
-                      <span className="text-accent text-xs font-bold text-right w-7">{bd.total > 0 ? `+${bd.total}` : bd.total}</span>
-                      <span className="text-fg text-xs text-right w-6">{bd.asist || (bd.penal ? bd.penal : '—')}</span>
-                      <span className="text-fg text-xs text-right w-5">{outcome === 'G' ? bd.resultado : '—'}</span>
-                      <span className="text-fg text-xs text-right w-5">{outcome === 'E' ? bd.resultado : '—'}</span>
-                      <span className="text-fg text-xs text-right w-5">{outcome === 'P' ? bd.resultado : '—'}</span>
-                      <span className="text-fg text-xs text-right w-6">{bd.goleador || '—'}</span>
-                      <span className="text-fg text-xs text-right w-7">{bd.mvp || '—'}</span>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-
-            {/* Mejores de cada equipo (gated por 50%) */}
-            {eligible > 0 && (
-              revealed ? (
-                <div className="bg-surface rounded-xl p-4">
-                  <TeamRatings
-                    teamAName={teamName('A', match.team_a_name, match.team_b_name)}
-                    teamBName={teamName('B', match.team_a_name, match.team_b_name)}
-                    teamA={teamARatings}
-                    teamB={teamBRatings}
-                  />
-                </div>
-              ) : (
-                <div className="bg-surface rounded-xl p-4 text-center">
-                  <p className="text-fg text-sm">Las valoraciones se mostrarán cuando vote más del 50% de los jugadores.</p>
-                  <p className="text-fg-muted text-xs mt-1">Votaron {votedCount} de {eligible}.</p>
-                </div>
-              )
-            )}
-
-            {/* CTA de votación — solo mientras la votación está abierta (24 h) */}
-            {iAmEligibleVoter && votingOpen && (
-              iHaveVoted ? (
-                <button
-                  onClick={() => setShowVoting(true)}
-                  className="w-full text-accent hover:text-accent text-sm font-medium py-2 transition-colors"
-                >
-                  Editar mis votos
-                </button>
-              ) : (
-                <button
-                  onClick={() => setShowVoting(true)}
-                  className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20"
-                >
-                  Valorar jugadores
-                </button>
-              )
-            )}
-
-            {/* Votación cerrada (pasaron 24 h) */}
-            {iAmEligibleVoter && !votingOpen && (
-              <div className="bg-surface border border-border rounded-xl p-3 text-center">
-                {iHaveVoted ? (
-                  <p className="text-fg-muted text-sm">La votación cerró.</p>
-                ) : (
-                  <p className="text-fg text-sm">La votación cerró. No llegaste a votar este partido.</p>
-                )}
-              </div>
-            )}
-          </div>
+          <MatchResult
+            match={match}
+            data={{
+              finalA, finalB, scorers, topScorerLines, mvps, goals, pointsRows,
+              teamARatings, teamBRatings, eligible, votedCount, revealed,
+              iAmEligibleVoter, votingOpen, iHaveVoted,
+            }}
+            onOpenVoting={() => setShowVoting(true)}
+          />
         )}
 
         {actionError && (
@@ -1225,182 +1045,17 @@ export function MatchDetailPage() {
           </div>
         )}
 
-        {/* La previa — datos del evento (solo partido de evento, no finalizado, con confirmados) */}
-        {!isFinished && match.event_id && insights && confirmedCount > 0 && (() => {
-          const userById = (uid: string) => participants.find(p => p.user_id === uid)
-          // Posiciones del plantel confirmado registrado
-          const posCounts: Record<string, number> = { goalkeeper: 0, defender: 0, midfielder: 0, forward: 0 }
-          for (const p of confirmed) {
-            const pos = p.users?.general_position
-            if (pos && pos in posCounts) posCounts[pos]++
-          }
-          const teamsFormedNow = confirmed.some(p => p.team === 'A' || p.team === 'B')
-          // Balance por equipo
-          const teamA = confirmed.filter(p => p.team === 'A' && p.user_id)
-          const teamB = confirmed.filter(p => p.team === 'B' && p.user_id)
-          const avgFor = (rows: typeof teamA) => {
-            const vs = rows.map(p => insights.ratingAvgByUser[p.user_id!]).filter(v => v != null)
-            return vs.length > 0 ? vs.reduce((s, v) => s + v, 0) / vs.length : null
-          }
-          const ptsFor = (rows: typeof teamA) =>
-            rows.reduce((s, p) => s + (insights.eventPointsByUser[p.user_id!] ?? 0), 0)
-          const avgA = avgFor(teamA), avgB = avgFor(teamB)
-          const ptsA = ptsFor(teamA), ptsB = ptsFor(teamB)
-          const TOP_N = 3
-          const topScorers = insights.scorers.slice(0, TOP_N)
-          const topFiguras = insights.figuras.slice(0, TOP_N)
-          const nameA = teamName('A', match.team_a_name, match.team_b_name)
-          const nameB = teamName('B', match.team_a_name, match.team_b_name)
-
-          // Cara a cara: el mejor de cada equipo (si están formados) o el top-2 de la
-          // tabla (puntos desc, rating desc, PJ desc) mientras no haya equipos.
-          const ptsOf = (uid: string) => insights.eventPointsByUser[uid] ?? 0
-          const ratingOfU = (uid: string) => insights.ratingAvgByUser[uid] ?? null
-          const goalsOf = (uid: string) => insights.scorers.find(s => s.user_id === uid)?.goals ?? 0
-          const confirmedRanked = confirmed.filter(p => p.user_id).sort((a, b) => {
-            if (ptsOf(b.user_id!) !== ptsOf(a.user_id!)) return ptsOf(b.user_id!) - ptsOf(a.user_id!)
-            const ra = ratingOfU(a.user_id!) ?? -1, rb = ratingOfU(b.user_id!) ?? -1
-            if (rb !== ra) return rb - ra
-            return (playedMap[b.user_id!] ?? 0) - (playedMap[a.user_id!] ?? 0)
-          })
-          let duelA: MatchParticipantWithUser | undefined
-          let duelB: MatchParticipantWithUser | undefined
-          if (teamsFormedNow) {
-            duelA = confirmedRanked.find(p => p.team === 'A')
-            duelB = confirmedRanked.find(p => p.team === 'B')
-          } else if (confirmedRanked.length >= 2) {
-            duelA = confirmedRanked[0]
-            duelB = confirmedRanked[1]
-          }
-
-          return (
-            <div className="bg-surface rounded-xl p-4 space-y-4">
-              <h3 className="text-fg font-semibold text-sm">🔎 La previa</h3>
-
-              {/* Expectativa + composición */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-surface-2 border border-border rounded-xl p-3">
-                  <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold">Expectativa de goles</p>
-                  {insights.avgGoalsPerMatch != null && insights.totalFinishedMatches >= 3 ? (
-                    <>
-                      <p className="text-fg text-2xl font-bold mt-1">{insights.avgGoalsPerMatch.toFixed(1)}</p>
-                      <p className="text-fg-muted text-[11px]">goles por partido ({insights.totalFinishedMatches})</p>
-                    </>
-                  ) : (
-                    <p className="text-fg-muted text-xs mt-1">Pocos datos aún.</p>
-                  )}
-                </div>
-                <div className="bg-surface-2 border border-border rounded-xl p-3">
-                  <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold">Composición</p>
-                  <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
-                    <span className="bg-attention/15 text-attention px-1.5 py-0.5 rounded">ARQ {posCounts.goalkeeper}</span>
-                    <span className="bg-blue-500/15 text-team-a px-1.5 py-0.5 rounded">DEF {posCounts.defender}</span>
-                    <span className="bg-accent/15 text-accent px-1.5 py-0.5 rounded">MED {posCounts.midfielder}</span>
-                    <span className="bg-live/15 text-live px-1.5 py-0.5 rounded">DEL {posCounts.forward}</span>
-                  </div>
-                  {posCounts.goalkeeper === 0 && (
-                    <p className="text-live text-[11px] mt-1.5">Sin arqueros confirmados.</p>
-                  )}
-                </div>
-              </div>
-
-              {/* Top goleadores y figuras */}
-              {(topScorers.length > 0 || topFiguras.length > 0) && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-gradient-to-br from-orange-500/15 to-amber-600/5 border border-orange-500/30 rounded-xl p-3">
-                    <p className="text-team-b text-[10px] uppercase tracking-wide font-semibold mb-2">⚽ Goleadores</p>
-                    {topScorers.length > 0 ? (
-                      <ul className="space-y-1.5">
-                        {topScorers.map(s => {
-                          const p = userById(s.user_id)
-                          return (
-                            <li key={s.user_id} className="flex items-center justify-between gap-2 text-xs">
-                              <span className="text-fg truncate">{p ? participantShortName(p) : '—'}</span>
-                              <span className="text-team-b font-semibold shrink-0">{s.goals}</span>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    ) : <p className="text-fg-muted text-xs">Sin datos.</p>}
-                  </div>
-                  <div className="bg-gradient-to-br from-violet-500/15 to-purple-700/5 border border-violet-500/30 rounded-xl p-3">
-                    <p className="text-violet-300 text-[10px] uppercase tracking-wide font-semibold mb-2">⭐ Figuras</p>
-                    {topFiguras.length > 0 ? (
-                      <ul className="space-y-1.5">
-                        {topFiguras.map(f => {
-                          const p = userById(f.user_id)
-                          return (
-                            <li key={f.user_id} className="flex items-center justify-between gap-2 text-xs">
-                              <span className="text-fg truncate">{p ? participantShortName(p) : '—'}</span>
-                              <span className="text-violet-300 font-semibold shrink-0">{f.avg.toFixed(1)}</span>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    ) : <p className="text-fg-muted text-xs">Necesita más votos.</p>}
-                  </div>
-                </div>
-              )}
-
-              {/* Cara a cara: mejor de cada equipo (o top-2 de la tabla) */}
-              {duelA && duelB && duelA.user_id && duelB.user_id && (() => {
-                const aId = duelA.user_id, bId = duelB.user_id
-                const rows: { label: string; a: number; b: number; fmt: (n: number) => string }[] = [
-                  { label: 'Rating', a: ratingOfU(aId) ?? 0, b: ratingOfU(bId) ?? 0, fmt: n => (n > 0 ? n.toFixed(1) : '—') },
-                  { label: 'Goles', a: goalsOf(aId), b: goalsOf(bId), fmt: n => `${n}` },
-                  { label: 'Puntos', a: ptsOf(aId), b: ptsOf(bId), fmt: n => `${n}` },
-                ]
-                return (
-                  <div className="bg-surface-2 border border-border rounded-xl p-3">
-                    <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold mb-2">
-                      Cara a cara · {teamsFormedNow ? 'mejor de cada equipo' : 'top 2 del evento (cambia al armar los equipos)'}
-                    </p>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      {[duelA, duelB].map((pl, i) => (
-                        <div key={i} className={`flex flex-col items-center gap-1 text-center min-w-0 flex-1 ${i === 1 ? 'order-3' : ''}`}>
-                          <div className="w-12 h-12 rounded-full overflow-hidden bg-surface-2 flex items-center justify-center border border-border">
-                            {participantPhoto(pl!)
-                              ? <img src={participantPhoto(pl!)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                              : <span className="text-fg text-xs font-bold">{participantInitials(pl!)}</span>}
-                          </div>
-                          <span className="text-fg text-xs font-semibold truncate max-w-full">{participantShortName(pl!)}</span>
-                        </div>
-                      ))}
-                      <span className="order-2 text-fg-muted text-lg shrink-0">⚔</span>
-                    </div>
-                    <div className="space-y-1">
-                      {rows.map(r => (
-                        <div key={r.label} className="grid grid-cols-3 items-center text-xs">
-                          <span className={`text-left font-semibold ${r.a >= r.b ? 'text-accent' : 'text-fg-muted'}`}>{r.fmt(r.a)}</span>
-                          <span className="text-center text-fg-muted text-[10px] uppercase">{r.label}</span>
-                          <span className={`text-right font-semibold ${r.b >= r.a ? 'text-accent' : 'text-fg-muted'}`}>{r.fmt(r.b)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })()}
-
-              {/* Balance simple: solo si el evento no llega al umbral del armado
-                  equilibrado (si llega, manda el TeamBalancePanel de la cancha). */}
-              {teamsFormedNow && !balanced && (
-                <div className="bg-surface-2 border border-border rounded-xl p-3">
-                  <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold mb-2">Balance de equipos</p>
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <p className="text-team-a font-semibold truncate">{nameA}</p>
-                      <p className="text-fg">⭐ {avgA != null ? avgA.toFixed(1) : '—'} · <span className="text-accent font-semibold">{ptsA}</span> pts</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-team-b font-semibold truncate">{nameB}</p>
-                      <p className="text-fg"><span className="text-accent font-semibold">{ptsB}</span> pts · ⭐ {avgB != null ? avgB.toFixed(1) : '—'}</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )
-        })()}
+        {/* La previa — lo que dice el historial del evento */}
+        {!isFinished && match.event_id && insights && confirmedCount > 0 && (
+          <MatchPrevia
+            match={match}
+            participants={participants}
+            confirmed={confirmed}
+            insights={insights}
+            playedMap={playedMap}
+            hasBalancedPanel={balanced != null}
+          />
+        )}
 
         {/* Team formation — below the general detail */}
         {canManage && confirmedCount >= 2 && (
@@ -1584,153 +1239,42 @@ export function MatchDetailPage() {
           </div>
         )}
 
-        {/* Compartir modo veedor — organizer, partido no finalizado */}
-        {isOrganizer && match.status !== 'finished' && match.status !== 'cancelled' && (
-          <div className="bg-surface rounded-xl p-4 space-y-2">
-            <h3 className="text-fg font-semibold text-sm">Modo veedor</h3>
-            <p className="text-fg-muted text-xs">
-              Compartí este enlace con quien va a registrar el partido en vivo (goles, inicio). Puede entrar sin cuenta.
-            </p>
-            <button
-              onClick={handleCopyVeedorLink}
-              className="w-full border border-border rounded-lg py-2 text-sm text-fg hover:border-accent hover:text-accent transition-colors"
-            >
-              {veedorCopied ? '✓ Link de veedor copiado' : '👁️ Copiar link de veedor'}
-            </button>
-          </div>
-        )}
+        {/* Herramientas de admin: veedor, invitar y cancelar */}
+        <MatchAdminTools
+          showVeedor={isOrganizer && match.status !== 'finished' && match.status !== 'cancelled'}
+          veedorCopied={veedorCopied}
+          onCopyVeedor={handleCopyVeedorLink}
+          canInvite={canManage}
+          inviteOpen={showInvite}
+          onToggleInvite={() => setShowInvite(v => !v)}
+          isFull={isFull}
+          inviteCopied={copied}
+          onCopyInvite={handleCopyLink}
+          searchQuery={searchQuery}
+          onSearchChange={handleSearchChange}
+          searching={searching}
+          searchResults={searchResults}
+          searchError={searchError}
+          inviteSuccess={inviteSuccess}
+          inviting={inviting}
+          alreadyInvited={(id) => participantUserIds.has(id)}
+          onInvite={handleInvite}
+          guestName={guestName}
+          onGuestNameChange={setGuestName}
+          addingGuest={addingGuest}
+          onAddGuest={handleAddGuest}
+          canCancelMatch={isOrganizer && (match.status === 'created' || match.status === 'full')}
+          cancelling={cancelling}
+          onStartCancel={() => setCancelling(true)}
+          onAbortCancel={() => setCancelling(false)}
+          onConfirmCancel={handleCancel}
+        />
 
-        {/* Invitar jugadores — organizer, toggle, last */}
-        {canManage && (
-          <div className="bg-surface rounded-xl p-4 space-y-4">
-            <button
-              onClick={() => setShowInvite(v => !v)}
-              className="w-full flex items-center justify-between"
-            >
-              <h3 className="text-fg font-semibold">Invitar jugadores</h3>
-              {showInvite
-                ? <ChevronUp size={18} className="text-fg-muted" />
-                : <ChevronDown size={18} className="text-fg-muted" />}
-            </button>
-
-            {showInvite && (isFull ? (
-              <div className="bg-surface-2/60 border border-border rounded-lg px-4 py-3">
-                <p className="text-fg text-sm font-medium">Cupo completo</p>
-                <p className="text-fg-muted text-xs mt-0.5">No se pueden sumar jugadores hasta que se libere un lugar.</p>
-              </div>
-            ) : (
-              <>
-                <button
-                  onClick={handleCopyLink}
-                  className="w-full border border-border rounded-lg py-2 text-sm text-fg hover:border-accent hover:text-accent transition-colors"
-                >
-                  {copied ? '✓ Link copiado' : '🔗 Copiar link de invitación'}
-                </button>
-
-                <div className="relative">
-                  <input
-                    value={searchQuery}
-                    onChange={(e) => handleSearchChange(e.target.value)}
-                    placeholder="Buscar por nombre o usuario..."
-                    className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-fg placeholder-gray-500 focus:outline-none focus:border-accent"
-                  />
-                  {searching && (
-                    <span className="absolute right-3 top-2.5 text-fg-muted text-sm">...</span>
-                  )}
-                </div>
-
-                {/* Guest player — someone outside the platform */}
-                <div className="pt-2 border-t border-border">
-                  <p className="text-fg-muted text-xs mb-1.5">¿Sumás a alguien sin cuenta?</p>
-                  <div className="flex gap-2">
-                    <input
-                      value={guestName}
-                      onChange={e => setGuestName(e.target.value)}
-                      placeholder="Nombre del invitado"
-                      className="flex-1 bg-surface-2 border border-border rounded-lg px-3 py-2 text-fg placeholder-gray-500 text-sm focus:outline-none focus:border-accent"
-                    />
-                    <button
-                      onClick={handleAddGuest}
-                      disabled={addingGuest || !guestName.trim()}
-                      className="shrink-0 text-sm font-medium px-3 py-2 rounded-lg bg-accent/20 text-accent disabled:opacity-40 hover:bg-accent-hover/30 transition-colors"
-                    >
-                      {addingGuest ? '...' : 'Agregar'}
-                    </button>
-                  </div>
-                </div>
-
-                {inviteSuccess && <p className="text-accent text-sm">{inviteSuccess}</p>}
-                {searchError && <p className="text-live text-xs">{searchError}</p>}
-                {!searching && searchQuery.trim().length >= 2 && searchResults.length === 0 && !searchError && (
-                  <p className="text-fg-muted text-sm">Sin resultados para "{searchQuery}"</p>
-                )}
-
-                {searchResults.length > 0 && (
-                  <div className="space-y-2">
-                    {searchResults.map((user) => {
-                      const alreadyAdded = participantUserIds.has(user.id)
-                      return (
-                        <div key={user.id} className="flex items-center justify-between bg-surface-2 rounded-lg px-3 py-2">
-                          <div>
-                            <p className="text-fg text-sm font-medium">{user.first_name} {user.last_name}</p>
-                            <p className="text-fg-muted text-xs">@{user.username} · {formatPosition(user.general_position)}</p>
-                          </div>
-                          <button
-                            onClick={() => handleInvite(user)}
-                            disabled={alreadyAdded || inviting === user.id}
-                            className="text-sm font-medium px-3 py-1 rounded-lg bg-accent/20 text-accent disabled:opacity-40 hover:bg-accent-hover/30 transition-colors"
-                          >
-                            {alreadyAdded ? 'Ya agregado' : inviting === user.id ? '...' : 'Invitar'}
-                          </button>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </>
-            ))}
-          </div>
-        )}
-
-        {/* Navigate to live match if in progress */}
+        {/* Ir al partido en vivo */}
         {match.status === 'in_progress' && (
-          <button
-            onClick={() => navigate(`/matches/${match.id}/live`)}
-            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-lg py-3 transition-colors"
-          >
-            Ver partido en vivo
-          </button>
-        )}
-
-        {/* Cancel match — organizer only, before it starts */}
-        {isOrganizer && (match.status === 'created' || match.status === 'full') && (
-          cancelling ? (
-            <div className="bg-live/10 border border-live/30 rounded-xl p-4 space-y-3">
-              <p className="text-live text-sm font-medium">¿Cancelar este partido?</p>
-              <p className="text-fg-muted text-xs">Esta acción no se puede deshacer. Todos los participantes verán el partido como cancelado.</p>
-              <div className="flex gap-3">
-                <button
-                  onClick={handleCancel}
-                  className="flex-1 bg-live-solid hover:brightness-110 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
-                >
-                  Sí, cancelar
-                </button>
-                <button
-                  onClick={() => setCancelling(false)}
-                  className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors"
-                >
-                  Volver
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              onClick={() => setCancelling(true)}
-              className="w-full border border-border hover:border-live text-fg-muted hover:text-live text-sm rounded-lg py-2.5 transition-colors"
-            >
-              Cancelar partido
-            </button>
-          )
+          <Button full size="lg" onClick={() => navigate(`/matches/${match.id}/live`)}>
+            Ver el partido en vivo
+          </Button>
         )}
 
         {/* Cancel attendance — player only, at the bottom, only if confirmed */}
