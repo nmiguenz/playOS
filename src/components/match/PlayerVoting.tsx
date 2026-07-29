@@ -110,12 +110,12 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
       </div>
 
       {partial && (
-        <div className="bg-yellow-500/10 border border-yellow-500/25 rounded-xl px-4 py-2.5">
-          <p className="text-yellow-300 text-sm">Tenés que valorar a <b>todos</b> los jugadores para confirmar. Si querés saltear, primero limpiá los votos.</p>
+        <div className="bg-attention/10 border border-attention/25 rounded-xl px-4 py-2.5">
+          <p className="text-attention text-sm">Tenés que valorar a <b>todos</b> los jugadores para confirmar. Si querés saltear, primero limpiá los votos.</p>
         </div>
       )}
 
-      {error && <p className="text-red-400 text-sm">{error}</p>}
+      {error && <p className="text-live text-sm">{error}</p>}
 
       <div className="flex gap-3">
         <button
@@ -147,7 +147,7 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
           <button
             onClick={handleSkip}
             disabled={submitting}
-            className="flex-1 border border-border hover:border-red-500 text-fg-muted hover:text-red-400 text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors"
+            className="flex-1 border border-border hover:border-live text-fg-muted hover:text-live text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors"
           >
             Quitar mis votos
           </button>

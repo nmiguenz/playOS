@@ -3,10 +3,10 @@ import { rowsForTeam, slotPositions, autoRows } from '@/utils/formations'
 import { participantInitials, participantShortName, participantPhoto } from '@/utils/participants'
 
 const POS_BORDER: Record<string, string> = {
-  goalkeeper: 'border-yellow-400',
+  goalkeeper: 'border-attention',
   defender: 'border-blue-400',
   midfielder: 'border-accent',
-  forward: 'border-red-400',
+  forward: 'border-live',
 }
 
 interface Props {

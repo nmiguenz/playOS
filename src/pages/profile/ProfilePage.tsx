@@ -58,8 +58,8 @@ const STATUS_COLOR: Record<string, string> = {
   finished:    'text-fg-muted',
   in_progress: 'text-team-a',
   created:     'text-accent',
-  full:        'text-yellow-400',
-  cancelled:   'text-red-400',
+  full:        'text-attention',
+  cancelled:   'text-live',
 }
 
 const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-3 py-2.5 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 transition-all text-sm'
@@ -369,7 +369,7 @@ export function ProfilePage() {
     return (
       <div className="min-h-screen bg-canvas">
         <PageHeader title="Perfil" />
-        <p className="text-red-400 p-4">Usuario no encontrado.</p>
+        <p className="text-live p-4">Usuario no encontrado.</p>
       </div>
     )
   }
@@ -426,7 +426,7 @@ export function ProfilePage() {
                   type="button"
                   onClick={() => setShowNicknameInfo(true)}
                   aria-label="Dónde aparece tu apodo"
-                  className="w-4 h-4 rounded-full bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30 flex items-center justify-center transition-colors"
+                  className="w-4 h-4 rounded-full bg-attention/20 text-attention hover:bg-attention/30 flex items-center justify-center transition-colors"
                 >
                   <Info size={11} />
                 </button>
@@ -446,7 +446,7 @@ export function ProfilePage() {
                 <option key={p.value} value={p.value} className="bg-surface">{p.label}</option>
               ))}
             </select>
-            {editError && <p className="text-red-400 text-xs px-1">{editError}</p>}
+            {editError && <p className="text-live text-xs px-1">{editError}</p>}
             <button
               onClick={handleSaveProfile}
               disabled={savingProfile}
@@ -461,14 +461,14 @@ export function ProfilePage() {
               {!confirmDelete ? (
                 <button
                   onClick={() => setConfirmDelete(true)}
-                  className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 text-sm rounded-xl py-2.5 transition-colors flex items-center justify-center gap-2"
+                  className="w-full border border-border hover:border-live text-fg-muted hover:text-live text-sm rounded-xl py-2.5 transition-colors flex items-center justify-center gap-2"
                 >
                   <Trash2 size={15} />
                   Eliminar mi cuenta
                 </button>
               ) : (
-                <div className="bg-red-950/40 border border-red-500/30 rounded-xl p-4 space-y-3">
-                  <p className="text-red-300 text-sm font-medium">¿Eliminar tu cuenta?</p>
+                <div className="bg-live/10 border border-live/30 rounded-xl p-4 space-y-3">
+                  <p className="text-live text-sm font-medium">¿Eliminar tu cuenta?</p>
                   <p className="text-fg-muted text-xs">
                     Esta acción es <b>permanente</b>: se borran tu perfil, tus partidos, valoraciones y datos asociados, y tu cuenta de acceso. No se puede deshacer.
                   </p>
@@ -476,7 +476,7 @@ export function ProfilePage() {
                     <button
                       onClick={handleDeleteAccount}
                       disabled={deleting}
-                      className="flex-1 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
+                      className="flex-1 bg-live-solid hover:brightness-110 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
                     >
                       {deleting ? 'Eliminando...' : 'Sí, eliminar definitivamente'}
                     </button>
@@ -574,7 +574,7 @@ export function ProfilePage() {
         )}
 
         {photoError && (
-          <p className="text-red-400 text-xs px-1">{photoError}</p>
+          <p className="text-live text-xs px-1">{photoError}</p>
         )}
 
         {/* Dashboard: gauges + KPIs */}
@@ -702,7 +702,7 @@ export function ProfilePage() {
                       <button
                         onClick={() => setPendingRemove(h)}
                         title="Quitar de mi historial"
-                        className="shrink-0 w-11 flex items-center justify-center text-fg-muted hover:text-red-400 hover:bg-red-500/10 border-l border-border transition-colors"
+                        className="shrink-0 w-11 flex items-center justify-center text-fg-muted hover:text-live hover:bg-live/10 border-l border-border transition-colors"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -766,7 +766,7 @@ export function ProfilePage() {
                   : <>Se quitará este partido de tu historial.</>}
               </p>
               <div className="flex gap-3 pt-1">
-                <button onClick={handleRemoveFromHistory} disabled={removingHist} className="flex-1 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors">
+                <button onClick={handleRemoveFromHistory} disabled={removingHist} className="flex-1 bg-live-solid hover:brightness-110 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors">
                   {removingHist ? 'Quitando…' : 'Sí, quitar'}
                 </button>
                 <button onClick={() => setPendingRemove(null)} disabled={removingHist} className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors">Cancelar</button>

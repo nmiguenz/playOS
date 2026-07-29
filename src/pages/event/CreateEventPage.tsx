@@ -57,7 +57,7 @@ export function CreateEventPage() {
             placeholder="Fútbol de los jueves"
             className={inputClass}
           />
-          {errors.event_name && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.event_name.message}</p>}
+          {errors.event_name && <p className="text-live text-xs mt-1.5 px-1">{errors.event_name.message}</p>}
         </div>
 
         <div>
@@ -67,7 +67,7 @@ export function CreateEventPage() {
             <option value="weekly" className="bg-surface">Semanal</option>
             <option value="biweekly" className="bg-surface">Quincenal</option>
           </select>
-          {errors.frequency && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.frequency.message}</p>}
+          {errors.frequency && <p className="text-live text-xs mt-1.5 px-1">{errors.frequency.message}</p>}
         </div>
 
         <div>
@@ -82,7 +82,7 @@ export function CreateEventPage() {
               <option key={i} value={i} className="bg-surface">{day}</option>
             ))}
           </select>
-          {errors.day_of_week && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.day_of_week.message}</p>}
+          {errors.day_of_week && <p className="text-live text-xs mt-1.5 px-1">{errors.day_of_week.message}</p>}
         </div>
 
         <div>
@@ -104,10 +104,10 @@ export function CreateEventPage() {
             className={inputClass}
           />
           <p className="text-fg-muted text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados a confirmar. Cada partido del evento se crea con este valor (se puede cambiar por partido).</p>
-          {errors.confirm_cutoff_hours && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.confirm_cutoff_hours.message}</p>}
+          {errors.confirm_cutoff_hours && <p className="text-live text-xs mt-1.5 px-1">{errors.confirm_cutoff_hours.message}</p>}
         </div>
 
-        {errors.root && <p className="text-red-400 text-sm">{errors.root.message}</p>}
+        {errors.root && <p className="text-live text-sm">{errors.root.message}</p>}
 
         <button
           type="submit"

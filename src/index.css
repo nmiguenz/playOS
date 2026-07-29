@@ -26,6 +26,9 @@
   --pos-on-accent: #ffffff;
   --pos-attention: #a35c08;
   --pos-live: #c5221c;
+  /* Rojo para botones destructivos SÓLIDOS: fijo en los dos temas, porque el
+     `live` del tema oscuro es demasiado claro para llevar texto blanco. */
+  --pos-live-solid: #b3231d;
 
   /* Charts: antes estaban hardcodeados en 6 archivos. */
   --pos-team-a: #2563eb;
@@ -45,6 +48,7 @@
   --pos-on-accent: #10241c;
   --pos-attention: #e9a23b;
   --pos-live: #f0645a;
+  --pos-live-solid: #b3231d;
 
   --pos-team-a: #60a5fa;
   --pos-team-b: #fb923c;
@@ -63,6 +67,7 @@
   --color-on-accent: var(--pos-on-accent);
   --color-attention: var(--pos-attention);
   --color-live: var(--pos-live);
+  --color-live-solid: var(--pos-live-solid);
   --color-team-a: var(--pos-team-a);
   --color-team-b: var(--pos-team-b);
   --color-track: var(--pos-track);

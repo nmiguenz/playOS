@@ -4,7 +4,7 @@ export function ratingColor(value: number | null): string {
   if (value == null) return 'bg-gray-600'
   if (value >= 4.3) return 'bg-accent'
   if (value >= 3.8) return 'bg-green-600'
-  if (value >= 3.0) return 'bg-yellow-600'
+  if (value >= 3.0) return 'bg-attention'
   return 'bg-orange-600'
 }
 

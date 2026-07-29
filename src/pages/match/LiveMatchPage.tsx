@@ -155,7 +155,7 @@ export function LiveMatchPage() {
   if (!match) {
     return (
       <div className="min-h-screen bg-canvas flex items-center justify-center">
-        <p className="text-red-400">Partido no encontrado.</p>
+        <p className="text-live">Partido no encontrado.</p>
       </div>
     )
   }
@@ -329,7 +329,7 @@ export function LiveMatchPage() {
           <button
             onClick={undoLastGoal}
             disabled={busy}
-            className="w-full text-red-400 hover:text-red-300 disabled:opacity-50 text-sm font-medium py-2 transition-colors"
+            className="w-full text-live hover:text-live disabled:opacity-50 text-sm font-medium py-2 transition-colors"
           >
             Deshacer último gol
           </button>
@@ -352,7 +352,7 @@ export function LiveMatchPage() {
           {toast.goalId && (
             <button
               onClick={() => undoGoal(toast.goalId)}
-              className="shrink-0 text-red-400 hover:text-red-300 text-xs font-semibold bg-red-500/15 rounded-full px-3 py-1 transition-colors"
+              className="shrink-0 text-live hover:text-live text-xs font-semibold bg-live/15 rounded-full px-3 py-1 transition-colors"
             >
               Deshacer
             </button>

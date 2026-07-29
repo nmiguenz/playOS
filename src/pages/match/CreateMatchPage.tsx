@@ -248,13 +248,13 @@ export function CreateMatchPage() {
         <div>
           <label className="block text-fg-muted text-xs mb-1.5 px-1">Fecha</label>
           <input {...register('match_date')} type="date" className={inputClass} />
-          {errors.match_date && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.match_date.message}</p>}
+          {errors.match_date && <p className="text-live text-xs mt-1.5 px-1">{errors.match_date.message}</p>}
         </div>
 
         <div>
           <label className="block text-fg-muted text-xs mb-1.5 px-1">Hora</label>
           <input {...register('start_time')} type="time" className={inputClass} />
-          {errors.start_time && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.start_time.message}</p>}
+          {errors.start_time && <p className="text-live text-xs mt-1.5 px-1">{errors.start_time.message}</p>}
         </div>
 
         <div>
@@ -265,7 +265,7 @@ export function CreateMatchPage() {
             className={inputClass}
           />
           {errors.estimated_duration_minutes && (
-            <p className="text-red-400 text-xs mt-1.5 px-1">{errors.estimated_duration_minutes.message}</p>
+            <p className="text-live text-xs mt-1.5 px-1">{errors.estimated_duration_minutes.message}</p>
           )}
         </div>
 
@@ -282,7 +282,7 @@ export function CreateMatchPage() {
             type="number" placeholder="22" min={2} max={50}
             className={inputClass}
           />
-          {errors.total_slots && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.total_slots.message}</p>}
+          {errors.total_slots && <p className="text-live text-xs mt-1.5 px-1">{errors.total_slots.message}</p>}
         </div>
 
         <div>
@@ -293,7 +293,7 @@ export function CreateMatchPage() {
             className={inputClass}
           />
           <p className="text-fg-muted text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados a confirmar. Después, entran los de la lista de espera por prioridad.</p>
-          {errors.confirm_cutoff_hours && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.confirm_cutoff_hours.message}</p>}
+          {errors.confirm_cutoff_hours && <p className="text-live text-xs mt-1.5 px-1">{errors.confirm_cutoff_hours.message}</p>}
         </div>
 
         {events.length > 0 && (
@@ -324,8 +324,8 @@ export function CreateMatchPage() {
         </label>
 
         {serverError && (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5">
-            <p className="text-red-400 text-sm">{serverError}</p>
+          <div className="bg-live/10 border border-live/20 rounded-xl px-4 py-2.5">
+            <p className="text-live text-sm">{serverError}</p>
           </div>
         )}
 

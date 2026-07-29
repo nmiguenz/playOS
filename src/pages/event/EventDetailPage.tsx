@@ -258,7 +258,7 @@ export function EventDetailPage() {
     return (
       <div className="min-h-screen bg-canvas">
         <PageHeader title="Evento" />
-        <p className="text-red-400 p-4">{error ?? 'Error al cargar el evento.'}</p>
+        <p className="text-live p-4">{error ?? 'Error al cargar el evento.'}</p>
       </div>
     )
   }

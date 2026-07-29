@@ -131,7 +131,7 @@ export function EventAdminPanel(props: Props) {
                         <button
                           onClick={() => onRemoveMember(m)}
                           disabled={removingMember === m.id}
-                          className="text-xs text-red-500/70 hover:text-red-400 disabled:opacity-50 transition-colors"
+                          className="text-xs text-live/70 hover:text-live disabled:opacity-50 transition-colors"
                         >
                           Eliminar
                         </button>
@@ -157,7 +157,7 @@ export function EventAdminPanel(props: Props) {
                       {isAdmin && (
                         <button onClick={() => onIncludeMember(m.id)} className="text-xs text-accent hover:text-accent transition-colors">Incluir</button>
                       )}
-                      <span className="bg-yellow-500/20 text-yellow-400 text-[10px] font-medium px-2 py-0.5 rounded">Pendiente</span>
+                      <span className="bg-attention/20 text-attention text-[10px] font-medium px-2 py-0.5 rounded">Pendiente</span>
                     </div>
                   </div>
                 ))}
@@ -172,16 +172,16 @@ export function EventAdminPanel(props: Props) {
             {!confirmLeave ? (
               <button
                 onClick={() => setConfirmLeave(true)}
-                className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 text-sm rounded-xl py-2.5 transition-colors"
+                className="w-full border border-border hover:border-live text-fg-muted hover:text-live text-sm rounded-xl py-2.5 transition-colors"
               >
                 Salir del evento
               </button>
             ) : (
-              <div className="bg-red-950/40 border border-red-500/30 rounded-xl p-3 space-y-2">
-                <p className="text-red-300 text-sm font-medium">¿Salir de este evento?</p>
+              <div className="bg-live/10 border border-live/30 rounded-xl p-3 space-y-2">
+                <p className="text-live text-sm font-medium">¿Salir de este evento?</p>
                 <p className="text-fg-muted text-xs">Se te dará de baja del evento y de los partidos activos que tenés confirmados.</p>
                 <div className="flex gap-2">
-                  <button onClick={onLeave} disabled={leaving} className="flex-1 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2 transition-colors">
+                  <button onClick={onLeave} disabled={leaving} className="flex-1 bg-live-solid hover:brightness-110 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2 transition-colors">
                     {leaving ? 'Saliendo…' : 'Sí, salir'}
                   </button>
                   <button onClick={() => setConfirmLeave(false)} className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2 transition-colors">Cancelar</button>

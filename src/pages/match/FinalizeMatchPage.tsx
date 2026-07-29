@@ -159,7 +159,7 @@ export function FinalizeMatchPage() {
     return (
       <div className="min-h-screen bg-canvas">
         <PageHeader title="Finalizar partido" />
-        <p className="text-red-400 p-4">Partido no encontrado.</p>
+        <p className="text-live p-4">Partido no encontrado.</p>
       </div>
     )
   }
@@ -299,7 +299,7 @@ export function FinalizeMatchPage() {
                     type="checkbox"
                     checked={!!p.user_id && absentIds.has(p.user_id)}
                     onChange={() => p.user_id && toggleAbsent(p.user_id)}
-                    className="accent-red-500 w-4 h-4"
+                    className="accent-live w-4 h-4"
                   />
                   <span className="text-fg text-sm">
                     {p.users!.first_name} {p.users!.last_name}
@@ -311,7 +311,7 @@ export function FinalizeMatchPage() {
           </div>
         )}
 
-        {error && <p className="text-red-400 text-sm">{error}</p>}
+        {error && <p className="text-live text-sm">{error}</p>}
 
         <button
           onClick={handleFinalize}

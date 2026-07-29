@@ -124,7 +124,7 @@ export function EditEventPage() {
     return (
       <div className="min-h-screen bg-canvas">
         <PageHeader title="Editar evento" />
-        <p className="text-red-400 p-4">Evento no encontrado.</p>
+        <p className="text-live p-4">Evento no encontrado.</p>
       </div>
     )
   }
@@ -198,8 +198,8 @@ export function EditEventPage() {
         </div>
 
         {serverError && (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5">
-            <p className="text-red-400 text-sm">{serverError}</p>
+          <div className="bg-live/10 border border-live/20 rounded-xl px-4 py-2.5">
+            <p className="text-live text-sm">{serverError}</p>
           </div>
         )}
 
@@ -216,19 +216,19 @@ export function EditEventPage() {
           {!confirmFinish ? (
             <button
               onClick={() => setConfirmFinish(true)}
-              className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 text-sm rounded-xl py-3 transition-colors"
+              className="w-full border border-border hover:border-live text-fg-muted hover:text-live text-sm rounded-xl py-3 transition-colors"
             >
               Finalizar evento
             </button>
           ) : (
-            <div className="bg-red-950/40 border border-red-500/30 rounded-xl p-4 space-y-3">
-              <p className="text-red-300 text-sm font-medium">¿Finalizar este evento?</p>
+            <div className="bg-live/10 border border-live/30 rounded-xl p-4 space-y-3">
+              <p className="text-live text-sm font-medium">¿Finalizar este evento?</p>
               <p className="text-fg-muted text-xs">El evento se archivará y no se podrán crear más partidos. Esta acción no se puede deshacer.</p>
               <div className="flex gap-3">
                 <button
                   onClick={handleFinishEvent}
                   disabled={finishing}
-                  className="flex-1 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
+                  className="flex-1 bg-live-solid hover:brightness-110 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
                 >
                   {finishing ? 'Finalizando...' : 'Sí, finalizar'}
                 </button>

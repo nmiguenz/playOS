@@ -87,7 +87,7 @@ export function EditMatchPage() {
     return (
       <div className="min-h-screen bg-canvas">
         <PageHeader title="Editar partido" />
-        <p className="text-red-400 p-4">Partido no encontrado.</p>
+        <p className="text-live p-4">Partido no encontrado.</p>
       </div>
     )
   }
@@ -131,8 +131,8 @@ export function EditMatchPage() {
         <LocationAutocomplete value={location} onChange={setLocation} />
 
         {serverError && (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5">
-            <p className="text-red-400 text-sm">{serverError}</p>
+          <div className="bg-live/10 border border-live/20 rounded-xl px-4 py-2.5">
+            <p className="text-live text-sm">{serverError}</p>
           </div>
         )}
 

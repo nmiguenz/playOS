@@ -77,7 +77,7 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
               />
             </button>
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 py-2.5 flex items-center gap-2 pointer-events-none">
-              <Trophy size={16} className="text-yellow-400 shrink-0" />
+              <Trophy size={16} className="text-attention shrink-0" />
               {/* Sobre el degradado negro de la foto, siempre blanco. */}
               <span className="text-white text-sm font-bold truncate">{winnerLabel}</span>
             </div>
@@ -120,14 +120,14 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
                 <input
                   type="range" min={0} max={100} value={pos}
                   onChange={e => setPos(Number(e.target.value))}
-                  className="w-full accent-yellow-400"
+                  className="w-full accent-attention"
                   aria-label="Ajustar posición de la foto"
                 />
               </div>
               <button
                 onClick={handleSavePos}
                 disabled={savingPos || pos === savedPos}
-                className="w-full bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 disabled:opacity-40 rounded-lg py-2 text-xs font-semibold transition-colors"
+                className="w-full bg-attention/20 hover:bg-attention/30 text-attention disabled:opacity-40 rounded-lg py-2 text-xs font-semibold transition-colors"
               >
                 {savingPos ? 'Guardando...' : 'Guardar posición'}
               </button>
@@ -139,7 +139,7 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
           <button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
-            className="w-full border border-dashed border-yellow-500/40 text-yellow-300 hover:bg-yellow-500/10 disabled:opacity-50 rounded-xl py-4 text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+            className="w-full border border-dashed border-attention/40 text-attention hover:bg-attention/10 disabled:opacity-50 rounded-xl py-4 text-sm font-medium flex items-center justify-center gap-2 transition-colors"
           >
             <Camera size={16} /> {uploading ? 'Subiendo...' : 'Subir foto del equipo ganador'}
           </button>
@@ -149,7 +149,7 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
         </div>
       ) : null}
 
-      {error && <p className="text-red-400 text-xs text-center mt-1 px-4">{error}</p>}
+      {error && <p className="text-live text-xs text-center mt-1 px-4">{error}</p>}
 
       {/* Modal con la foto ampliada */}
       {open && photoUrl && (

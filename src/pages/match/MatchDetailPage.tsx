@@ -53,10 +53,10 @@ const STATUS_LABEL: Record<string, string> = {
 
 const STATUS_COLOR: Record<string, string> = {
   created: 'bg-accent/20 text-accent',
-  full: 'bg-yellow-500/20 text-yellow-400',
+  full: 'bg-attention/20 text-attention',
   in_progress: 'bg-blue-500/20 text-team-a',
   finished: 'bg-gray-500/20 text-fg-muted',
-  cancelled: 'bg-red-500/20 text-red-400',
+  cancelled: 'bg-live/20 text-live',
 }
 
 // El estado usa la misma palabra que el botón: se dice "Voy", así que el estado
@@ -70,9 +70,9 @@ const ATTENDANCE_LABEL: Record<string, string> = {
 }
 
 const ATTENDANCE_COLOR: Record<string, string> = {
-  invited: 'text-yellow-400',
+  invited: 'text-attention',
   confirmed: 'text-accent',
-  declined: 'text-red-400',
+  declined: 'text-live',
   absent: 'text-fg-muted',
   waitlist: 'text-team-b',
 }
@@ -659,7 +659,7 @@ export function MatchDetailPage() {
     return (
       <div className="min-h-screen bg-canvas">
         <PageHeader title="Partido" />
-        <p className="text-red-400 p-4">{error ?? 'Error al cargar el partido.'}</p>
+        <p className="text-live p-4">{error ?? 'Error al cargar el partido.'}</p>
       </div>
     )
   }
@@ -868,8 +868,8 @@ export function MatchDetailPage() {
       <div className="px-4 py-6 space-y-6">
         {/* Low attendance warning modal — se oculta solo al alcanzar el mínimo */}
         {showLowAttendanceWarning && isOrganizer && confirmedCount < minRequired && (
-          <div className="bg-yellow-500/10 border border-yellow-500/25 rounded-2xl p-4 space-y-3">
-            <p className="text-yellow-300 text-sm font-semibold">Pocos jugadores confirmados</p>
+          <div className="bg-attention/10 border border-attention/25 rounded-2xl p-4 space-y-3">
+            <p className="text-attention text-sm font-semibold">Pocos jugadores confirmados</p>
             <p className="text-fg text-sm">
               Faltan menos de 30 minutos y solo hay {confirmedCount} de {match.total_slots} confirmados
               (mínimo recomendado: {minRequired}). ¿Qué hacés?
@@ -882,7 +882,7 @@ export function MatchDetailPage() {
                   if (data) setMatch(data)
                   setShowLowAttendanceWarning(false)
                 }}
-                className="flex-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 text-sm font-semibold rounded-xl py-2.5 transition-colors"
+                className="flex-1 bg-live/20 hover:bg-live/30 text-live text-sm font-semibold rounded-xl py-2.5 transition-colors"
               >
                 Cancelar partido
               </button>
@@ -992,11 +992,11 @@ export function MatchDetailPage() {
         {isFinished && (
           <div className="space-y-4">
             {/* Resultado final — ganador resaltado (el "ganó X" ya está en el banner) */}
-            <div className="bg-gradient-to-b from-gray-900 to-gray-900/50 border border-border rounded-2xl p-4">
+            <div className="bg-surface border border-border rounded-2xl p-4">
               <div className="flex items-center justify-center gap-3">
-                <span className={`flex-1 text-right text-sm font-bold truncate ${match.winning_team === 'A' ? 'text-yellow-300' : 'text-fg-muted'}`}>{teamName('A', match.team_a_name, match.team_b_name)}</span>
+                <span className={`flex-1 text-right text-sm font-bold truncate ${match.winning_team === 'A' ? 'text-attention' : 'text-fg-muted'}`}>{teamName('A', match.team_a_name, match.team_b_name)}</span>
                 <span className="text-fg text-4xl font-extrabold tabular-nums">{finalA}<span className="text-fg-muted mx-1.5">-</span>{finalB}</span>
-                <span className={`flex-1 text-left text-sm font-bold truncate ${match.winning_team === 'B' ? 'text-yellow-300' : 'text-fg-muted'}`}>{teamName('B', match.team_a_name, match.team_b_name)}</span>
+                <span className={`flex-1 text-left text-sm font-bold truncate ${match.winning_team === 'B' ? 'text-attention' : 'text-fg-muted'}`}>{teamName('B', match.team_a_name, match.team_b_name)}</span>
               </div>
             </div>
 
@@ -1183,8 +1183,8 @@ export function MatchDetailPage() {
         )}
 
         {actionError && (
-          <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3">
-            <p className="text-red-300 text-sm">{actionError}</p>
+          <div className="bg-live/10 border border-live/30 rounded-xl p-3">
+            <p className="text-live text-sm">{actionError}</p>
           </div>
         )}
 
@@ -1202,7 +1202,7 @@ export function MatchDetailPage() {
               <button
                 onClick={() => handleAttendance(myParticipant!.id, 'declined')}
                 disabled={responding}
-                className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 disabled:opacity-50 text-sm rounded-xl py-2.5 transition-colors"
+                className="w-full border border-border hover:border-live text-fg-muted hover:text-live disabled:opacity-50 text-sm rounded-xl py-2.5 transition-colors"
               >
                 No voy
               </button>
@@ -1293,13 +1293,13 @@ export function MatchDetailPage() {
                 <div className="bg-surface-2 border border-border rounded-xl p-3">
                   <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold">Composición</p>
                   <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
-                    <span className="bg-yellow-500/15 text-yellow-300 px-1.5 py-0.5 rounded">ARQ {posCounts.goalkeeper}</span>
+                    <span className="bg-attention/15 text-attention px-1.5 py-0.5 rounded">ARQ {posCounts.goalkeeper}</span>
                     <span className="bg-blue-500/15 text-team-a px-1.5 py-0.5 rounded">DEF {posCounts.defender}</span>
                     <span className="bg-accent/15 text-accent px-1.5 py-0.5 rounded">MED {posCounts.midfielder}</span>
-                    <span className="bg-red-500/15 text-red-300 px-1.5 py-0.5 rounded">DEL {posCounts.forward}</span>
+                    <span className="bg-live/15 text-live px-1.5 py-0.5 rounded">DEL {posCounts.forward}</span>
                   </div>
                   {posCounts.goalkeeper === 0 && (
-                    <p className="text-red-400 text-[11px] mt-1.5">Sin arqueros confirmados.</p>
+                    <p className="text-live text-[11px] mt-1.5">Sin arqueros confirmados.</p>
                   )}
                 </div>
               </div>
@@ -1454,7 +1454,7 @@ export function MatchDetailPage() {
         {isOpen && myParticipant && !isOrganizer && (
           <div className={`rounded-xl p-3 border text-sm flex items-start gap-2 ${
             myConfirmed ? 'bg-accent/10 border-accent/30 text-emerald-200'
-            : myParticipant.attendance_status === 'invited' ? 'bg-yellow-500/10 border-yellow-500/30 text-yellow-200'
+            : myParticipant.attendance_status === 'invited' ? 'bg-attention/10 border-attention/30 text-attention'
             : myParticipant.attendance_status === 'waitlist' ? 'bg-orange-500/10 border-orange-500/30 text-orange-200'
             : 'bg-surface-2/60 border-border text-fg'
           }`}>
@@ -1537,7 +1537,7 @@ export function MatchDetailPage() {
                     </div>
                     <div className="text-right">
                       {!isOrganizer ? (
-                        <span className="text-yellow-400 text-sm font-medium">
+                        <span className="text-attention text-sm font-medium">
                           {playerRatings[p.user_id ?? ''] != null ? `${playerRatings[p.user_id ?? ''].toFixed(1)} ★` : '—'}
                         </span>
                       ) : (
@@ -1547,7 +1547,7 @@ export function MatchDetailPage() {
                               {ATTENDANCE_LABEL[p.attendance_status]}
                             </span>
                             {revealed && ratings[p.user_id ?? ''] != null && (
-                              <p className="text-yellow-400 text-xs mt-0.5">{ratings[p.user_id ?? ''].toFixed(1)} ★</p>
+                              <p className="text-attention text-xs mt-0.5">{ratings[p.user_id ?? ''].toFixed(1)} ★</p>
                             )}
                             {p.team && (
                               <p className="text-fg-muted text-xs mt-0.5">{teamName(p.team, match.team_a_name, match.team_b_name)}</p>
@@ -1559,7 +1559,7 @@ export function MatchDetailPage() {
                                 onClick={() => setPendingAction({ participant: p, action: 'cancel' })}
                                 disabled={responding}
                                 title="Cancelar jugador"
-                                className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-red-500/15 text-red-400 hover:bg-red-500/25 disabled:opacity-40 transition-colors"
+                                className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-live/15 text-live hover:bg-live/25 disabled:opacity-40 transition-colors"
                               >
                                 <X size={16} />
                               </button>
@@ -1660,7 +1660,7 @@ export function MatchDetailPage() {
                 </div>
 
                 {inviteSuccess && <p className="text-accent text-sm">{inviteSuccess}</p>}
-                {searchError && <p className="text-red-400 text-xs">{searchError}</p>}
+                {searchError && <p className="text-live text-xs">{searchError}</p>}
                 {!searching && searchQuery.trim().length >= 2 && searchResults.length === 0 && !searchError && (
                   <p className="text-fg-muted text-sm">Sin resultados para "{searchQuery}"</p>
                 )}
@@ -1705,13 +1705,13 @@ export function MatchDetailPage() {
         {/* Cancel match — organizer only, before it starts */}
         {isOrganizer && (match.status === 'created' || match.status === 'full') && (
           cancelling ? (
-            <div className="bg-red-950/40 border border-red-500/30 rounded-xl p-4 space-y-3">
-              <p className="text-red-300 text-sm font-medium">¿Cancelar este partido?</p>
+            <div className="bg-live/10 border border-live/30 rounded-xl p-4 space-y-3">
+              <p className="text-live text-sm font-medium">¿Cancelar este partido?</p>
               <p className="text-fg-muted text-xs">Esta acción no se puede deshacer. Todos los participantes verán el partido como cancelado.</p>
               <div className="flex gap-3">
                 <button
                   onClick={handleCancel}
-                  className="flex-1 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
+                  className="flex-1 bg-live-solid hover:brightness-110 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
                 >
                   Sí, cancelar
                 </button>
@@ -1726,7 +1726,7 @@ export function MatchDetailPage() {
           ) : (
             <button
               onClick={() => setCancelling(true)}
-              className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 text-sm rounded-lg py-2.5 transition-colors"
+              className="w-full border border-border hover:border-live text-fg-muted hover:text-live text-sm rounded-lg py-2.5 transition-colors"
             >
               Cancelar partido
             </button>
@@ -1738,7 +1738,7 @@ export function MatchDetailPage() {
           <button
             onClick={() => handleAttendance(myParticipant!.id, 'declined')}
             disabled={responding}
-            className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 disabled:opacity-50 text-sm rounded-lg py-2.5 transition-colors"
+            className="w-full border border-border hover:border-live text-fg-muted hover:text-live disabled:opacity-50 text-sm rounded-lg py-2.5 transition-colors"
           >
             {responding ? 'Cancelando...' : 'Cancelar asistencia'}
           </button>
@@ -1746,8 +1746,8 @@ export function MatchDetailPage() {
 
         {/* Cancelled banner */}
         {match.status === 'cancelled' && (
-          <div className="bg-red-950/40 border border-red-500/30 rounded-xl p-4 text-center">
-            <p className="text-red-400 font-semibold">Partido cancelado</p>
+          <div className="bg-live/10 border border-live/30 rounded-xl p-4 text-center">
+            <p className="text-live font-semibold">Partido cancelado</p>
             <p className="text-fg-muted text-sm mt-1">Este partido no se jugará.</p>
           </div>
         )}
@@ -1790,7 +1790,7 @@ export function MatchDetailPage() {
                 className={`flex-1 text-fg text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors ${
                   pendingAction.action === 'confirm'
                     ? 'bg-accent hover:bg-accent-hover'
-                    : 'bg-red-500 hover:bg-red-600'
+                    : 'bg-live-solid hover:brightness-110'
                 }`}
               >
                 {responding ? '...' : pendingAction.action === 'confirm' ? 'Sí, confirmar' : 'Sí, cancelar'}

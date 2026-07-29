@@ -12,10 +12,10 @@ import {
 import { participantInitials, participantShortName, participantPhoto } from '@/utils/participants'
 
 const POS_BORDER: Record<string, string> = {
-  goalkeeper: 'border-yellow-400',
+  goalkeeper: 'border-attention',
   defender: 'border-blue-400',
   midfielder: 'border-accent',
-  forward: 'border-red-400',
+  forward: 'border-live',
 }
 
 export type Assign = Record<string, { team: 'A' | 'B'; slot: number }>
@@ -272,7 +272,7 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
       </div>
 
       {locked && unplaced.length > 0 && (
-        <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-2.5 text-yellow-200 text-xs">
+        <div className="rounded-lg border border-attention/30 bg-attention/10 p-2.5 text-attention text-xs">
           Cambió el plantel: {unplaced.length} jugador{unplaced.length > 1 ? 'es' : ''} sin ubicar.
           {canEdit ? ' Editá los equipos para reacomodarlos.' : ' Un admin tiene que reacomodar los equipos.'}
         </div>

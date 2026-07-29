@@ -99,7 +99,7 @@ export function ProfileHistoryPage() {
                     <button
                       onClick={() => setPendingRemove(r)}
                       title="Quitar de mi historial"
-                      className="shrink-0 w-11 flex items-center justify-center text-fg-muted hover:text-red-400 hover:bg-red-500/10 border-l border-border transition-colors"
+                      className="shrink-0 w-11 flex items-center justify-center text-fg-muted hover:text-live hover:bg-live/10 border-l border-border transition-colors"
                     >
                       <Trash2 size={15} />
                     </button>
@@ -123,7 +123,7 @@ export function ProfileHistoryPage() {
               Vas a seguir figurando en el partido como <b>«datos eliminados»</b>. Solo afecta tus datos.
             </p>
             <div className="flex gap-3 pt-1">
-              <button onClick={handleRemove} disabled={removing} className="flex-1 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors">
+              <button onClick={handleRemove} disabled={removing} className="flex-1 bg-live-solid hover:brightness-110 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors">
                 {removing ? 'Quitando…' : 'Sí, quitar'}
               </button>
               <button onClick={() => setPendingRemove(null)} disabled={removing} className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors">Cancelar</button>

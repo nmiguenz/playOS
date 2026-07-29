@@ -196,7 +196,7 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
           placeholder="Av. Figueroa Alcorta 7597, Buenos Aires"
           className={inputClass}
         />
-        {addressError && <p className="text-red-400 text-xs mt-1.5 px-1">{addressError}</p>}
+        {addressError && <p className="text-live text-xs mt-1.5 px-1">{addressError}</p>}
       </div>
     </>
   )

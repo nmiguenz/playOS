@@ -20,7 +20,7 @@ export function PointsInfoButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Cómo funcionan los puntos"
-        className="shrink-0 w-5 h-5 rounded-full bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30 flex items-center justify-center transition-colors"
+        className="shrink-0 w-5 h-5 rounded-full bg-attention/20 text-attention hover:bg-attention/30 flex items-center justify-center transition-colors"
       >
         <Info size={13} />
       </button>
@@ -49,7 +49,7 @@ export function PointsInfoButton() {
               {RULES.map(r => (
                 <li key={r.label} className="flex items-center justify-between gap-3 text-sm">
                   <span className="text-fg">{r.label}</span>
-                  <span className={`font-bold shrink-0 ${r.positive ? 'text-accent' : 'text-red-400'}`}>{r.pts}</span>
+                  <span className={`font-bold shrink-0 ${r.positive ? 'text-accent' : 'text-live'}`}>{r.pts}</span>
                 </li>
               ))}
             </ul>

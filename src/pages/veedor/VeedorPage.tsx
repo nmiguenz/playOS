@@ -170,7 +170,7 @@ export function VeedorPage() {
   if (notFound || !state) {
     return (
       <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
-        <p className="text-red-400 text-center">Enlace de veedor inválido o expirado.</p>
+        <p className="text-live text-center">Enlace de veedor inválido o expirado.</p>
       </div>
     )
   }
@@ -261,8 +261,8 @@ export function VeedorPage() {
       </div>
 
       {error && (
-        <div className="mx-4 mb-3 bg-red-500/10 border border-red-500/30 rounded-xl p-3">
-          <p className="text-red-300 text-sm">{error}</p>
+        <div className="mx-4 mb-3 bg-live/10 border border-live/30 rounded-xl p-3">
+          <p className="text-live text-sm">{error}</p>
         </div>
       )}
 
@@ -356,7 +356,7 @@ export function VeedorPage() {
               <button
                 onClick={undoLastGoal}
                 disabled={busy}
-                className="w-full text-red-400 hover:text-red-300 disabled:opacity-50 text-sm font-medium py-2 transition-colors"
+                className="w-full text-live hover:text-live disabled:opacity-50 text-sm font-medium py-2 transition-colors"
               >
                 Deshacer último gol
               </button>

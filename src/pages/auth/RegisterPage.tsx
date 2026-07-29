@@ -86,23 +86,23 @@ export function RegisterPage() {
 
         <div>
           <input {...register('username')} placeholder="Username" className={inputClass} />
-          {errors.username && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.username.message}</p>}
+          {errors.username && <p className="text-live text-xs mt-1.5 px-1">{errors.username.message}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <input {...register('first_name')} placeholder="Nombre" className={inputClass} />
-            {errors.first_name && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.first_name.message}</p>}
+            {errors.first_name && <p className="text-live text-xs mt-1.5 px-1">{errors.first_name.message}</p>}
           </div>
           <div>
             <input {...register('last_name')} placeholder="Apellido" className={inputClass} />
-            {errors.last_name && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.last_name.message}</p>}
+            {errors.last_name && <p className="text-live text-xs mt-1.5 px-1">{errors.last_name.message}</p>}
           </div>
         </div>
 
         <div>
           <input {...register('email')} type="email" placeholder="Email" className={inputClass} />
-          {errors.email && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.email.message}</p>}
+          {errors.email && <p className="text-live text-xs mt-1.5 px-1">{errors.email.message}</p>}
         </div>
 
         <div>
@@ -122,23 +122,23 @@ export function RegisterPage() {
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
-          {errors.password && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.password.message}</p>}
+          {errors.password && <p className="text-live text-xs mt-1.5 px-1">{errors.password.message}</p>}
         </div>
 
         <div>
           <label className="block text-fg-muted text-xs mb-1.5 px-1">Fecha de nacimiento</label>
           <input {...register('date_of_birth')} type="date" className={inputClass} />
-          {errors.date_of_birth && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.date_of_birth.message}</p>}
+          {errors.date_of_birth && <p className="text-live text-xs mt-1.5 px-1">{errors.date_of_birth.message}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <input {...register('city')} placeholder="Ciudad" className={inputClass} />
-            {errors.city && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.city.message}</p>}
+            {errors.city && <p className="text-live text-xs mt-1.5 px-1">{errors.city.message}</p>}
           </div>
           <div>
             <input {...register('country')} placeholder="País" className={inputClass} />
-            {errors.country && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.country.message}</p>}
+            {errors.country && <p className="text-live text-xs mt-1.5 px-1">{errors.country.message}</p>}
           </div>
         </div>
 
@@ -150,12 +150,12 @@ export function RegisterPage() {
             <option value="midfielder" className="bg-surface">Mediocampista</option>
             <option value="forward" className="bg-surface">Delantero</option>
           </select>
-          {errors.general_position && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.general_position.message}</p>}
+          {errors.general_position && <p className="text-live text-xs mt-1.5 px-1">{errors.general_position.message}</p>}
         </div>
 
         {serverError && (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5">
-            <p className="text-red-400 text-sm">{serverError}</p>
+          <div className="bg-live/10 border border-live/20 rounded-xl px-4 py-2.5">
+            <p className="text-live text-sm">{serverError}</p>
           </div>
         )}
 

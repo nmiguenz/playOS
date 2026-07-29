@@ -1,13 +1,16 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerSolid'
 type Size = 'sm' | 'md' | 'lg'
 
 const VARIANT: Record<Variant, string> = {
   primary: 'bg-accent text-on-accent hover:bg-accent-hover font-semibold',
   secondary: 'bg-surface-2 text-fg hover:bg-surface border border-border',
   ghost: 'text-fg-muted hover:text-fg hover:bg-surface-2',
+  // Abrir una acción destructiva
   danger: 'bg-live/10 text-live hover:bg-live/15 border border-live/25 font-medium',
+  // Confirmarla: sólido, y con un rojo fijo que aguanta texto blanco en los dos temas
+  dangerSolid: 'bg-live-solid text-white hover:brightness-110 font-semibold',
 }
 
 const SIZE: Record<Size, string> = {

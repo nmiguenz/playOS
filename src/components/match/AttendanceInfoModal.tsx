@@ -10,7 +10,7 @@ export function AttendanceInfoButton({ cutoffHours = 6 }: { cutoffHours?: number
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Cómo funciona la prioridad"
-        className="shrink-0 w-5 h-5 rounded-full bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30 flex items-center justify-center transition-colors"
+        className="shrink-0 w-5 h-5 rounded-full bg-attention/20 text-attention hover:bg-attention/30 flex items-center justify-center transition-colors"
       >
         <Info size={13} />
       </button>
@@ -36,7 +36,7 @@ export function AttendanceInfoButton({ cutoffHours = 6 }: { cutoffHours?: number
 
             <div className="space-y-1.5 text-sm">
               <p><span className="text-accent font-semibold">Confirmado</span> <span className="text-fg-muted">— tenés lugar y vas a jugar.</span></p>
-              <p><span className="text-yellow-400 font-semibold">Invitado</span> <span className="text-fg-muted">— tenés prioridad para entrar; confirmá para asegurar tu lugar.</span></p>
+              <p><span className="text-attention font-semibold">Invitado</span> <span className="text-fg-muted">— tenés prioridad para entrar; confirmá para asegurar tu lugar.</span></p>
               <p><span className="text-team-b font-semibold">En espera</span> <span className="text-fg-muted">— entrás si se libera un cupo: sube el de mayor prioridad.</span></p>
             </div>
 

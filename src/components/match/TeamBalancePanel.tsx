@@ -20,7 +20,7 @@ const POS_LABEL: [string, string][] = [
 function balanceTone(pct: number) {
   if (pct >= 90) return { text: 'text-accent', bar: 'bg-accent', label: 'Muy parejos' }
   if (pct >= 75) return { text: 'text-lime-300', bar: 'bg-lime-500', label: 'Parejos' }
-  if (pct >= 55) return { text: 'text-yellow-300', bar: 'bg-yellow-500', label: 'Algo desparejos' }
+  if (pct >= 55) return { text: 'text-attention', bar: 'bg-attention', label: 'Algo desparejos' }
   return { text: 'text-team-b', bar: 'bg-orange-500', label: 'Desparejos' }
 }
 

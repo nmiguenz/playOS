@@ -117,7 +117,7 @@ export function InvitePage() {
   if (error && !match) {
     return (
       <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
-        <p className="text-red-400 text-center">{error}</p>
+        <p className="text-live text-center">{error}</p>
       </div>
     )
   }
@@ -163,7 +163,7 @@ export function InvitePage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {error && <p className="text-red-400 text-sm text-center">{error}</p>}
+            {error && <p className="text-live text-sm text-center">{error}</p>}
             <button
               onClick={handleJoin}
               disabled={joining || match.status === 'cancelled' || match.status === 'finished'}

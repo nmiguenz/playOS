@@ -68,7 +68,7 @@ export function LoginPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="w-full max-w-sm space-y-3">
         <div>
           <input {...register('identifier')} placeholder="Email o usuario" autoComplete="username" className={inputClass} />
-          {errors.identifier && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.identifier.message}</p>}
+          {errors.identifier && <p className="text-live text-xs mt-1.5 px-1">{errors.identifier.message}</p>}
         </div>
 
         <div>
@@ -88,12 +88,12 @@ export function LoginPage() {
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
-          {errors.password && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.password.message}</p>}
+          {errors.password && <p className="text-live text-xs mt-1.5 px-1">{errors.password.message}</p>}
         </div>
 
         {serverError && (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5">
-            <p className="text-red-400 text-sm">{serverError}</p>
+          <div className="bg-live/10 border border-live/20 rounded-xl px-4 py-2.5">
+            <p className="text-live text-sm">{serverError}</p>
           </div>
         )}
 

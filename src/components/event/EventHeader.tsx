@@ -36,7 +36,7 @@ export function EventHeader({
         <button
           onClick={onToggleFavorite}
           disabled={savingFav}
-          className={`p-1 transition-colors shrink-0 ${isFavorite ? 'text-yellow-400' : 'text-fg-muted hover:text-yellow-400'}`}
+          className={`p-1 transition-colors shrink-0 ${isFavorite ? 'text-attention' : 'text-fg-muted hover:text-attention'}`}
           title={isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
         >
           <Star size={20} fill={isFavorite ? 'currentColor' : 'none'} />
