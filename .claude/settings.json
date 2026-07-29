@@ -8,7 +8,10 @@
       "PowerShell(npx eslint src/pages/home/HomePage.tsx src/components/ui/Sheet.tsx src/components/ui/RatingBadge.tsx 2>&1)",
       "PowerShell(node -e \"const fs=require\\('fs'\\);for\\(const f of ['src/components/layout/AppHeader.tsx','src/components/layout/BottomNav.tsx','src/pages/calendar/CalendarPage.tsx','src/pages/event/EventsPage.tsx']\\){let s=fs.readFileSync\\(f,'utf8'\\);s=s.replace\\(/import \\\\{ Sheet, Z \\\\} from '@\\\\/components\\\\/ui\\\\/Sheet'/,\\\\\"import { Sheet } from '@/components/ui/Sheet'\\\\nimport { Z } from '@/components/ui/z'\\\\\"\\).replace\\(/import \\\\{ Z \\\\} from '@\\\\/components\\\\/ui\\\\/Sheet'/,\\\\\"import { Z } from '@/components/ui/z'\\\\\"\\);fs.writeFileSync\\(f,s\\)}console.log\\('ok'\\)\")",
       "PowerShell(npx eslint src 2>&1 | Select-String -Pattern '^\\\\s+\\\\d+:\\\\d+\\\\s+\\(error|warning\\)' | ForEach-Object { \\($_ -split '\\\\s{2,}'\\)[0..2] -join ' | ' })",
-      "PowerShell(git add -A)"
+      "PowerShell(git add -A)",
+      "PowerShell(git checkout 1999e31 -- src; $b = \\(npx eslint src 2>&1 | Select-String -Pattern 'problems'\\); Write-Output \"BASELINE \\(antes del rediseno\\): $b\"; git checkout HEAD -- src; $a = \\(npx eslint src 2>&1 | Select-String -Pattern 'problems'\\); Write-Output \"AHORA: $a\")",
+      "PowerShell(Select-String -Path src\\\\pages\\\\home\\\\HomePage.tsx -Pattern 'favoriteEvent|heroCounts' | ForEach-Object { \"$\\($_.LineNumber\\): $\\($_.Line.Trim\\(\\)\\)\" })",
+      "PowerShell(git checkout HEAD -- src/pages/home/HomePage.tsx)"
     ]
   },
   "enabledPlugins": {

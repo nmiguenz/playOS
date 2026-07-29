@@ -41,23 +41,23 @@ export function HomePage() {
   const [acceptingEvent, setAcceptingEvent] = useState<string | null>(null)
   const [dismissedExpired, setDismissedExpired] = useState<Set<string>>(new Set())
   const [resolvingExpired, setResolvingExpired] = useState<string | null>(null)
-  const [showPwaModal, setShowPwaModal] = useState(false)
-  const [heroCounts, setHeroCounts] = useState<{ confirmed: number; waitlist: number } | null>(null)
+  // Se decide una sola vez, al montar: no hace falta un efecto para esto.
+  const [showPwaModal, setShowPwaModal] = useState(() => {
+    if (typeof window === 'undefined') return false
+    if (localStorage.getItem('pwaInstallDismissed') === '1') return false
+    if (window.matchMedia?.('(display-mode: standalone)').matches) return false
+    if (sessionStorage.getItem('justLoggedIn') !== '1') return false
+    sessionStorage.removeItem('justLoggedIn')
+    return true
+  })
+  // Los cupos se guardan junto al id del partido: así, cuando cambia el
+  // protagonista, alcanza con ignorar los datos viejos en vez de limpiarlos.
+  const [heroCounts, setHeroCounts] = useState<{ matchId: string; confirmed: number; waitlist: number } | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [confirmError, setConfirmError] = useState<string | null>(null)
 
   const { byDay } = useMatchCalendar(useMemo(() => new Date(), []))
   const stats = useMyStats()
-
-  // Modal de instalación PWA — solo en el primer Home post-login.
-  useEffect(() => {
-    if (localStorage.getItem('pwaInstallDismissed') === '1') return
-    if (typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches) return
-    if (sessionStorage.getItem('justLoggedIn') === '1') {
-      sessionStorage.removeItem('justLoggedIn')
-      setShowPwaModal(true)
-    }
-  }, [])
 
   async function load() {
     if (!session) return
@@ -108,32 +108,36 @@ export function HomePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load() }, [session])
 
+  const favId = userProfile?.favorite_event_id ?? null
   useEffect(() => {
-    const favId = userProfile?.favorite_event_id
-    if (!favId) { setFavoriteEvent(null); return }
+    if (!favId) return
     supabase.from('events').select('*').eq('id', favId).maybeSingle()
       .then(({ data }) => setFavoriteEvent(data as Event | null))
-  }, [userProfile?.favorite_event_id])
+  }, [favId])
+  // Si cambió el favorito, se ignora el cacheado en vez de limpiarlo con un efecto.
+  const favorite = favId && favoriteEvent?.id === favId ? favoriteEvent : null
 
   const live = liveMatches[0] ?? null
   const hero = live ?? upcoming[0] ?? null
+  const heroId = hero?.matches.id ?? null
 
   // Cupos del partido protagonista, para el marcador.
   useEffect(() => {
-    if (!hero) { setHeroCounts(null); return }
+    if (!heroId) return
     supabase
       .from('match_participants')
       .select('attendance_status')
-      .eq('match_id', hero.matches.id)
+      .eq('match_id', heroId)
       .then(({ data }) => {
         let confirmed = 0, waitlist = 0
         for (const p of (data ?? [])) {
           if (p.attendance_status === 'confirmed') confirmed++
           else if (p.attendance_status === 'waitlist') waitlist++
         }
-        setHeroCounts({ confirmed, waitlist })
+        setHeroCounts({ matchId: heroId, confirmed, waitlist })
       })
-  }, [hero?.matches.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [heroId])
+  const counts = heroCounts?.matchId === heroId ? heroCounts : null
 
   async function handleVoy() {
     if (!hero) return
@@ -143,7 +147,7 @@ export function HomePage() {
       participantId: hero.id,
       userId: hero.user_id,
       match: hero.matches,
-      confirmedCount: heroCounts?.confirmed ?? 0,
+      confirmedCount: counts?.confirmed ?? 0,
     })
     setConfirming(false)
     if (!result.ok) { setConfirmError(result.error); return }
@@ -180,7 +184,7 @@ export function HomePage() {
 
   return (
     <div>
-      <AppHeader favorite={favoriteEvent ? { id: favoriteEvent.id, name: favoriteEvent.event_name } : null} />
+      <AppHeader favorite={favorite ? { id: favorite.id, name: favorite.event_name } : null} />
 
       <div className="px-4 py-5 space-y-7">
 
@@ -195,19 +199,19 @@ export function HomePage() {
                 : `${format(parseISO(hero.matches.match_date), "EEE d MMM", { locale: es })} · ${formatTime(hero.matches.start_time)}`}
             </p>
             <h1 className="text-xl font-bold text-fg leading-tight mt-1">
-              {favoriteEvent && hero.matches.event_id === favoriteEvent.id
-                ? favoriteEvent.event_name
+              {favorite && hero.matches.event_id === favorite.id
+                ? favorite.event_name
                 : hero.matches.location_name ?? 'Tu próximo partido'}
             </h1>
             <p className="text-sm text-fg-muted mt-0.5 truncate">
               {hero.matches.location_name ?? hero.matches.location_address ?? ''}
             </p>
 
-            {heroCounts && hero.matches.total_slots > 0 && (
+            {counts && hero.matches.total_slots > 0 && (
               <SlotMeter
                 className="mt-4"
-                confirmed={heroCounts.confirmed}
-                waitlist={heroCounts.waitlist}
+                confirmed={counts.confirmed}
+                waitlist={counts.waitlist}
                 total={hero.matches.total_slots}
               />
             )}
