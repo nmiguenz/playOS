@@ -62,57 +62,57 @@ export function PlayerCardModal({ user, eventId, standings, summary, pointsInEve
   return (
     <div className="fixed inset-0 z-[70] bg-black/75 flex items-end sm:items-center justify-center p-4" onClick={onClose}>
       <div
-        className="w-full max-w-md bg-gray-900 border border-white/10 rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-md bg-surface border border-border rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <PlayerAvatar user={user} size={56} />
             <div className="min-w-0">
-              <p className="text-white font-bold truncate">
+              <p className="text-fg font-bold truncate">
                 {user.first_name} {user.last_name}
-                {nickname && <span className="text-gray-400 font-normal"> «{nickname}»</span>}
+                {nickname && <span className="text-fg-muted font-normal"> «{nickname}»</span>}
               </p>
-              <p className="text-gray-500 text-xs">@{user.username}</p>
+              <p className="text-fg-muted text-xs">@{user.username}</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-white transition-colors shrink-0">
+          <button onClick={onClose} className="text-fg-muted hover:text-fg transition-colors shrink-0">
             <X size={18} />
           </button>
         </div>
 
         {/* Chips identidad */}
         <div className="flex flex-wrap gap-1.5 text-xs">
-          <span className="bg-white/5 text-gray-300 px-2 py-1 rounded">{formatPosition(user.general_position)}</span>
-          {age != null && <span className="bg-white/5 text-gray-300 px-2 py-1 rounded">{age} años</span>}
-          {user.city && <span className="bg-white/5 text-gray-300 px-2 py-1 rounded">{user.city}</span>}
+          <span className="bg-surface-2 text-fg px-2 py-1 rounded">{formatPosition(user.general_position)}</span>
+          {age != null && <span className="bg-surface-2 text-fg px-2 py-1 rounded">{age} años</span>}
+          {user.city && <span className="bg-surface-2 text-fg px-2 py-1 rounded">{user.city}</span>}
         </div>
 
         {/* Gauges */}
-        <div className="bg-white/4 border border-white/8 rounded-xl p-3 flex items-center justify-around">
+        <div className="bg-surface-2 border border-border rounded-xl p-3 flex items-center justify-around">
           <RatingGauge value={avg} label="Rating" />
           <StatRing pct={commitPct} label="Compromiso" />
         </div>
 
         {/* Evolución de rating por fechas */}
-        <div className="bg-white/4 border border-white/8 rounded-xl p-3">
-          <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold mb-2">Evolución de rating</p>
-          {series == null ? <p className="text-gray-600 text-xs">Cargando…</p> : <RatingTimeline points={series} />}
+        <div className="bg-surface-2 border border-border rounded-xl p-3">
+          <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold mb-2">Evolución de rating</p>
+          {series == null ? <p className="text-fg-muted text-xs">Cargando…</p> : <RatingTimeline points={series} />}
         </div>
 
         {/* KPIs */}
         <div className="grid grid-cols-3 gap-2">
           <KpiCard value={part.played} label="PJ" />
-          <KpiCard value={goals} label="Goles" accent="text-orange-400" />
+          <KpiCard value={goals} label="Goles" accent="text-team-b" />
           <KpiCard value={`${res.g}/${res.e}/${res.p}`} label="G/E/P" />
-          <KpiCard value={pointsInEvent} label="Pts evento" accent="text-emerald-400" />
-          <KpiCard value={user.global_points ?? 0} label="Pts global" accent="text-emerald-400" />
+          <KpiCard value={pointsInEvent} label="Pts evento" accent="text-accent" />
+          <KpiCard value={user.global_points ?? 0} label="Pts global" accent="text-accent" />
           <KpiCard value={avg != null ? avg.toFixed(1) : '—'} label="Rating" accent="text-violet-400" />
         </div>
 
         <button
           onClick={() => { onClose(); navigate(`/profile/${user.username}`) }}
-          className="w-full bg-emerald-500 hover:bg-emerald-400 text-white font-semibold rounded-xl py-3 transition-colors"
+          className="w-full bg-accent hover:bg-accent-hover text-on-accent font-semibold rounded-xl py-3 transition-colors"
         >
           Ver perfil completo
         </button>

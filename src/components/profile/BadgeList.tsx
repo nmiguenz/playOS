@@ -20,17 +20,17 @@ export function BadgeList({ badges }: BadgeListProps) {
 
   return (
     <div>
-      <p className="text-gray-400 text-xs font-medium mb-2">INSIGNIAS</p>
+      <p className="text-fg-muted text-xs font-medium mb-2">INSIGNIAS</p>
       <div className="flex flex-wrap gap-2">
         {badges.map((b) => {
           const meta = BADGE_META[b.badge_type]
           return (
             <div
               key={b.id}
-              className="flex items-center gap-1.5 bg-gray-900 rounded-full px-3 py-1.5 text-sm"
+              className="flex items-center gap-1.5 bg-surface rounded-full px-3 py-1.5 text-sm"
             >
               <span>{meta.icon}</span>
-              <span className="text-white font-medium">{meta.label}</span>
+              <span className="text-fg font-medium">{meta.label}</span>
             </div>
           )
         })}

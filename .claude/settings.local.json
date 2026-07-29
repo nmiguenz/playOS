@@ -6,7 +6,9 @@
       "Bash(Select-Object -Property FullName)",
       "Bash(Sort-Object FullName)",
       "Bash(npx tsc *)",
-      "PowerShell(npx tsc --noEmit 2>&1)"
+      "PowerShell(npx tsc --noEmit 2>&1)",
+      "PowerShell(npm install @fontsource-variable/archivo @fontsource/ibm-plex-mono 2>&1)",
+      "PowerShell(npx tsc -b 2>&1)"
     ]
   }
 }

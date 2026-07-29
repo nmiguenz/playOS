@@ -55,14 +55,14 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  finished:    'text-gray-400',
-  in_progress: 'text-blue-400',
-  created:     'text-emerald-400',
+  finished:    'text-fg-muted',
+  in_progress: 'text-team-a',
+  created:     'text-accent',
   full:        'text-yellow-400',
   cancelled:   'text-red-400',
 }
 
-const inputClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-3 py-2.5 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 transition-all text-sm'
 
 export function ProfilePage() {
   const { username } = useParams<{ username?: string }>()
@@ -359,7 +359,7 @@ export function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <Spinner size={32} />
       </div>
     )
@@ -367,7 +367,7 @@ export function ProfilePage() {
 
   if (notFound || !profile) {
     return (
-      <div className="min-h-screen bg-gray-950">
+      <div className="min-h-screen bg-canvas">
         <PageHeader title="Perfil" />
         <p className="text-red-400 p-4">Usuario no encontrado.</p>
       </div>
@@ -383,7 +383,7 @@ export function ProfilePage() {
   const historyHref = isOwnProfile ? '/profile/history' : `/profile/${username}/history`
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen bg-canvas">
       <PageHeader
         title={isOwnProfile ? 'Mi perfil' : `@${profile.username}`}
         rightAction={isOwnProfile ? (
@@ -408,10 +408,10 @@ export function ProfilePage() {
 
         {/* Avatar + name / edit form */}
         {isEditing ? (
-          <div className="bg-white/3 border border-white/6 rounded-2xl p-4 space-y-3">
+          <div className="bg-surface-2 border border-border rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between mb-1">
-              <p className="text-white text-sm font-semibold">Editar perfil</p>
-              <button onClick={() => setIsEditing(false)} className="text-gray-500 hover:text-white transition-colors">
+              <p className="text-fg text-sm font-semibold">Editar perfil</p>
+              <button onClick={() => setIsEditing(false)} className="text-fg-muted hover:text-fg transition-colors">
                 <X size={18} />
               </button>
             </div>
@@ -421,7 +421,7 @@ export function ProfilePage() {
             </div>
             <div>
               <div className="flex items-center gap-1.5 mb-1 px-1">
-                <label className="text-gray-500 text-xs">Apodo / cómo querés que te llamen</label>
+                <label className="text-fg-muted text-xs">Apodo / cómo querés que te llamen</label>
                 <button
                   type="button"
                   onClick={() => setShowNicknameInfo(true)}
@@ -443,25 +443,25 @@ export function ProfilePage() {
               className={inputClass}
             >
               {POSITIONS.map(p => (
-                <option key={p.value} value={p.value} className="bg-gray-900">{p.label}</option>
+                <option key={p.value} value={p.value} className="bg-surface">{p.label}</option>
               ))}
             </select>
             {editError && <p className="text-red-400 text-xs px-1">{editError}</p>}
             <button
               onClick={handleSaveProfile}
               disabled={savingProfile}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white text-sm font-semibold rounded-xl py-2.5 transition-colors flex items-center justify-center gap-2"
+              className="w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-on-accent text-sm font-semibold rounded-xl py-2.5 transition-colors flex items-center justify-center gap-2"
             >
               <Check size={15} />
               {savingProfile ? 'Guardando...' : 'Guardar cambios'}
             </button>
 
             {/* Danger zone — eliminar cuenta */}
-            <div className="pt-3 mt-1 border-t border-white/10">
+            <div className="pt-3 mt-1 border-t border-border">
               {!confirmDelete ? (
                 <button
                   onClick={() => setConfirmDelete(true)}
-                  className="w-full border border-gray-700 hover:border-red-500 text-gray-500 hover:text-red-400 text-sm rounded-xl py-2.5 transition-colors flex items-center justify-center gap-2"
+                  className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 text-sm rounded-xl py-2.5 transition-colors flex items-center justify-center gap-2"
                 >
                   <Trash2 size={15} />
                   Eliminar mi cuenta
@@ -469,7 +469,7 @@ export function ProfilePage() {
               ) : (
                 <div className="bg-red-950/40 border border-red-500/30 rounded-xl p-4 space-y-3">
                   <p className="text-red-300 text-sm font-medium">¿Eliminar tu cuenta?</p>
-                  <p className="text-gray-400 text-xs">
+                  <p className="text-fg-muted text-xs">
                     Esta acción es <b>permanente</b>: se borran tu perfil, tus partidos, valoraciones y datos asociados, y tu cuenta de acceso. No se puede deshacer.
                   </p>
                   <div className="flex gap-3">
@@ -483,7 +483,7 @@ export function ProfilePage() {
                     <button
                       onClick={() => setConfirmDelete(false)}
                       disabled={deleting}
-                      className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-semibold rounded-lg py-2.5 transition-colors"
+                      className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors"
                     >
                       Cancelar
                     </button>
@@ -522,7 +522,7 @@ export function ProfilePage() {
                       {profile.profile_photo_url ? (
                         <img src={profile.profile_photo_url} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full bg-emerald-500/20 flex items-center justify-center text-2xl font-bold text-emerald-400">
+                        <div className="w-full h-full bg-accent/20 flex items-center justify-center text-2xl font-bold text-accent">
                           {uploadingPhoto ? (
                             <Spinner size={20} />
                           ) : initials}
@@ -530,17 +530,17 @@ export function ProfilePage() {
                       )}
                       {!uploadingPhoto && (
                         <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Camera size={16} className="text-white" />
+                          <Camera size={16} className="text-fg" />
                         </div>
                       )}
                     </button>
                     {!uploadingPhoto && (
                       <button
                         onClick={e => { e.stopPropagation(); cameraInputRef.current?.click() }}
-                        className="absolute -bottom-1 -right-1 w-6 h-6 bg-gray-700 hover:bg-gray-600 border border-gray-600 rounded-full flex items-center justify-center transition-colors"
+                        className="absolute -bottom-1 -right-1 w-6 h-6 bg-surface-2 hover:bg-gray-600 border border-gray-600 rounded-full flex items-center justify-center transition-colors"
                         title="Sacar foto"
                       >
-                        <Camera size={12} className="text-gray-300" />
+                        <Camera size={12} className="text-fg" />
                       </button>
                     )}
                   </div>
@@ -550,7 +550,7 @@ export function ProfilePage() {
                   {profile.profile_photo_url ? (
                     <img src={profile.profile_photo_url} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full bg-emerald-500/20 flex items-center justify-center text-2xl font-bold text-emerald-400">
+                    <div className="w-full h-full bg-accent/20 flex items-center justify-center text-2xl font-bold text-accent">
                       {initials}
                     </div>
                   )}
@@ -560,13 +560,13 @@ export function ProfilePage() {
 
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-white text-xl font-bold">
+                <p className="text-fg text-xl font-bold">
                   {profile.first_name} {profile.last_name}
                 </p>
                 {/* Editar perfil se abre desde el menú ☰ del header. */}
               </div>
-              <p className="text-gray-400 text-sm">@{profile.username}</p>
-              <p className="text-gray-500 text-xs mt-0.5">
+              <p className="text-fg-muted text-sm">@{profile.username}</p>
+              <p className="text-fg-muted text-xs mt-0.5">
                 {formatPosition(profile.general_position)} · {profile.city}, {profile.country}
               </p>
             </div>
@@ -580,7 +580,7 @@ export function ProfilePage() {
         {/* Dashboard: gauges + KPIs */}
         {stats && (
           <>
-            <div className="bg-white/4 border border-white/8 rounded-2xl p-4 flex items-center justify-around">
+            <div className="bg-surface-2 border border-border rounded-2xl p-4 flex items-center justify-around">
               <RatingGauge value={stats.average_rating} label="Rating" />
               <StatRing pct={stats.commitment_ratio * 100} label="Compromiso" />
             </div>
@@ -588,7 +588,7 @@ export function ProfilePage() {
             <div className="grid grid-cols-3 gap-3">
               <KpiCard value={stats.matches_played} label="Partidos" />
               <div className="relative">
-                <KpiCard value={profile.global_points ?? 0} label="Puntos" accent="text-emerald-400" />
+                <KpiCard value={profile.global_points ?? 0} label="Puntos" accent="text-accent" />
                 <div className="absolute top-1.5 right-1.5"><PointsInfoButton /></div>
               </div>
               <KpiCard value={stats.average_rating != null ? stats.average_rating.toFixed(1) : '—'} label="Rating" accent="text-violet-400" />
@@ -598,8 +598,8 @@ export function ProfilePage() {
 
         {/* Evolución de rating por fechas */}
         {ratingTimeline.length > 0 && (
-          <div className="bg-white/4 border border-white/8 rounded-2xl p-4">
-            <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold mb-2">Evolución de rating</p>
+          <div className="bg-surface-2 border border-border rounded-2xl p-4">
+            <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold mb-2">Evolución de rating</p>
             <RatingTimeline points={ratingTimeline} />
           </div>
         )}
@@ -610,27 +610,27 @@ export function ProfilePage() {
         {/* Event memberships */}
         {eventMemberships.length > 0 && (
           <div>
-            <p className="text-gray-400 text-xs font-medium mb-2">MIS EVENTOS</p>
+            <p className="text-fg-muted text-xs font-medium mb-2">MIS EVENTOS</p>
             <div className="space-y-2">
               {eventMemberships.map((em) => (
                 <Link
                   key={em.id}
                   to={`/events/${em.event_id}`}
-                  className="block bg-gray-900 rounded-xl px-4 py-3 hover:bg-gray-800 transition-colors"
+                  className="block bg-surface rounded-xl px-4 py-3 hover:bg-surface-2 transition-colors"
                 >
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <p className="text-white text-sm font-medium">{em.events.event_name}</p>
+                        <p className="text-fg text-sm font-medium">{em.events.event_name}</p>
                         {em.role === 'admin' && (
-                          <span className="bg-emerald-500/20 text-emerald-400 text-xs font-medium px-1.5 py-0.5 rounded">
+                          <span className="bg-accent/20 text-accent text-xs font-medium px-1.5 py-0.5 rounded">
                             Admin
                           </span>
                         )}
                       </div>
                     </div>
                     {em.points > 0 && (
-                      <span className="text-emerald-400 font-semibold text-sm">{em.points} pts</span>
+                      <span className="text-accent font-semibold text-sm">{em.points} pts</span>
                     )}
                   </div>
                 </Link>
@@ -642,24 +642,24 @@ export function ProfilePage() {
         {/* Finished event memberships */}
         {finishedEventMemberships.length > 0 && (
           <div>
-            <p className="text-gray-400 text-xs font-medium mb-2">EVENTOS FINALIZADOS</p>
+            <p className="text-fg-muted text-xs font-medium mb-2">EVENTOS FINALIZADOS</p>
             <div className="space-y-2">
               {finishedEventMemberships.map((em) => (
                 <Link
                   key={em.id}
                   to={`/events/${em.event_id}`}
-                  className="block bg-gray-900/60 rounded-xl px-4 py-3 hover:bg-gray-800/60 transition-colors"
+                  className="block bg-surface/60 rounded-xl px-4 py-3 hover:bg-surface-2/60 transition-colors"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 min-w-0">
-                      <p className="text-gray-400 text-sm font-medium truncate">{em.events.event_name}</p>
+                      <p className="text-fg-muted text-sm font-medium truncate">{em.events.event_name}</p>
                       {em.role === 'admin' && (
-                        <span className="bg-gray-700 text-gray-400 text-xs font-medium px-1.5 py-0.5 rounded shrink-0">
+                        <span className="bg-surface-2 text-fg-muted text-xs font-medium px-1.5 py-0.5 rounded shrink-0">
                           Admin
                         </span>
                       )}
                     </div>
-                    <span className="text-gray-600 text-xs font-medium shrink-0 ml-3">Finalizado</span>
+                    <span className="text-fg-muted text-xs font-medium shrink-0 ml-3">Finalizado</span>
                   </div>
                 </Link>
               ))}
@@ -669,32 +669,32 @@ export function ProfilePage() {
 
         {/* Match history */}
         <div>
-          <p className="text-gray-400 text-xs font-medium mb-2">
+          <p className="text-fg-muted text-xs font-medium mb-2">
             HISTORIAL ({finishedMatches.length} partidos)
           </p>
           {history.length === 0 ? (
-            <p className="text-gray-500 text-sm">Sin partidos todavía.</p>
+            <p className="text-fg-muted text-sm">Sin partidos todavía.</p>
           ) : (
             <div className="space-y-2">
               {visibleHistory.map((h) => {
                 const m = h.matches
                 if (!m) return null
                 return (
-                  <div key={h.id} className="flex items-stretch bg-gray-900 rounded-xl overflow-hidden">
-                    <Link to={`/matches/${m.id}`} className="flex-1 min-w-0 flex items-center justify-between px-4 py-3 hover:bg-gray-800 transition-colors">
+                  <div key={h.id} className="flex items-stretch bg-surface rounded-xl overflow-hidden">
+                    <Link to={`/matches/${m.id}`} className="flex-1 min-w-0 flex items-center justify-between px-4 py-3 hover:bg-surface-2 transition-colors">
                       <div className="min-w-0 pr-3">
-                        <p className="text-white text-sm font-medium truncate">{m.location_name}</p>
-                        <p className="text-gray-500 text-xs mt-0.5">{formatMatchDate(m.match_date)}</p>
+                        <p className="text-fg text-sm font-medium truncate">{m.location_name}</p>
+                        <p className="text-fg-muted text-xs mt-0.5">{formatMatchDate(m.match_date)}</p>
                       </div>
                       <div className="text-right shrink-0">
                         {m.status === 'finished' && m.final_score && (
-                          <p className="text-white text-sm font-bold">{m.final_score}</p>
+                          <p className="text-fg text-sm font-bold">{m.final_score}</p>
                         )}
-                        <p className={`text-xs ${STATUS_COLOR[m.status] ?? 'text-gray-400'}`}>
+                        <p className={`text-xs ${STATUS_COLOR[m.status] ?? 'text-fg-muted'}`}>
                           {STATUS_LABEL[m.status] ?? m.status}
                         </p>
                         {h.team && (
-                          <p className="text-gray-600 text-xs">{teamName(h.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>
+                          <p className="text-fg-muted text-xs">{teamName(h.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>
                         )}
                       </div>
                     </Link>
@@ -702,7 +702,7 @@ export function ProfilePage() {
                       <button
                         onClick={() => setPendingRemove(h)}
                         title="Quitar de mi historial"
-                        className="shrink-0 w-11 flex items-center justify-center text-gray-600 hover:text-red-400 hover:bg-red-500/10 border-l border-white/5 transition-colors"
+                        className="shrink-0 w-11 flex items-center justify-center text-fg-muted hover:text-red-400 hover:bg-red-500/10 border-l border-border transition-colors"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -715,7 +715,7 @@ export function ProfilePage() {
           {finishedMatches.length > 5 && (
             <button
               onClick={() => navigate(historyHref)}
-              className="w-full mt-2 text-emerald-400 hover:text-emerald-300 text-sm font-medium py-2 transition-colors"
+              className="w-full mt-2 text-accent hover:text-accent text-sm font-medium py-2 transition-colors"
             >
               Ver historial completo ({finishedMatches.length})
             </button>
@@ -732,20 +732,20 @@ export function ProfilePage() {
           onClick={() => setShowNicknameInfo(false)}
         >
           <div
-            className="w-full max-w-md bg-gray-900 border border-white/10 rounded-2xl p-5 space-y-3 shadow-2xl"
+            className="w-full max-w-md bg-surface border border-border rounded-2xl p-5 space-y-3 shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-white font-semibold">Tu apodo</h3>
-              <button onClick={() => setShowNicknameInfo(false)} className="text-gray-500 hover:text-white transition-colors">
+              <h3 className="text-fg font-semibold">Tu apodo</h3>
+              <button onClick={() => setShowNicknameInfo(false)} className="text-fg-muted hover:text-fg transition-colors">
                 <X size={18} />
               </button>
             </div>
-            <p className="text-gray-300 text-sm">
+            <p className="text-fg text-sm">
               Tu apodo se muestra en el <b>inicio</b> y en la <b>cancha</b>. Si es distinto de tu nombre,
               quien registre el partido (veedor) te verá como <b>«Nombre Apellido (apodo)»</b> para poder identificarte.
             </p>
-            <p className="text-gray-500 text-xs">Dejalo vacío para usar tu nombre y apellido.</p>
+            <p className="text-fg-muted text-xs">Dejalo vacío para usar tu nombre y apellido.</p>
           </div>
         </div>
       )}
@@ -755,12 +755,12 @@ export function ProfilePage() {
         const played = pendingRemove.attendance_status === 'confirmed' && pendingRemove.matches?.status === 'finished'
         return (
           <div className="fixed inset-0 z-[60] bg-black/70 flex items-end sm:items-center justify-center p-4" onClick={() => setPendingRemove(null)}>
-            <div className="w-full max-w-md bg-gray-900 border border-white/10 rounded-2xl p-5 space-y-3 shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-5 space-y-3 shadow-2xl" onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between">
-                <h3 className="text-white font-semibold">Quitar de mi historial</h3>
-                <button onClick={() => setPendingRemove(null)} className="text-gray-500 hover:text-white transition-colors"><X size={18} /></button>
+                <h3 className="text-fg font-semibold">Quitar de mi historial</h3>
+                <button onClick={() => setPendingRemove(null)} className="text-fg-muted hover:text-fg transition-colors"><X size={18} /></button>
               </div>
-              <p className="text-gray-300 text-sm">
+              <p className="text-fg text-sm">
                 {played
                   ? <>Vas a quitar este partido de tu historial. Se <b>descontarán tus puntos y tu PJ</b> de este partido. Vas a seguir figurando en el partido como <b>«datos eliminados»</b>. Solo afecta tus datos.</>
                   : <>Se quitará este partido de tu historial.</>}
@@ -769,7 +769,7 @@ export function ProfilePage() {
                 <button onClick={handleRemoveFromHistory} disabled={removingHist} className="flex-1 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors">
                   {removingHist ? 'Quitando…' : 'Sí, quitar'}
                 </button>
-                <button onClick={() => setPendingRemove(null)} disabled={removingHist} className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-semibold rounded-lg py-2.5 transition-colors">Cancelar</button>
+                <button onClick={() => setPendingRemove(null)} disabled={removingHist} className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors">Cancelar</button>
               </div>
             </div>
           </div>

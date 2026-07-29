@@ -146,7 +146,7 @@ export function LiveMatchPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <Spinner size={32} />
       </div>
     )
@@ -154,7 +154,7 @@ export function LiveMatchPage() {
 
   if (!match) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <p className="text-red-400">Partido no encontrado.</p>
       </div>
     )
@@ -190,35 +190,35 @@ export function LiveMatchPage() {
   const timeline = [...goals].sort((a, b) => (b.minute ?? 0) - (a.minute ?? 0) || (b.created_at > a.created_at ? 1 : -1))
 
   return (
-    <div className="min-h-screen bg-gray-950 flex flex-col pb-8">
+    <div className="min-h-screen bg-canvas flex flex-col pb-8">
       {/* Header */}
       <div className="px-4 pt-8 pb-4 flex items-center justify-between">
-        <button onClick={() => navigate(`/matches/${match.id}`)} className="text-gray-400 hover:text-white transition-colors text-sm">
+        <button onClick={() => navigate(`/matches/${match.id}`)} className="text-fg-muted hover:text-fg transition-colors text-sm">
           ← Volver
         </button>
-        <span className="text-xs font-medium px-2 py-1 rounded-full bg-blue-500/20 text-blue-400 animate-pulse">EN VIVO</span>
+        <span className="text-xs font-medium px-2 py-1 rounded-full bg-blue-500/20 text-team-a animate-pulse">EN VIVO</span>
       </div>
 
       {/* Timer */}
       <div className="text-center py-3">
-        <p className={`text-5xl font-mono font-bold transition-colors ${isOvertime ? 'text-amber-400' : 'text-white'}`}>{mm}:{ss}</p>
+        <p className={`text-5xl font-mono font-bold transition-colors ${isOvertime ? 'text-amber-400' : 'text-fg'}`}>{mm}:{ss}</p>
         {isOvertime ? (
           <p className="text-amber-400 text-xs mt-1 font-semibold uppercase tracking-wide">Tiempo adicional +{omm}:{oss}</p>
         ) : (
-          <p className="text-gray-500 text-xs mt-1">{match.location_name} · {match.estimated_duration_minutes} min</p>
+          <p className="text-fg-muted text-xs mt-1">{match.location_name} · {match.estimated_duration_minutes} min</p>
         )}
       </div>
 
       {/* Score */}
       <div className="flex items-center justify-center gap-8 pb-4">
         <div className="text-center">
-          <p className="text-blue-400 text-sm font-semibold mb-1">{nameA}</p>
-          <p className="text-6xl font-bold text-white">{scoreA}</p>
+          <p className="text-team-a text-sm font-semibold mb-1">{nameA}</p>
+          <p className="text-6xl font-bold text-fg">{scoreA}</p>
         </div>
-        <p className="text-gray-600 text-3xl font-light">–</p>
+        <p className="text-fg-muted text-3xl font-light">–</p>
         <div className="text-center">
-          <p className="text-orange-400 text-sm font-semibold mb-1">{nameB}</p>
-          <p className="text-6xl font-bold text-white">{scoreB}</p>
+          <p className="text-team-b text-sm font-semibold mb-1">{nameB}</p>
+          <p className="text-6xl font-bold text-fg">{scoreB}</p>
         </div>
       </div>
 
@@ -226,19 +226,19 @@ export function LiveMatchPage() {
       {liveScorers.length > 0 && (
         <div className="px-4 pb-4">
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <span className="text-gray-500 text-[10px] uppercase font-semibold shrink-0">⚽ Goleadores</span>
+            <span className="text-fg-muted text-[10px] uppercase font-semibold shrink-0">⚽ Goleadores</span>
             {liveScorers.map(s => (
               <div
                 key={s.key}
                 className={`shrink-0 flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 border ${s.team === 'A' ? 'border-blue-500/40 bg-blue-500/10' : 'border-orange-500/40 bg-orange-500/10'}`}
               >
-                <div className="w-6 h-6 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center">
+                <div className="w-6 h-6 rounded-full overflow-hidden bg-surface-2 flex items-center justify-center">
                   {s.participant && participantPhoto(s.participant)
                     ? <img src={participantPhoto(s.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                    : <span className="text-white text-[9px] font-bold">{s.participant ? participantInitials(s.participant) : '⚽'}</span>}
+                    : <span className="text-fg text-[9px] font-bold">{s.participant ? participantInitials(s.participant) : '⚽'}</span>}
                 </div>
-                <span className="text-white text-xs font-medium whitespace-nowrap">{s.name}</span>
-                {s.count > 1 && <span className="text-white text-[10px] font-bold bg-white/15 rounded-full px-1.5">×{s.count}</span>}
+                <span className="text-fg text-xs font-medium whitespace-nowrap">{s.name}</span>
+                {s.count > 1 && <span className="text-fg text-[10px] font-bold bg-surface-2 rounded-full px-1.5">×{s.count}</span>}
               </div>
             ))}
           </div>
@@ -261,19 +261,19 @@ export function LiveMatchPage() {
         {/* Gol a favor del equipo sin asignar autor — fallback del organizador */}
         {isOrganizer && match.status === 'in_progress' && (
           <div className="space-y-1.5">
-            <p className="text-gray-500 text-[11px] px-1">Gol a favor sin asignar quién lo hizo</p>
+            <p className="text-fg-muted text-[11px] px-1">Gol a favor sin asignar quién lo hizo</p>
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => scoreGoal('A')}
                 disabled={busy}
-                className="bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+                className="bg-blue-500/15 hover:bg-blue-500/25 text-team-a text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
               >
                 ⚽ Gol {nameA}
               </button>
               <button
                 onClick={() => scoreGoal('B')}
                 disabled={busy}
-                className="bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+                className="bg-orange-500/15 hover:bg-orange-500/25 text-team-b text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
               >
                 ⚽ Gol {nameB}
               </button>
@@ -297,24 +297,24 @@ export function LiveMatchPage() {
         {/* Incident timeline — local left, visitante right */}
         {timeline.length > 0 && (
           <div>
-            <p className="text-gray-500 text-xs font-medium mb-2">INCIDENCIAS</p>
+            <p className="text-fg-muted text-xs font-medium mb-2">INCIDENCIAS</p>
             <div className="space-y-2">
               {timeline.map((g) => (
                 <div key={g.id} className="flex items-center text-sm">
                   <div className="flex-1 text-right pr-3">
                     {g.team === 'A' && (
-                      <span className="text-gray-300">
-                        <span className="text-gray-500 text-xs mr-1">{g.minute ?? 0}&apos;</span>
+                      <span className="text-fg">
+                        <span className="text-fg-muted text-xs mr-1">{g.minute ?? 0}&apos;</span>
                         ⚽ {goalScorerName(g)}
                       </span>
                     )}
                   </div>
-                  <div className="w-px self-stretch bg-gray-800" />
+                  <div className="w-px self-stretch bg-surface-2" />
                   <div className="flex-1 text-left pl-3">
                     {g.team === 'B' && (
-                      <span className="text-gray-300">
+                      <span className="text-fg">
                         ⚽ {goalScorerName(g)}
-                        <span className="text-gray-500 text-xs ml-1">{g.minute ?? 0}&apos;</span>
+                        <span className="text-fg-muted text-xs ml-1">{g.minute ?? 0}&apos;</span>
                       </span>
                     )}
                   </div>
@@ -338,7 +338,7 @@ export function LiveMatchPage() {
         {isOrganizer && match.status === 'in_progress' && (
           <button
             onClick={() => navigate(`/matches/${match.id}/finalize`)}
-            className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl py-3 transition-colors"
+            className="w-full bg-accent hover:bg-accent-hover text-on-accent font-semibold rounded-xl py-3 transition-colors"
           >
             Finalizar partido
           </button>
@@ -347,8 +347,8 @@ export function LiveMatchPage() {
 
       {/* Goal toast with undo */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-gray-800 border border-white/10 rounded-full pl-4 pr-2 py-2 flex items-center gap-3 shadow-2xl max-w-[90vw]">
-          <span className="text-white text-sm font-medium truncate">{toast.text}</span>
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-surface-2 border border-border rounded-full pl-4 pr-2 py-2 flex items-center gap-3 shadow-2xl max-w-[90vw]">
+          <span className="text-fg text-sm font-medium truncate">{toast.text}</span>
           {toast.goalId && (
             <button
               onClick={() => undoGoal(toast.goalId)}

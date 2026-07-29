@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, SectionLabel, Skeleton } from '@/components/ui/Card'
-import { Z } from '@/components/ui/Sheet'
+import { Z } from '@/components/ui/z'
 import { formatTime } from '@/utils/formatters'
 import type { Database } from '@/types/database.types'
 

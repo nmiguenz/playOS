@@ -35,7 +35,7 @@ export function RatingRibbon({ values }: { values: number[] }) {
       {values.map((v, i) => (
         <span
           key={i}
-          className={`text-[10px] font-bold text-white rounded px-1.5 py-0.5 ${ratingColor(v)}`}
+          className={`text-[10px] font-bold text-fg rounded px-1.5 py-0.5 ${ratingColor(v)}`}
         >
           {v.toFixed(1)}
         </span>

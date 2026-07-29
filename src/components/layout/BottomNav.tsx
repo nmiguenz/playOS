@@ -3,7 +3,7 @@ import { NavLink, Link, useLocation } from 'react-router-dom'
 import { Home, CalendarDays, Plus, Users, User } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
-import { Z } from '@/components/ui/Sheet'
+import { Z } from '@/components/ui/z'
 
 type PartRow = { match_id: string; matches: { id: string; status: string } | null }
 

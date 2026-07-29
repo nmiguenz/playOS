@@ -28,12 +28,12 @@ export function RatingTimeline({ points, title = 'Nota promedio', min = 1, max =
     <div>
       {/* Cabecera con la nota promedio */}
       <div className="flex items-center justify-between mb-3">
-        <span className="text-gray-400 text-sm font-medium">{title}</span>
+        <span className="text-fg-muted text-sm font-medium">{title}</span>
         <RatingBadge value={avg} size="lg" />
       </div>
 
       {points.length === 0 ? (
-        <p className="text-gray-600 text-xs">Sin valoraciones aún.</p>
+        <p className="text-fg-muted text-xs">Sin valoraciones aún.</p>
       ) : (
         <Chart points={points} avg={avg!} min={min} max={max} />
       )}
@@ -62,7 +62,7 @@ function Chart({ points, avg, min, max }: { points: RatingPoint[]; avg: number; 
     <div className="overflow-x-auto">
       <div className="relative" style={{ height: H, minWidth }}>
         {/* Línea de promedio de punta a punta */}
-        <div className="absolute left-0 right-0 border-t-2 border-emerald-400/70" style={{ top: avgY }} />
+        <div className="absolute left-0 right-0 border-t-2 border-accent/70" style={{ top: avgY }} />
 
         {points.map((p, i) => {
           const left = `${cx(i)}%`
@@ -71,19 +71,19 @@ function Chart({ points, avg, min, max }: { points: RatingPoint[]; avg: number; 
           return (
             <div key={i} className="absolute" style={{ left, top: 0, height: H, transform: 'translateX(-50%)' }}>
               {/* Fecha arriba */}
-              <span className="absolute -translate-x-1/2 top-0 text-gray-500 text-[9px] whitespace-nowrap" style={{ left: 0 }}>
+              <span className="absolute -translate-x-1/2 top-0 text-fg-muted text-[9px] whitespace-nowrap" style={{ left: 0 }}>
                 {ddmm(p.date)}
               </span>
               {/* Conector badge ↔ línea de promedio */}
               <div
-                className="absolute w-px bg-white/15"
+                className="absolute w-px bg-surface-2"
                 style={{ left: 0, top: Math.min(py, avgY), height: Math.abs(py - avgY) }}
               />
               {/* Dot sobre la línea de promedio */}
-              <span className="absolute w-1.5 h-1.5 rounded-full bg-white/40 -translate-x-1/2 -translate-y-1/2" style={{ left: 0, top: avgY }} />
+              <span className="absolute w-1.5 h-1.5 rounded-full bg-surface-2 -translate-x-1/2 -translate-y-1/2" style={{ left: 0, top: avgY }} />
               {/* Badge de la nota (arriba o abajo de la línea) */}
               <span
-                className={`absolute -translate-x-1/2 text-[11px] font-bold text-white rounded px-1.5 py-0.5 ${ratingColor(p.rating)}`}
+                className={`absolute -translate-x-1/2 text-[11px] font-bold text-fg rounded px-1.5 py-0.5 ${ratingColor(p.rating)}`}
                 style={{ left: 0, top: above ? py - 22 : py + 6 }}
               >
                 {p.rating.toFixed(1)}

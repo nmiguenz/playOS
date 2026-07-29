@@ -14,7 +14,7 @@ import { participantInitials, participantShortName, participantPhoto } from '@/u
 const POS_BORDER: Record<string, string> = {
   goalkeeper: 'border-yellow-400',
   defender: 'border-blue-400',
-  midfielder: 'border-emerald-400',
+  midfielder: 'border-accent',
   forward: 'border-red-400',
 }
 
@@ -50,7 +50,7 @@ function PlayerChip({ p, editable }: { p: MatchParticipantWithUser; editable: bo
     ? { transform: `translate(${transform.x}px, ${transform.y}px)`, touchAction: 'none' as const }
     : { touchAction: 'none' as const }
   const photo = participantPhoto(p)
-  const border = p.users ? (POS_BORDER[p.users.general_position] ?? 'border-white/40') : 'border-white/30'
+  const border = p.users ? (POS_BORDER[p.users.general_position] ?? 'border-border') : 'border-border'
 
   return (
     <div
@@ -60,13 +60,14 @@ function PlayerChip({ p, editable }: { p: MatchParticipantWithUser; editable: bo
       {...attributes}
       className={`flex flex-col items-center gap-0.5 ${editable ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragging ? 'z-50 opacity-90' : ''}`}
     >
-      <div className={`w-9 h-9 md:w-11 md:h-11 rounded-full overflow-hidden border-2 ${border} bg-gray-800 flex items-center justify-center`}>
+      <div className={`w-9 h-9 md:w-11 md:h-11 rounded-full overflow-hidden border-2 ${border} bg-surface-2 flex items-center justify-center`}>
         {photo ? (
           <img src={photo} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
         ) : (
           <span className="text-white text-[11px] font-bold">{participantInitials(p)}</span>
         )}
       </div>
+      {/* La cancha es verde oscura en los dos temas: acá el texto va siempre claro. */}
       <span className="text-white text-[9px] font-medium leading-none whitespace-nowrap drop-shadow">
         {participantShortName(p)}
       </span>
@@ -84,7 +85,7 @@ function SlotCell({ id, x, y, children }: { id: string; x: number; y: number; ch
     >
       <div className={`rounded-full ${isOver ? 'ring-2 ring-white' : ''}`}>
         {children ?? (
-          <div className="w-9 h-9 md:w-11 md:h-11 rounded-full border-2 border-dashed border-white/30" />
+          <div className="w-9 h-9 md:w-11 md:h-11 rounded-full border-2 border-dashed border-border" />
         )}
       </div>
     </div>
@@ -257,14 +258,14 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <p className="text-gray-400 text-xs font-medium">{typeLabel}</p>
+        <p className="text-fg-muted text-xs font-medium">{typeLabel}</p>
         {!locked && preview && (
           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
             Previa · se reacomoda al confirmar
           </span>
         )}
         {locked && (
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent/15 text-accent border border-accent/30">
             Equipos confirmados
           </span>
         )}
@@ -285,15 +286,15 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
               disabled={!interactive}
               onChange={e => setNameA(e.target.value)}
               placeholder="Local"
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-blue-400 text-sm font-semibold focus:outline-none focus:border-blue-500 disabled:opacity-60"
+              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-team-a text-sm font-semibold focus:outline-none focus:border-blue-500 disabled:opacity-60"
             />
             <select
               value={formA}
               disabled={!interactive}
               onChange={e => changeFormation('A', e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-white text-sm focus:outline-none focus:border-blue-500 disabled:opacity-60"
+              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm focus:outline-none focus:border-blue-500 disabled:opacity-60"
             >
-              {formationOptions(sizeA).map(f => <option key={f} value={f} className="bg-gray-900">{f}</option>)}
+              {formationOptions(sizeA).map(f => <option key={f} value={f} className="bg-surface">{f}</option>)}
             </select>
           </div>
           <div className="space-y-1.5">
@@ -302,15 +303,15 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
               disabled={!interactive}
               onChange={e => setNameB(e.target.value)}
               placeholder="Visitante"
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-orange-400 text-sm font-semibold focus:outline-none focus:border-orange-500 disabled:opacity-60"
+              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-team-b text-sm font-semibold focus:outline-none focus:border-orange-500 disabled:opacity-60"
             />
             <select
               value={formB}
               disabled={!interactive}
               onChange={e => changeFormation('B', e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-white text-sm focus:outline-none focus:border-orange-500 disabled:opacity-60"
+              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm focus:outline-none focus:border-orange-500 disabled:opacity-60"
             >
-              {formationOptions(sizeB).map(f => <option key={f} value={f} className="bg-gray-900">{f}</option>)}
+              {formationOptions(sizeB).map(f => <option key={f} value={f} className="bg-surface">{f}</option>)}
             </select>
           </div>
         </div>
@@ -319,7 +320,7 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
       {interactive && (
         <button
           onClick={reshuffle}
-          className="w-full border border-gray-700 rounded-lg py-2 text-sm text-gray-300 hover:border-emerald-500 hover:text-emerald-400 transition-colors"
+          className="w-full border border-border rounded-lg py-2 text-sm text-fg hover:border-accent hover:text-accent transition-colors"
         >
           {preview ? '⚖️ Re-equilibrar' : '🔀 Mezclar'}
         </button>
@@ -332,30 +333,30 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
           <div className="absolute inset-0 pointer-events-none">
             {horizontal ? (
               <>
-                <div className="absolute top-0 bottom-0 left-1/2 w-px bg-white/25" />
-                <div className="absolute left-1/2 top-1/2 w-20 h-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25" />
-                <div className="absolute top-1/2 left-0 h-28 w-12 -translate-y-1/2 border-y border-r border-white/25" />
-                <div className="absolute top-1/2 right-0 h-28 w-12 -translate-y-1/2 border-y border-l border-white/25" />
+                <div className="absolute top-0 bottom-0 left-1/2 w-px bg-surface-2" />
+                <div className="absolute left-1/2 top-1/2 w-20 h-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border" />
+                <div className="absolute top-1/2 left-0 h-28 w-12 -translate-y-1/2 border-y border-r border-border" />
+                <div className="absolute top-1/2 right-0 h-28 w-12 -translate-y-1/2 border-y border-l border-border" />
               </>
             ) : (
               <>
-                <div className="absolute left-0 right-0 top-1/2 h-px bg-white/25" />
-                <div className="absolute left-1/2 top-1/2 w-20 h-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25" />
-                <div className="absolute left-1/2 top-0 w-28 h-12 -translate-x-1/2 border-x border-b border-white/25" />
-                <div className="absolute left-1/2 bottom-0 w-28 h-12 -translate-x-1/2 border-x border-t border-white/25" />
+                <div className="absolute left-0 right-0 top-1/2 h-px bg-surface-2" />
+                <div className="absolute left-1/2 top-1/2 w-20 h-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border" />
+                <div className="absolute left-1/2 top-0 w-28 h-12 -translate-x-1/2 border-x border-b border-border" />
+                <div className="absolute left-1/2 bottom-0 w-28 h-12 -translate-x-1/2 border-x border-t border-border" />
               </>
             )}
           </div>
 
           {horizontal ? (
             <>
-              <span className="absolute top-1.5 left-2 text-blue-300 text-[10px] font-semibold">{nameA}</span>
-              <span className="absolute top-1.5 right-2 text-orange-300 text-[10px] font-semibold">{nameB}</span>
+              <span className="absolute top-1.5 left-2 text-blue-200 text-[10px] font-semibold">{nameA}</span>
+              <span className="absolute top-1.5 right-2 text-orange-200 text-[10px] font-semibold">{nameB}</span>
             </>
           ) : (
             <>
-              <span className="absolute top-1.5 left-2 text-blue-300 text-[10px] font-semibold">{nameA}</span>
-              <span className="absolute bottom-1.5 left-2 text-orange-300 text-[10px] font-semibold">{nameB}</span>
+              <span className="absolute top-1.5 left-2 text-blue-200 text-[10px] font-semibold">{nameA}</span>
+              <span className="absolute bottom-1.5 left-2 text-orange-200 text-[10px] font-semibold">{nameB}</span>
             </>
           )}
 
@@ -389,14 +390,14 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
           <button
             onClick={handleSave}
             disabled={saving}
-            className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold rounded-lg py-2.5 text-sm transition-colors"
+            className="w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-on-accent font-semibold rounded-lg py-2.5 text-sm transition-colors"
           >
             {saving ? 'Guardando...' : locked ? 'Guardar cambios' : 'Confirmar equipos'}
           </button>
         ) : (
           <button
             onClick={() => setEditing(true)}
-            className="w-full border border-gray-700 rounded-lg py-2.5 text-sm text-gray-300 hover:border-emerald-500 hover:text-emerald-400 transition-colors"
+            className="w-full border border-border rounded-lg py-2.5 text-sm text-fg hover:border-accent hover:text-accent transition-colors"
           >
             Editar equipos
           </button>

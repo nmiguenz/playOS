@@ -66,8 +66,8 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
   if (total === 0) {
     return (
       <div className="space-y-3">
-        <p className="text-gray-400 text-sm">No hay otros jugadores para valorar.</p>
-        <button onClick={onDone} className="w-full bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-semibold rounded-lg py-2.5 transition-colors">
+        <p className="text-fg-muted text-sm">No hay otros jugadores para valorar.</p>
+        <button onClick={onDone} className="w-full bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors">
           Volver
         </button>
       </div>
@@ -76,7 +76,7 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
 
   return (
     <div className="space-y-3">
-      <p className="text-gray-400 text-sm">
+      <p className="text-fg-muted text-sm">
         {editing ? 'Editá tu valoración de cada jugador.' : 'Valorá el desempeño de cada jugador (1 a 5 estrellas).'}
       </p>
 
@@ -84,14 +84,14 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
         {rateablePlayers.map((p) => {
           const photo = participantPhoto(p)
           return (
-            <div key={p.id} className="bg-gray-900 rounded-xl px-4 py-3">
+            <div key={p.id} className="bg-surface rounded-xl px-4 py-3">
               <div className="flex items-center gap-3 mb-2">
-                <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-700 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-full overflow-hidden bg-surface-2 flex items-center justify-center shrink-0">
                   {photo
                     ? <img src={photo} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                    : <span className="text-white text-[11px] font-bold">{participantInitials(p)}</span>}
+                    : <span className="text-fg text-[11px] font-bold">{participantInitials(p)}</span>}
                 </div>
-                <p className="text-white font-medium text-sm">{participantFullName(p)}</p>
+                <p className="text-fg font-medium text-sm">{participantFullName(p)}</p>
               </div>
               <div className="flex gap-1.5">
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -121,7 +121,7 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
         <button
           onClick={handleConfirm}
           disabled={!complete || submitting}
-          className="flex-1 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
+          className="flex-1 bg-accent hover:bg-accent-hover disabled:opacity-40 text-on-accent text-sm font-semibold rounded-lg py-2.5 transition-colors"
         >
           {submitting ? 'Guardando...' : editing ? 'Actualizar votos' : 'Confirmar votos'}
         </button>
@@ -129,7 +129,7 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
           <button
             onClick={handleSkip}
             disabled={submitting}
-            className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors"
+            className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors"
           >
             Omitir
           </button>
@@ -138,7 +138,7 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
           <button
             onClick={clearVotes}
             disabled={submitting}
-            className="flex-1 border border-gray-700 hover:border-gray-500 text-gray-400 text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors"
+            className="flex-1 border border-border hover:border-gray-500 text-fg-muted text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors"
           >
             Limpiar votos
           </button>
@@ -147,7 +147,7 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
           <button
             onClick={handleSkip}
             disabled={submitting}
-            className="flex-1 border border-gray-700 hover:border-red-500 text-gray-400 hover:text-red-400 text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors"
+            className="flex-1 border border-border hover:border-red-500 text-fg-muted hover:text-red-400 text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors"
           >
             Quitar mis votos
           </button>

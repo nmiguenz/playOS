@@ -8,7 +8,7 @@ import { Wordmark } from '@/components/layout/Wordmark'
 import { loginSchema, type LoginFormData } from '@/utils/validation'
 import logoPOS from '@/assets/logoPOS.png'
 
-const inputClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 focus:bg-white/8 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -56,13 +56,13 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center px-5">
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-5">
 
       {/* Brand */}
       <div className="mb-10 text-center">
         <img src={logoPOS} alt="PlayOS" className="w-20 h-20 object-contain mx-auto mb-4" />
         <Wordmark />
-        <p className="text-gray-500 text-sm mt-1">Bienvenido de vuelta</p>
+        <p className="text-fg-muted text-sm mt-1">Bienvenido de vuelta</p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="w-full max-w-sm space-y-3">
@@ -82,7 +82,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPassword(v => !v)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg transition-colors"
               tabIndex={-1}
             >
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -100,22 +100,22 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50 text-white font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-emerald-500/20 mt-2"
+          className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20 mt-2"
         >
           {isSubmitting ? 'Ingresando...' : 'Ingresar'}
         </button>
 
         <div className="text-center">
-          <Link to="/forgot-password" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">
+          <Link to="/forgot-password" className="text-fg-muted hover:text-fg text-sm transition-colors">
             ¿Olvidaste tu contraseña?
           </Link>
         </div>
       </form>
 
       <div className="w-full max-w-sm flex items-center gap-3 my-5">
-        <div className="flex-1 h-px bg-white/10" />
-        <span className="text-gray-600 text-xs">o</span>
-        <div className="flex-1 h-px bg-white/10" />
+        <div className="flex-1 h-px bg-surface-2" />
+        <span className="text-fg-muted text-xs">o</span>
+        <div className="flex-1 h-px bg-surface-2" />
       </div>
 
       <button
@@ -131,9 +131,9 @@ export function LoginPage() {
         Continuar con Google
       </button>
 
-      <p className="text-gray-500 text-sm text-center mt-8">
+      <p className="text-fg-muted text-sm text-center mt-8">
         ¿No tenés cuenta?{' '}
-        <Link to="/register" className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors">
+        <Link to="/register" className="text-accent hover:text-accent font-medium transition-colors">
           Registrate
         </Link>
       </p>

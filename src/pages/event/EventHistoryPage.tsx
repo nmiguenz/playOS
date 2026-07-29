@@ -29,32 +29,32 @@ export function EventHistoryPage() {
   }, [id])
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen bg-canvas">
       <PageHeader title="Historial" />
       <div className="px-4 py-6 space-y-4">
-        {eventName && <p className="text-gray-500 text-sm">{eventName} · {matches.length} partido{matches.length !== 1 ? 's' : ''} jugado{matches.length !== 1 ? 's' : ''}</p>}
+        {eventName && <p className="text-fg-muted text-sm">{eventName} · {matches.length} partido{matches.length !== 1 ? 's' : ''} jugado{matches.length !== 1 ? 's' : ''}</p>}
 
         {loading ? (
           <div className="flex justify-center py-8">
             <Spinner size={24} />
           </div>
         ) : matches.length === 0 ? (
-          <p className="text-gray-500 text-sm">Todavía no hay partidos jugados en este evento.</p>
+          <p className="text-fg-muted text-sm">Todavía no hay partidos jugados en este evento.</p>
         ) : (
           <div className="space-y-2">
             {matches.map((m) => (
               <button
                 key={m.id}
                 onClick={() => navigate(`/matches/${m.id}`)}
-                className="w-full bg-gray-900 rounded-xl px-4 py-3 flex items-center justify-between text-left"
+                className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between text-left"
               >
                 <div className="min-w-0">
-                  <p className="text-white font-medium capitalize truncate">{formatMatchDate(m.match_date)}</p>
-                  <p className="text-gray-500 text-sm truncate">{formatTime(m.start_time)} · {m.location_name}</p>
+                  <p className="text-fg font-medium capitalize truncate">{formatMatchDate(m.match_date)}</p>
+                  <p className="text-fg-muted text-sm truncate">{formatTime(m.start_time)} · {m.location_name}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 ml-3">
-                  {m.final_score && <span className="text-white text-sm font-semibold">{m.final_score}</span>}
-                  <ChevronRight size={14} className="text-gray-600" />
+                  {m.final_score && <span className="text-fg text-sm font-semibold">{m.final_score}</span>}
+                  <ChevronRight size={14} className="text-fg-muted" />
                 </div>
               </button>
             ))}

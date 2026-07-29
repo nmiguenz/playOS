@@ -13,7 +13,7 @@ interface Props {
 
 export function EventStandingsTab({ members, standings, onPlayer }: Props) {
   if (members.length === 0) {
-    return <p className="text-gray-500 text-sm px-4 py-6">Aún no hay jugadores en este evento.</p>
+    return <p className="text-fg-muted text-sm px-4 py-6">Aún no hay jugadores en este evento.</p>
   }
 
   // Orden: puntos desc y, a igualdad, mejor promedio de rating del evento desc.
@@ -29,18 +29,18 @@ export function EventStandingsTab({ members, standings, onPlayer }: Props) {
   return (
     <div className="px-4 py-4">
       <div className="flex items-center gap-1.5 mb-3">
-        <h3 className="text-white font-semibold">Tabla de posiciones</h3>
+        <h3 className="text-fg font-semibold">Tabla de posiciones</h3>
         <PointsInfoButton />
       </div>
-      <div className="bg-gray-900 rounded-2xl overflow-hidden">
+      <div className="bg-surface rounded-2xl overflow-hidden">
         {/* Header */}
-        <div className="grid grid-cols-[1.5rem_1fr_2rem_2.5rem_1.6rem_3rem] gap-x-2 px-3 py-2 border-b border-white/10 items-center">
-          <span className="text-gray-500 text-[10px] font-medium">#</span>
-          <span className="text-gray-500 text-[10px] font-medium">Jugador</span>
-          <span className="text-gray-500 text-[10px] font-medium text-right">PTS</span>
-          <span className="text-gray-500 text-[10px] font-medium text-right">%ASI</span>
-          <span className="text-gray-500 text-[10px] font-medium text-right">PJ</span>
-          <span className="text-gray-500 text-[10px] font-medium text-right">★</span>
+        <div className="grid grid-cols-[1.5rem_1fr_2rem_2.5rem_1.6rem_3rem] gap-x-2 px-3 py-2 border-b border-border items-center">
+          <span className="text-fg-muted text-[10px] font-medium">#</span>
+          <span className="text-fg-muted text-[10px] font-medium">Jugador</span>
+          <span className="text-fg-muted text-[10px] font-medium text-right">PTS</span>
+          <span className="text-fg-muted text-[10px] font-medium text-right">%ASI</span>
+          <span className="text-fg-muted text-[10px] font-medium text-right">PJ</span>
+          <span className="text-fg-muted text-[10px] font-medium text-right">★</span>
         </div>
         {ordered.map((m, idx) => {
           const part = standings?.participationMap[m.user_id] ?? { played: 0, invited: 0 }
@@ -52,22 +52,22 @@ export function EventStandingsTab({ members, standings, onPlayer }: Props) {
             <button
               key={m.id}
               onClick={() => onPlayer(m.users)}
-              className="w-full grid grid-cols-[1.5rem_1fr_2rem_2.5rem_1.6rem_3rem] gap-x-2 px-3 py-2.5 border-b border-white/5 last:border-0 items-center hover:bg-white/5 transition-colors text-left"
+              className="w-full grid grid-cols-[1.5rem_1fr_2rem_2.5rem_1.6rem_3rem] gap-x-2 px-3 py-2.5 border-b border-border last:border-0 items-center hover:bg-surface-2 transition-colors text-left"
             >
-              <span className="text-gray-500 text-xs">{idx + 1}</span>
+              <span className="text-fg-muted text-xs">{idx + 1}</span>
               <div className="flex items-center gap-2 min-w-0">
                 <PlayerAvatar user={m.users} size={28} />
                 <div className="min-w-0">
-                  <p className="text-white text-xs font-medium truncate">
+                  <p className="text-fg text-xs font-medium truncate">
                     {initialLastName(m.users)}
-                    {m.role === 'admin' && <span className="text-emerald-400"> ·a</span>}
+                    {m.role === 'admin' && <span className="text-accent"> ·a</span>}
                   </p>
-                  <p className="text-gray-600 text-[10px]">{res.g}G {res.e}E {res.p}P</p>
+                  <p className="text-fg-muted text-[10px]">{res.g}G {res.e}E {res.p}P</p>
                 </div>
               </div>
-              <span className="text-emerald-400 font-bold text-xs text-right">{m.points}</span>
-              <span className="text-gray-300 text-xs text-right">{commitPct !== null ? `${commitPct}%` : '—'}</span>
-              <span className="text-gray-300 text-xs text-right">{part.played}</span>
+              <span className="text-accent font-bold text-xs text-right">{m.points}</span>
+              <span className="text-fg text-xs text-right">{commitPct !== null ? `${commitPct}%` : '—'}</span>
+              <span className="text-fg text-xs text-right">{part.played}</span>
               <span className="text-right"><RatingBadge value={avg} size="sm" /></span>
             </button>
           )

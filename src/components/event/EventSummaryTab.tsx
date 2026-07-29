@@ -22,9 +22,9 @@ interface Props {
 
 function StatRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between py-2.5 border-b border-white/5 last:border-0">
-      <span className="text-gray-400 text-sm">{label}</span>
-      <span className="text-white text-sm font-semibold">{value}</span>
+    <div className="flex items-center justify-between py-2.5 border-b border-border last:border-0">
+      <span className="text-fg-muted text-sm">{label}</span>
+      <span className="text-fg text-sm font-semibold">{value}</span>
     </div>
   )
 }
@@ -55,16 +55,16 @@ export function EventSummaryTab({ members, standings, summary, upcomingMatch, on
       {upcomingMatch && (
         <button
           onClick={() => navigate(`/matches/${upcomingMatch.id}`)}
-          className="w-full bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-3 flex items-center justify-between text-left"
+          className="w-full bg-accent/10 border border-accent/30 rounded-xl px-4 py-3 flex items-center justify-between text-left"
         >
           <div className="min-w-0">
-            <p className="text-emerald-300 text-[10px] uppercase tracking-wide font-semibold">
+            <p className="text-accent text-[10px] uppercase tracking-wide font-semibold">
               {upcomingMatch.status === 'in_progress' ? 'En juego' : 'Próximo partido'}
             </p>
-            <p className="text-white font-medium capitalize truncate">{formatMatchDate(upcomingMatch.match_date)}</p>
-            <p className="text-gray-400 text-xs truncate">{formatTime(upcomingMatch.start_time)} · {upcomingMatch.location_name}</p>
+            <p className="text-fg font-medium capitalize truncate">{formatMatchDate(upcomingMatch.match_date)}</p>
+            <p className="text-fg-muted text-xs truncate">{formatTime(upcomingMatch.start_time)} · {upcomingMatch.location_name}</p>
           </div>
-          <span className="text-emerald-400 text-sm shrink-0 ml-2">Ver →</span>
+          <span className="text-accent text-sm shrink-0 ml-2">Ver →</span>
         </button>
       )}
 
@@ -80,8 +80,8 @@ export function EventSummaryTab({ members, standings, summary, upcomingMatch, on
             </div>
             <PlayerAvatar user={figura.member.users} size={48} />
             <div className="min-w-0 flex-1">
-              <p className="text-white font-bold truncate">{initialLastName(figura.member.users)}</p>
-              <p className="text-gray-400 text-xs">{formatPosition(figura.member.users.general_position)}</p>
+              <p className="text-fg font-bold truncate">{initialLastName(figura.member.users)}</p>
+              <p className="text-fg-muted text-xs">{formatPosition(figura.member.users.general_position)}</p>
             </div>
             <RatingBadge value={figura.avg} size="lg" />
           </button>
@@ -91,22 +91,22 @@ export function EventSummaryTab({ members, standings, summary, upcomingMatch, on
             onClick={() => onPlayer(goleadorMember.users)}
             className="w-full bg-gradient-to-br from-orange-500/15 to-amber-600/5 border border-orange-500/30 rounded-2xl p-4 flex items-center gap-3 text-left"
           >
-            <div className="flex items-center gap-1.5 text-orange-300 text-[10px] uppercase tracking-wide font-semibold shrink-0">
+            <div className="flex items-center gap-1.5 text-team-b text-[10px] uppercase tracking-wide font-semibold shrink-0">
               ⚽ Goleador
             </div>
             <PlayerAvatar user={goleadorMember.users} size={48} />
             <div className="min-w-0 flex-1">
-              <p className="text-white font-bold truncate">{initialLastName(goleadorMember.users)}</p>
-              <p className="text-gray-400 text-xs">{formatPosition(goleadorMember.users.general_position)}</p>
+              <p className="text-fg font-bold truncate">{initialLastName(goleadorMember.users)}</p>
+              <p className="text-fg-muted text-xs">{formatPosition(goleadorMember.users.general_position)}</p>
             </div>
-            <span className="text-orange-300 font-bold text-lg shrink-0">{topScorer.goals} <span className="text-xs font-medium">goles</span></span>
+            <span className="text-team-b font-bold text-lg shrink-0">{topScorer.goals} <span className="text-xs font-medium">goles</span></span>
           </button>
         )}
       </div>
 
       {/* Resumen de estadísticas */}
-      <div className="bg-gray-900 rounded-2xl p-4">
-        <h3 className="text-white font-semibold mb-1">Resumen de estadísticas</h3>
+      <div className="bg-surface rounded-2xl p-4">
+        <h3 className="text-fg font-semibold mb-1">Resumen de estadísticas</h3>
         {summary && summary.finishedCount > 0 ? (
           <div>
             <StatRow label="Partidos jugados" value={`${summary.finishedCount}`} />
@@ -117,7 +117,7 @@ export function EventSummaryTab({ members, standings, summary, upcomingMatch, on
             <StatRow label="Victorias Visitante" value={pct(summary.winB, summary.finishedCount)} />
           </div>
         ) : (
-          <p className="text-gray-500 text-sm mt-1">Todavía no hay partidos finalizados.</p>
+          <p className="text-fg-muted text-sm mt-1">Todavía no hay partidos finalizados.</p>
         )}
       </div>
     </div>

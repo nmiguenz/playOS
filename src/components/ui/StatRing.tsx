@@ -28,7 +28,7 @@ export function StatRing({
           {pct != null ? `${Math.round(pct)}%` : '—'}
         </text>
       </svg>
-      <span className="text-gray-500 text-xs -mt-1">{label}</span>
+      <span className="text-fg-muted text-xs -mt-1">{label}</span>
     </div>
   )
 }

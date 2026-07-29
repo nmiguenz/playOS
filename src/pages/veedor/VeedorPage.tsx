@@ -161,7 +161,7 @@ export function VeedorPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <Spinner size={32} />
       </div>
     )
@@ -169,7 +169,7 @@ export function VeedorPage() {
 
   if (notFound || !state) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
         <p className="text-red-400 text-center">Enlace de veedor inválido o expirado.</p>
       </div>
     )
@@ -230,23 +230,23 @@ export function VeedorPage() {
     <button
       onClick={() => scoreGoal(p.team as 'A' | 'B', p)}
       disabled={busy}
-      className="flex items-center gap-2 w-full bg-white/5 hover:bg-white/10 disabled:opacity-50 rounded-lg px-2.5 py-2 transition-colors text-left"
+      className="flex items-center gap-2 w-full bg-surface-2 hover:bg-surface-2 disabled:opacity-50 rounded-lg px-2.5 py-2 transition-colors text-left"
     >
-      <div className="w-7 h-7 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center shrink-0">
+      <div className="w-7 h-7 rounded-full overflow-hidden bg-surface-2 flex items-center justify-center shrink-0">
         {p.profile_photo_url
           ? <img src={p.profile_photo_url} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-          : <span className="text-white text-[9px] font-bold">{participantInitials(p)}</span>}
+          : <span className="text-fg text-[9px] font-bold">{participantInitials(p)}</span>}
       </div>
-      <span className="text-white text-xs font-medium truncate">{participantName(p)}</span>
+      <span className="text-fg text-xs font-medium truncate">{participantName(p)}</span>
     </button>
   )
 
   return (
-    <div className="min-h-screen bg-gray-950 flex flex-col pb-10">
+    <div className="min-h-screen bg-canvas flex flex-col pb-10">
       <div className="px-4 pt-8 pb-3 flex items-center justify-between">
-        <span className="text-emerald-400 text-sm font-bold">⚽ PlayOS · Veedor</span>
+        <span className="text-accent text-sm font-bold">⚽ PlayOS · Veedor</span>
         {match.status === 'in_progress' && (
-          <span className="text-xs font-medium px-2 py-1 rounded-full bg-blue-500/20 text-blue-400 animate-pulse">EN VIVO</span>
+          <span className="text-xs font-medium px-2 py-1 rounded-full bg-blue-500/20 text-team-a animate-pulse">EN VIVO</span>
         )}
       </div>
 
@@ -256,7 +256,7 @@ export function VeedorPage() {
           value={veedorName}
           onChange={e => saveName(e.target.value)}
           placeholder="Tu nombre (opcional)"
-          className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 text-sm"
+          className="w-full bg-surface-2 border border-border rounded-xl px-4 py-2.5 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 text-sm"
         />
       </div>
 
@@ -269,8 +269,8 @@ export function VeedorPage() {
       {/* Estado previo al inicio */}
       {(match.status === 'created' || match.status === 'full') && (
         <div className="px-4 py-6 text-center space-y-4">
-          <p className="text-white text-lg font-semibold">{match.location_name ?? 'Partido'}</p>
-          <p className="text-gray-400 text-sm">Cuando empiece el partido, iniciálo para registrar los goles.</p>
+          <p className="text-fg text-lg font-semibold">{match.location_name ?? 'Partido'}</p>
+          <p className="text-fg-muted text-sm">Cuando empiece el partido, iniciálo para registrar los goles.</p>
           <button
             onClick={startMatch}
             disabled={busy || !canStart}
@@ -283,13 +283,13 @@ export function VeedorPage() {
 
       {match.status === 'finished' && (
         <div className="px-4 py-6 text-center">
-          <p className="text-gray-300">El partido finalizó.</p>
+          <p className="text-fg">El partido finalizó.</p>
         </div>
       )}
 
       {match.status === 'cancelled' && (
         <div className="px-4 py-6 text-center">
-          <p className="text-gray-300">El partido fue cancelado.</p>
+          <p className="text-fg">El partido fue cancelado.</p>
         </div>
       )}
 
@@ -297,19 +297,19 @@ export function VeedorPage() {
       {match.status === 'in_progress' && (
         <>
           <div className="text-center py-2">
-            <p className={`text-5xl font-mono font-bold ${isOvertime ? 'text-amber-400' : 'text-white'}`}>{mm}:{ss}</p>
-            <p className="text-gray-500 text-xs mt-1">{match.location_name} · {match.estimated_duration_minutes} min</p>
+            <p className={`text-5xl font-mono font-bold ${isOvertime ? 'text-amber-400' : 'text-fg'}`}>{mm}:{ss}</p>
+            <p className="text-fg-muted text-xs mt-1">{match.location_name} · {match.estimated_duration_minutes} min</p>
           </div>
 
           <div className="flex items-center justify-center gap-8 py-3">
             <div className="text-center">
-              <p className="text-blue-400 text-sm font-semibold mb-1">{nameA}</p>
-              <p className="text-6xl font-bold text-white">{scoreA}</p>
+              <p className="text-team-a text-sm font-semibold mb-1">{nameA}</p>
+              <p className="text-6xl font-bold text-fg">{scoreA}</p>
             </div>
-            <p className="text-gray-600 text-3xl font-light">–</p>
+            <p className="text-fg-muted text-3xl font-light">–</p>
             <div className="text-center">
-              <p className="text-orange-400 text-sm font-semibold mb-1">{nameB}</p>
-              <p className="text-6xl font-bold text-white">{scoreB}</p>
+              <p className="text-team-b text-sm font-semibold mb-1">{nameB}</p>
+              <p className="text-6xl font-bold text-fg">{scoreB}</p>
             </div>
           </div>
 
@@ -329,23 +329,23 @@ export function VeedorPage() {
             {/* Cargar gol por jugador (botones rápidos) */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <p className="text-blue-400 text-xs font-semibold px-1">{nameA}</p>
+                <p className="text-team-a text-xs font-semibold px-1">{nameA}</p>
                 {teamA.map(p => <PlayerButton key={p.id} p={p} />)}
                 <button
                   onClick={() => scoreGoal('A')}
                   disabled={busy}
-                  className="w-full bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 text-xs font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+                  className="w-full bg-blue-500/15 hover:bg-blue-500/25 text-team-a text-xs font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
                 >
                   ⚽ Gol {nameA} sin autor
                 </button>
               </div>
               <div className="space-y-1.5">
-                <p className="text-orange-400 text-xs font-semibold px-1">{nameB}</p>
+                <p className="text-team-b text-xs font-semibold px-1">{nameB}</p>
                 {teamB.map(p => <PlayerButton key={p.id} p={p} />)}
                 <button
                   onClick={() => scoreGoal('B')}
                   disabled={busy}
-                  className="w-full bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 text-xs font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+                  className="w-full bg-orange-500/15 hover:bg-orange-500/25 text-team-b text-xs font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
                 >
                   ⚽ Gol {nameB} sin autor
                 </button>
@@ -365,24 +365,24 @@ export function VeedorPage() {
             {/* Incidencias */}
             {timeline.length > 0 && (
               <div>
-                <p className="text-gray-500 text-xs font-medium mb-2">INCIDENCIAS</p>
+                <p className="text-fg-muted text-xs font-medium mb-2">INCIDENCIAS</p>
                 <div className="space-y-2">
                   {timeline.map(g => (
                     <div key={g.id} className="flex items-center text-sm">
                       <div className="flex-1 text-right pr-3">
                         {g.team === 'A' && (
-                          <span className="text-gray-300">
-                            <span className="text-gray-500 text-xs mr-1">{g.minute ?? 0}&apos;</span>
+                          <span className="text-fg">
+                            <span className="text-fg-muted text-xs mr-1">{g.minute ?? 0}&apos;</span>
                             ⚽ {goalScorerName(g)}
                           </span>
                         )}
                       </div>
-                      <div className="w-px self-stretch bg-gray-800" />
+                      <div className="w-px self-stretch bg-surface-2" />
                       <div className="flex-1 text-left pl-3">
                         {g.team === 'B' && (
-                          <span className="text-gray-300">
+                          <span className="text-fg">
                             ⚽ {goalScorerName(g)}
-                            <span className="text-gray-500 text-xs ml-1">{g.minute ?? 0}&apos;</span>
+                            <span className="text-fg-muted text-xs ml-1">{g.minute ?? 0}&apos;</span>
                           </span>
                         )}
                       </div>
@@ -395,7 +395,7 @@ export function VeedorPage() {
             <button
               onClick={finishMatch}
               disabled={busy}
-              className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold rounded-xl py-3 transition-colors"
+              className="w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3 transition-colors"
             >
               Finalizar partido
             </button>

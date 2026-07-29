@@ -105,7 +105,8 @@ export function HomePage() {
     setLoading(false)
   }
 
-  useEffect(() => { load() /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load() }, [session])
 
   useEffect(() => {
     const favId = userProfile?.favorite_event_id

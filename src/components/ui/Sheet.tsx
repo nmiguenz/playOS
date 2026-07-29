@@ -1,14 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-
-// Una sola escala de z-index para toda la app, en vez de los z-[60]/z-[70]
-// sueltos que ya habían divergido.
-export const Z = {
-  nav: 50,
-  header: 40,
-  sheet: 70,
-  lightbox: 80,
-} as const
+import { Z } from '@/components/ui/z'
 
 interface Props {
   open: boolean

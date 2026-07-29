@@ -10,7 +10,7 @@ import { useMatchCalendar, dayKey } from '@/hooks/useMatchCalendar'
 import { DayDots } from '@/components/calendar/DayDots'
 import { MatchCard } from '@/components/match/MatchCard'
 import { EmptyState, SectionLabel, Skeleton } from '@/components/ui/Card'
-import { Z } from '@/components/ui/Sheet'
+import { Z } from '@/components/ui/z'
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 

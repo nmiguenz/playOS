@@ -21,7 +21,7 @@ export function PlayerAvatar({ user, size = 36, className = '' }: Props) {
   return (
     <div
       style={{ width: size, height: size }}
-      className={`rounded-full bg-gray-700 flex items-center justify-center text-white font-bold shrink-0 ${className}`}
+      className={`rounded-full bg-surface-2 flex items-center justify-center text-fg font-bold shrink-0 ${className}`}
     >
       <span style={{ fontSize: size * 0.36 }}>{userInitials(user)}</span>
     </div>

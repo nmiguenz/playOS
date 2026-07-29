@@ -34,15 +34,15 @@ export function ScoreEvolution({ goals, totalMin, teamAName, teamBName }: Props)
 
   return (
     <div>
-      <p className="text-gray-500 text-xs font-medium mb-2">Evolución del marcador</p>
-      <div className="bg-gray-900 rounded-xl p-3">
+      <p className="text-fg-muted text-xs font-medium mb-2">Evolución del marcador</p>
+      <div className="bg-surface rounded-xl p-3">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-20">
           <path d={stepPath('A')} fill="none" stroke="#3b82f6" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
           <path d={stepPath('B')} fill="none" stroke="#f97316" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
         </svg>
         <div className="flex justify-between mt-1.5 text-[10px]">
-          <span className="text-blue-400 font-medium">{teamAName} {scoreA}</span>
-          <span className="text-orange-400 font-medium">{teamBName} {scoreB}</span>
+          <span className="text-team-a font-medium">{teamAName} {scoreA}</span>
+          <span className="text-team-b font-medium">{teamBName} {scoreB}</span>
         </div>
       </div>
     </div>

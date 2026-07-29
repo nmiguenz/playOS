@@ -6,7 +6,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { registerSchema, type RegisterFormData } from '@/utils/validation'
 
-const inputClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 focus:bg-white/8 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function RegisterPage() {
   const navigate = useNavigate()
@@ -71,15 +71,15 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center px-5 py-10">
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-5 py-10">
 
       {/* Brand */}
       <div className="mb-8 text-center">
-        <div className="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/30">
+        <div className="w-14 h-14 bg-accent rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-accent/20">
           <span className="text-2xl">⚽</span>
         </div>
-        <h1 className="text-white text-2xl font-bold tracking-tight">Crear cuenta</h1>
-        <p className="text-gray-500 text-sm mt-1">Completá tus datos para empezar</p>
+        <h1 className="text-fg text-2xl font-bold tracking-tight">Crear cuenta</h1>
+        <p className="text-fg-muted text-sm mt-1">Completá tus datos para empezar</p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="w-full max-w-sm space-y-3">
@@ -116,7 +116,7 @@ export function RegisterPage() {
             <button
               type="button"
               onClick={() => setShowPassword(v => !v)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg transition-colors"
               tabIndex={-1}
             >
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -126,7 +126,7 @@ export function RegisterPage() {
         </div>
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Fecha de nacimiento</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Fecha de nacimiento</label>
           <input {...register('date_of_birth')} type="date" className={inputClass} />
           {errors.date_of_birth && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.date_of_birth.message}</p>}
         </div>
@@ -144,11 +144,11 @@ export function RegisterPage() {
 
         <div>
           <select {...register('general_position')} defaultValue="" className={inputClass}>
-            <option value="" disabled className="bg-gray-900">Posición</option>
-            <option value="goalkeeper" className="bg-gray-900">Arquero</option>
-            <option value="defender" className="bg-gray-900">Defensor</option>
-            <option value="midfielder" className="bg-gray-900">Mediocampista</option>
-            <option value="forward" className="bg-gray-900">Delantero</option>
+            <option value="" disabled className="bg-surface">Posición</option>
+            <option value="goalkeeper" className="bg-surface">Arquero</option>
+            <option value="defender" className="bg-surface">Defensor</option>
+            <option value="midfielder" className="bg-surface">Mediocampista</option>
+            <option value="forward" className="bg-surface">Delantero</option>
           </select>
           {errors.general_position && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.general_position.message}</p>}
         </div>
@@ -162,16 +162,16 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50 text-white font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-emerald-500/20 mt-2"
+          className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20 mt-2"
         >
           {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
         </button>
       </form>
 
       <div className="w-full max-w-sm flex items-center gap-3 my-5">
-        <div className="flex-1 h-px bg-white/10" />
-        <span className="text-gray-600 text-xs">o</span>
-        <div className="flex-1 h-px bg-white/10" />
+        <div className="flex-1 h-px bg-surface-2" />
+        <span className="text-fg-muted text-xs">o</span>
+        <div className="flex-1 h-px bg-surface-2" />
       </div>
 
       <button
@@ -187,9 +187,9 @@ export function RegisterPage() {
         Continuar con Google
       </button>
 
-      <p className="text-gray-500 text-sm text-center mt-8">
+      <p className="text-fg-muted text-sm text-center mt-8">
         ¿Ya tenés cuenta?{' '}
-        <Link to="/login" className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors">
+        <Link to="/login" className="text-accent hover:text-accent font-medium transition-colors">
           Iniciá sesión
         </Link>
       </p>

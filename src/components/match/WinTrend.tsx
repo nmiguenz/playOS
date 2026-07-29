@@ -46,8 +46,8 @@ export function WinTrend({ goals, scoreA, scoreB, elapsedMin, totalMin, teamANam
   const pct = (v: number) => Math.round(v * 100)
 
   return (
-    <div className="bg-gray-900 rounded-xl p-4 space-y-3">
-      <p className="text-gray-400 text-xs font-medium">Probabilidad de ganar · según el tiempo restante</p>
+    <div className="bg-surface rounded-xl p-4 space-y-3">
+      <p className="text-fg-muted text-xs font-medium">Probabilidad de ganar · según el tiempo restante</p>
 
       {/* Trajectory of A's win probability */}
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-16">
@@ -70,9 +70,9 @@ export function WinTrend({ goals, scoreA, scoreB, elapsedMin, totalMin, teamANam
         <div className="bg-orange-500" style={{ width: `${pct(cur.pB)}%` }} />
       </div>
       <div className="flex justify-between text-xs">
-        <span className="text-blue-400 font-medium">{teamAName} {pct(cur.pA)}%</span>
-        <span className="text-gray-400">Empate {pct(cur.pD)}%</span>
-        <span className="text-orange-400 font-medium">{teamBName} {pct(cur.pB)}%</span>
+        <span className="text-team-a font-medium">{teamAName} {pct(cur.pA)}%</span>
+        <span className="text-fg-muted">Empate {pct(cur.pD)}%</span>
+        <span className="text-team-b font-medium">{teamBName} {pct(cur.pB)}%</span>
       </div>
     </div>
   )

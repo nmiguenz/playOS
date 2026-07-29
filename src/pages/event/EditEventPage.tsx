@@ -17,7 +17,7 @@ const DAYS = [
   { value: 6, label: 'Sábado' },
 ]
 
-const inputClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 focus:bg-white/8 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function EditEventPage() {
   const { id } = useParams<{ id: string }>()
@@ -114,7 +114,7 @@ export function EditEventPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <Spinner size={32} />
       </div>
     )
@@ -122,7 +122,7 @@ export function EditEventPage() {
 
   if (!event) {
     return (
-      <div className="min-h-screen bg-gray-950">
+      <div className="min-h-screen bg-canvas">
         <PageHeader title="Editar evento" />
         <p className="text-red-400 p-4">Evento no encontrado.</p>
       </div>
@@ -130,12 +130,12 @@ export function EditEventPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen bg-canvas">
       <PageHeader title="Editar evento" />
 
       <div className="px-4 py-6 space-y-4">
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Nombre del evento</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Nombre del evento</label>
           <input
             value={eventName}
             onChange={e => setEventName(e.target.value)}
@@ -149,35 +149,35 @@ export function EditEventPage() {
 
         {/* Frecuencia */}
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Frecuencia</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Frecuencia</label>
           <select
             value={frequency}
             onChange={e => setFrequency(e.target.value as 'weekly' | 'biweekly' | '')}
             className={inputClass}
           >
-            <option value="" className="bg-gray-900">Sin definir</option>
-            <option value="weekly" className="bg-gray-900">Semanal</option>
-            <option value="biweekly" className="bg-gray-900">Quincenal</option>
+            <option value="" className="bg-surface">Sin definir</option>
+            <option value="weekly" className="bg-surface">Semanal</option>
+            <option value="biweekly" className="bg-surface">Quincenal</option>
           </select>
         </div>
 
         {/* Horario habitual */}
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Día habitual</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Día habitual</label>
           <select
             value={dayOfWeek}
             onChange={e => setDayOfWeek(e.target.value === '' ? '' : Number(e.target.value))}
             className={inputClass}
           >
-            <option value="" className="bg-gray-900">Sin definir</option>
+            <option value="" className="bg-surface">Sin definir</option>
             {DAYS.map(d => (
-              <option key={d.value} value={d.value} className="bg-gray-900">{d.label}</option>
+              <option key={d.value} value={d.value} className="bg-surface">{d.label}</option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Horario habitual</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Horario habitual</label>
           <input
             type="time"
             value={startTime}
@@ -187,14 +187,14 @@ export function EditEventPage() {
         </div>
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Horas de espera para invitados</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Horas de espera para invitados</label>
           <input
             type="number" min={0} max={72}
             value={cutoffHours}
             onChange={e => setCutoffHours(e.target.value === '' ? '' : Number(e.target.value))}
             className={inputClass}
           />
-          <p className="text-gray-600 text-[11px] mt-1 px-1">Cada partido del evento se crea con este valor (se puede cambiar por partido).</p>
+          <p className="text-fg-muted text-[11px] mt-1 px-1">Cada partido del evento se crea con este valor (se puede cambiar por partido).</p>
         </div>
 
         {serverError && (
@@ -206,24 +206,24 @@ export function EditEventPage() {
         <button
           onClick={handleSave}
           disabled={saving || !eventName.trim()}
-          className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50 text-white font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-emerald-500/20"
+          className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20"
         >
           {saving ? 'Guardando...' : 'Guardar cambios'}
         </button>
 
         {/* Danger zone */}
-        <div className="pt-4 border-t border-gray-800">
+        <div className="pt-4 border-t border-border">
           {!confirmFinish ? (
             <button
               onClick={() => setConfirmFinish(true)}
-              className="w-full border border-gray-700 hover:border-red-500 text-gray-500 hover:text-red-400 text-sm rounded-xl py-3 transition-colors"
+              className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 text-sm rounded-xl py-3 transition-colors"
             >
               Finalizar evento
             </button>
           ) : (
             <div className="bg-red-950/40 border border-red-500/30 rounded-xl p-4 space-y-3">
               <p className="text-red-300 text-sm font-medium">¿Finalizar este evento?</p>
-              <p className="text-gray-400 text-xs">El evento se archivará y no se podrán crear más partidos. Esta acción no se puede deshacer.</p>
+              <p className="text-fg-muted text-xs">El evento se archivará y no se podrán crear más partidos. Esta acción no se puede deshacer.</p>
               <div className="flex gap-3">
                 <button
                   onClick={handleFinishEvent}
@@ -234,7 +234,7 @@ export function EditEventPage() {
                 </button>
                 <button
                   onClick={() => setConfirmFinish(false)}
-                  className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-semibold rounded-lg py-2.5 transition-colors"
+                  className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors"
                 >
                   Cancelar
                 </button>

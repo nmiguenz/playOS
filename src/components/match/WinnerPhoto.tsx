@@ -66,7 +66,7 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
 
       {photoUrl ? (
         <>
-          <div className="relative w-full aspect-[16/7] overflow-hidden bg-gray-900">
+          <div className="relative w-full aspect-[16/7] overflow-hidden bg-surface">
             <button onClick={() => setOpen(true)} className="block w-full h-full">
               <img
                 src={photoUrl}
@@ -78,6 +78,7 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
             </button>
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 py-2.5 flex items-center gap-2 pointer-events-none">
               <Trophy size={16} className="text-yellow-400 shrink-0" />
+              {/* Sobre el degradado negro de la foto, siempre blanco. */}
               <span className="text-white text-sm font-bold truncate">{winnerLabel}</span>
             </div>
 
@@ -92,16 +93,16 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
                   <MoreVertical size={18} />
                 </button>
                 {menuOpen && (
-                  <div className="absolute right-0 mt-1 w-44 bg-gray-900 border border-white/10 rounded-xl shadow-2xl overflow-hidden z-10">
+                  <div className="absolute right-0 mt-1 w-44 bg-surface border border-border rounded-xl shadow-2xl overflow-hidden z-10">
                     <button
                       onClick={() => { setEditingPos(true); setMenuOpen(false) }}
-                      className="w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-white/5 transition-colors"
+                      className="w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-surface-2 transition-colors"
                     >
                       Modificar posición
                     </button>
                     <button
                       onClick={() => fileRef.current?.click()}
-                      className="w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-white/5 border-t border-white/5 transition-colors"
+                      className="w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-surface-2 border-t border-border transition-colors"
                     >
                       Cambiar foto
                     </button>
@@ -115,7 +116,7 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
           {editingPos && canEditPos && (
             <div className="px-4 mt-2 space-y-2">
               <div className="flex items-center gap-2">
-                <MoveVertical size={14} className="text-gray-500 shrink-0" />
+                <MoveVertical size={14} className="text-fg-muted shrink-0" />
                 <input
                   type="range" min={0} max={100} value={pos}
                   onChange={e => setPos(Number(e.target.value))}
@@ -142,7 +143,7 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
           >
             <Camera size={16} /> {uploading ? 'Subiendo...' : 'Subir foto del equipo ganador'}
           </button>
-          <p className="text-gray-500 text-xs text-center">
+          <p className="text-fg-muted text-xs text-center">
             Mejor una foto <b>horizontal</b> (apaisada), tipo banner — relación ~16:7. Formatos: JPG, PNG o WEBP. Después podés ajustar qué parte se ve.
           </p>
         </div>

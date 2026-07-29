@@ -31,30 +31,30 @@ export function PointsInfoButton() {
           onClick={() => setOpen(false)}
         >
           <div
-            className="w-full max-w-md bg-gray-900 border border-white/10 rounded-2xl p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md bg-surface border border-border rounded-2xl p-5 space-y-4 shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-white font-semibold">Sistema de puntos</h3>
-              <button onClick={() => setOpen(false)} className="text-gray-500 hover:text-white transition-colors">
+              <h3 className="text-fg font-semibold">Sistema de puntos</h3>
+              <button onClick={() => setOpen(false)} className="text-fg-muted hover:text-fg transition-colors">
                 <X size={18} />
               </button>
             </div>
 
-            <p className="text-gray-400 text-sm">
+            <p className="text-fg-muted text-sm">
               El puntaje premia sobre todo la asistencia y el compromiso. Por cada partido finalizado:
             </p>
 
             <ul className="space-y-1.5">
               {RULES.map(r => (
                 <li key={r.label} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-gray-300">{r.label}</span>
-                  <span className={`font-bold shrink-0 ${r.positive ? 'text-emerald-400' : 'text-red-400'}`}>{r.pts}</span>
+                  <span className="text-fg">{r.label}</span>
+                  <span className={`font-bold shrink-0 ${r.positive ? 'text-accent' : 'text-red-400'}`}>{r.pts}</span>
                 </li>
               ))}
             </ul>
 
-            <p className="text-gray-500 text-xs">
+            <p className="text-fg-muted text-xs">
               Estos puntos arman la tabla del evento. Además, se acumulan a nivel global en tu perfil para un futuro ranking.
             </p>
           </div>

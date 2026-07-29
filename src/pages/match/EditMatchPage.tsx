@@ -9,7 +9,7 @@ import type { Database } from '@/types/database.types'
 
 type Match = Database['public']['Tables']['matches']['Row']
 
-const inputClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 focus:bg-white/8 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function EditMatchPage() {
   const { id } = useParams<{ id: string }>()
@@ -77,7 +77,7 @@ export function EditMatchPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <Spinner size={32} />
       </div>
     )
@@ -85,7 +85,7 @@ export function EditMatchPage() {
 
   if (!match) {
     return (
-      <div className="min-h-screen bg-gray-950">
+      <div className="min-h-screen bg-canvas">
         <PageHeader title="Editar partido" />
         <p className="text-red-400 p-4">Partido no encontrado.</p>
       </div>
@@ -93,22 +93,22 @@ export function EditMatchPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen bg-canvas">
       <PageHeader title="Editar partido" />
 
       <div className="px-4 py-6 space-y-4">
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Fecha</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Fecha</label>
           <input type="date" value={matchDate} onChange={e => setMatchDate(e.target.value)} className={inputClass} />
         </div>
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Hora</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Hora</label>
           <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} className={inputClass} />
         </div>
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Duración (minutos)</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Duración (minutos)</label>
           <input
             type="number" min={15} max={300}
             value={duration}
@@ -118,14 +118,14 @@ export function EditMatchPage() {
         </div>
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Horas de espera para invitados</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Horas de espera para invitados</label>
           <input
             type="number" min={0} max={72}
             value={cutoffHours}
             onChange={e => setCutoffHours(e.target.value === '' ? '' : Number(e.target.value))}
             className={inputClass}
           />
-          <p className="text-gray-600 text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados; después entran los de la lista de espera.</p>
+          <p className="text-fg-muted text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados; después entran los de la lista de espera.</p>
         </div>
 
         <LocationAutocomplete value={location} onChange={setLocation} />
@@ -139,7 +139,7 @@ export function EditMatchPage() {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50 text-white font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-emerald-500/20"
+          className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20"
         >
           {saving ? 'Guardando...' : 'Guardar cambios'}
         </button>

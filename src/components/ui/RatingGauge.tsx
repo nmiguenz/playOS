@@ -31,7 +31,7 @@ export function RatingGauge({ value, label = 'Rating' }: { value: number | null;
           {value != null ? value.toFixed(1) : '—'}
         </text>
       </svg>
-      <span className="text-gray-500 text-xs -mt-1">{label}</span>
+      <span className="text-fg-muted text-xs -mt-1">{label}</span>
     </div>
   )
 }

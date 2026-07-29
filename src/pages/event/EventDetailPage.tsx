@@ -248,7 +248,7 @@ export function EventDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <Spinner size={32} />
       </div>
     )
@@ -256,7 +256,7 @@ export function EventDetailPage() {
 
   if (error || !event) {
     return (
-      <div className="min-h-screen bg-gray-950">
+      <div className="min-h-screen bg-canvas">
         <PageHeader title="Evento" />
         <p className="text-red-400 p-4">{error ?? 'Error al cargar el evento.'}</p>
       </div>
@@ -270,7 +270,7 @@ export function EventDetailPage() {
   ].filter(Boolean).join(' · ') || null
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen bg-canvas">
       <EventHeader
         eventName={event.event_name}
         subtitle={subtitle}

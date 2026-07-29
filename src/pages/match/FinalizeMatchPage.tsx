@@ -149,7 +149,7 @@ export function FinalizeMatchPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <Spinner size={32} />
       </div>
     )
@@ -157,7 +157,7 @@ export function FinalizeMatchPage() {
 
   if (!match) {
     return (
-      <div className="min-h-screen bg-gray-950">
+      <div className="min-h-screen bg-canvas">
         <PageHeader title="Finalizar partido" />
         <p className="text-red-400 p-4">Partido no encontrado.</p>
       </div>
@@ -179,37 +179,37 @@ export function FinalizeMatchPage() {
     if (event.start_time) params.set('start_time', event.start_time)
 
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
         <div className="w-full max-w-sm space-y-6">
           <div className="text-center">
             <p className="text-4xl mb-3">🎉</p>
-            <h2 className="text-white text-xl font-bold">Partido finalizado</h2>
-            <p className="text-gray-400 text-sm mt-1">¿Creamos el partido de la próxima fecha?</p>
+            <h2 className="text-fg text-xl font-bold">Partido finalizado</h2>
+            <p className="text-fg-muted text-sm mt-1">¿Creamos el partido de la próxima fecha?</p>
           </div>
 
-          <div className="bg-gray-900 rounded-xl p-4 space-y-2">
-            <p className="text-white font-medium">{event.event_name}</p>
+          <div className="bg-surface rounded-xl p-4 space-y-2">
+            <p className="text-fg font-medium">{event.event_name}</p>
             {nextDate && (
-              <p className="text-gray-400 text-sm capitalize">📅 {nextDateFormatted}</p>
+              <p className="text-fg-muted text-sm capitalize">📅 {nextDateFormatted}</p>
             )}
             {event.start_time && (
-              <p className="text-gray-400 text-sm">🕐 {event.start_time.slice(0, 5)}</p>
+              <p className="text-fg-muted text-sm">🕐 {event.start_time.slice(0, 5)}</p>
             )}
             {event.location_name && (
-              <p className="text-gray-400 text-sm">📍 {event.location_name}</p>
+              <p className="text-fg-muted text-sm">📍 {event.location_name}</p>
             )}
           </div>
 
           <div className="space-y-3">
             <button
               onClick={() => navigate(`/matches/new?${params.toString()}`)}
-              className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl py-3.5 transition-colors"
+              className="w-full bg-accent hover:bg-accent-hover text-on-accent font-semibold rounded-xl py-3.5 transition-colors"
             >
               Crear próximo partido
             </button>
             <button
               onClick={() => navigate(`/matches/${id}`)}
-              className="w-full text-gray-500 hover:text-gray-300 text-sm py-2 transition-colors"
+              className="w-full text-fg-muted hover:text-fg text-sm py-2 transition-colors"
             >
               Ahora no
             </button>
@@ -222,7 +222,7 @@ export function FinalizeMatchPage() {
   // — Ratings step (the organizer's own vote) —
   if (step === 'ratings') {
     return (
-      <div className="min-h-screen bg-gray-950">
+      <div className="min-h-screen bg-canvas">
         <PageHeader title="Valorar jugadores" />
         <div className="px-4 py-6">
           {session && (
@@ -241,33 +241,33 @@ export function FinalizeMatchPage() {
 
   // — Finalize step —
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen bg-canvas">
       <PageHeader title="Finalizar partido" />
 
       <div className="px-4 py-6 space-y-6">
         {/* Auto score */}
-        <div className="bg-gray-900 rounded-xl p-4 text-center">
-          <p className="text-gray-400 text-xs mb-2">RESULTADO REGISTRADO</p>
-          <p className="text-white text-4xl font-bold">
+        <div className="bg-surface rounded-xl p-4 text-center">
+          <p className="text-fg-muted text-xs mb-2">RESULTADO REGISTRADO</p>
+          <p className="text-fg text-4xl font-bold">
             {scoreA} – {scoreB}
           </p>
-          <p className="text-gray-500 text-xs mt-1">A – B</p>
+          <p className="text-fg-muted text-xs mt-1">A – B</p>
         </div>
 
         {/* Manual override */}
         <div className="space-y-3">
-          <p className="text-gray-400 text-sm font-medium">Resultado final</p>
+          <p className="text-fg-muted text-sm font-medium">Resultado final</p>
           <input
             value={finalScore}
             onChange={(e) => setFinalScore(e.target.value)}
             placeholder="2-1"
-            className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+            className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-fg placeholder-gray-500 focus:outline-none focus:border-accent"
           />
         </div>
 
         {/* Winning team */}
         <div className="space-y-3">
-          <p className="text-gray-400 text-sm font-medium">Ganador</p>
+          <p className="text-fg-muted text-sm font-medium">Ganador</p>
           <div className="grid grid-cols-3 gap-2">
             {(['A', 'B', 'draw'] as const).map((opt) => (
               <button
@@ -275,8 +275,8 @@ export function FinalizeMatchPage() {
                 onClick={() => setWinningTeam(opt)}
                 className={`py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   winningTeam === opt
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-gray-800 text-gray-400 hover:text-white'
+                    ? 'bg-accent text-on-accent'
+                    : 'bg-surface-2 text-fg-muted hover:text-fg'
                 }`}
               >
                 {opt === 'A' ? 'Equipo A' : opt === 'B' ? 'Equipo B' : 'Empate'}
@@ -288,12 +288,12 @@ export function FinalizeMatchPage() {
         {/* Absent marking — registered players only */}
         {rateableConfirmed.length > 0 && (
           <div className="space-y-3">
-            <p className="text-gray-400 text-sm font-medium">Marcar ausentes</p>
+            <p className="text-fg-muted text-sm font-medium">Marcar ausentes</p>
             <div className="space-y-2">
               {rateableConfirmed.map((p) => (
                 <label
                   key={p.id}
-                  className="flex items-center gap-3 bg-gray-900 rounded-xl px-4 py-3 cursor-pointer"
+                  className="flex items-center gap-3 bg-surface rounded-xl px-4 py-3 cursor-pointer"
                 >
                   <input
                     type="checkbox"
@@ -301,10 +301,10 @@ export function FinalizeMatchPage() {
                     onChange={() => p.user_id && toggleAbsent(p.user_id)}
                     className="accent-red-500 w-4 h-4"
                   />
-                  <span className="text-white text-sm">
+                  <span className="text-fg text-sm">
                     {p.users!.first_name} {p.users!.last_name}
                   </span>
-                  <span className="text-gray-500 text-xs">@{p.users!.username}</span>
+                  <span className="text-fg-muted text-xs">@{p.users!.username}</span>
                 </label>
               ))}
             </div>
@@ -316,7 +316,7 @@ export function FinalizeMatchPage() {
         <button
           onClick={handleFinalize}
           disabled={submitting}
-          className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold rounded-lg py-3 transition-colors"
+          className="w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-on-accent font-semibold rounded-lg py-3 transition-colors"
         >
           {submitting ? 'Finalizando...' : 'Confirmar resultado'}
         </button>

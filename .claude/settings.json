@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(npx tsc -b 2>&1)",
+      "PowerShell(node \"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\\\\sweep.mjs\")",
+      "PowerShell(npm run build 2>&1)",
+      "PowerShell(npx eslint src 2>&1)",
+      "PowerShell(npx eslint src/pages/home/HomePage.tsx src/components/ui/Sheet.tsx src/components/ui/RatingBadge.tsx 2>&1)",
+      "PowerShell(node -e \"const fs=require\\('fs'\\);for\\(const f of ['src/components/layout/AppHeader.tsx','src/components/layout/BottomNav.tsx','src/pages/calendar/CalendarPage.tsx','src/pages/event/EventsPage.tsx']\\){let s=fs.readFileSync\\(f,'utf8'\\);s=s.replace\\(/import \\\\{ Sheet, Z \\\\} from '@\\\\/components\\\\/ui\\\\/Sheet'/,\\\\\"import { Sheet } from '@/components/ui/Sheet'\\\\nimport { Z } from '@/components/ui/z'\\\\\"\\).replace\\(/import \\\\{ Z \\\\} from '@\\\\/components\\\\/ui\\\\/Sheet'/,\\\\\"import { Z } from '@/components/ui/z'\\\\\"\\);fs.writeFileSync\\(f,s\\)}console.log\\('ok'\\)\")",
+      "PowerShell(npx eslint src 2>&1 | Select-String -Pattern '^\\\\s+\\\\d+:\\\\d+\\\\s+\\(error|warning\\)' | ForEach-Object { \\($_ -split '\\\\s{2,}'\\)[0..2] -join ' | ' })",
+      "PowerShell(git add -A)"
+    ]
+  },
+  "enabledPlugins": {
+    "frontend-design@claude-code-plugins": true
+  }
+}

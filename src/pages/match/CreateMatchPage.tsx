@@ -13,7 +13,7 @@ import type { Database } from '@/types/database.types'
 
 type Event = Database['public']['Tables']['events']['Row']
 
-const inputClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 focus:bg-white/8 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function CreateMatchPage() {
   const navigate = useNavigate()
@@ -240,25 +240,25 @@ export function CreateMatchPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen bg-canvas">
       <PageHeader title="Nuevo partido" />
 
       <form onSubmit={handleSubmit(onSubmit)} className="px-4 py-6 space-y-4">
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Fecha</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Fecha</label>
           <input {...register('match_date')} type="date" className={inputClass} />
           {errors.match_date && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.match_date.message}</p>}
         </div>
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Hora</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Hora</label>
           <input {...register('start_time')} type="time" className={inputClass} />
           {errors.start_time && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.start_time.message}</p>}
         </div>
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Duración (minutos)</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Duración (minutos)</label>
           <input
             {...register('estimated_duration_minutes', { valueAsNumber: true })}
             type="number" placeholder="90" min={15} max={300}
@@ -276,7 +276,7 @@ export function CreateMatchPage() {
         />
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Cupos totales</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Cupos totales</label>
           <input
             {...register('total_slots', { valueAsNumber: true })}
             type="number" placeholder="22" min={2} max={50}
@@ -286,41 +286,41 @@ export function CreateMatchPage() {
         </div>
 
         <div>
-          <label className="block text-gray-500 text-xs mb-1.5 px-1">Horas de espera para invitados (antes del partido)</label>
+          <label className="block text-fg-muted text-xs mb-1.5 px-1">Horas de espera para invitados (antes del partido)</label>
           <input
             {...register('confirm_cutoff_hours', { valueAsNumber: true })}
             type="number" placeholder="6" min={0} max={72}
             className={inputClass}
           />
-          <p className="text-gray-600 text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados a confirmar. Después, entran los de la lista de espera por prioridad.</p>
+          <p className="text-fg-muted text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados a confirmar. Después, entran los de la lista de espera por prioridad.</p>
           {errors.confirm_cutoff_hours && <p className="text-red-400 text-xs mt-1.5 px-1">{errors.confirm_cutoff_hours.message}</p>}
         </div>
 
         {events.length > 0 && (
           <div>
-            <label className="block text-gray-500 text-xs mb-1.5 px-1">Evento (opcional)</label>
+            <label className="block text-fg-muted text-xs mb-1.5 px-1">Evento (opcional)</label>
             <select
               {...register('event_id')}
               defaultValue={preselectedEventId}
               onChange={e => handleEventChange(e.target.value)}
               className={inputClass}
             >
-              <option value="" className="bg-gray-900">Sin evento</option>
+              <option value="" className="bg-surface">Sin evento</option>
               {events.map((e) => (
-                <option key={e.id} value={e.id} className="bg-gray-900">{e.event_name}</option>
+                <option key={e.id} value={e.id} className="bg-surface">{e.event_name}</option>
               ))}
             </select>
           </div>
         )}
 
-        <label className="flex items-center gap-3 bg-white/4 border border-white/6 rounded-xl px-4 py-3 cursor-pointer">
+        <label className="flex items-center gap-3 bg-surface-2 border border-border rounded-xl px-4 py-3 cursor-pointer">
           <input
             type="checkbox"
             checked={willPlay}
             onChange={(e) => setWillPlay(e.target.checked)}
             className="accent-emerald-500 w-4 h-4"
           />
-          <span className="text-white text-sm">¿Vas a jugar en este partido?</span>
+          <span className="text-fg text-sm">¿Vas a jugar en este partido?</span>
         </label>
 
         {serverError && (
@@ -332,7 +332,7 @@ export function CreateMatchPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50 text-white font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-emerald-500/20"
+          className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20"
         >
           {isSubmitting ? 'Creando...' : 'Crear partido'}
         </button>

@@ -17,7 +17,7 @@ export function Spinner({ size = 32, className = '' }: { size?: number; classNam
 // Spinner centrado a pantalla completa (estados de carga de página).
 export function FullScreenSpinner() {
   return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+    <div className="min-h-screen bg-canvas flex items-center justify-center">
       <Spinner size={48} />
     </div>
   )

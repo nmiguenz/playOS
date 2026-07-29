@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 
 const GOOGLE_KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY as string
 
-const inputClass = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 focus:bg-white/8 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export interface LocationValue {
   location_name: string
@@ -148,11 +148,11 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
   return (
     <>
       <div className="relative">
-        <label className="block text-gray-500 text-xs mb-1.5 px-1">
-          {nameLabel} <span className="text-gray-600">(opcional)</span>
+        <label className="block text-fg-muted text-xs mb-1.5 px-1">
+          {nameLabel} <span className="text-fg-muted">(opcional)</span>
         </label>
         <div className="relative">
-          <MapPin size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600 pointer-events-none" />
+          <MapPin size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted pointer-events-none" />
           <input
             value={value.location_name}
             onChange={(e) => handleNameChange(e.target.value)}
@@ -164,22 +164,22 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
         </div>
 
         {showSuggestions && (
-          <ul className="absolute z-20 left-0 right-0 mt-1 bg-gray-900 border border-white/10 rounded-xl overflow-hidden shadow-2xl">
+          <ul className="absolute z-20 left-0 right-0 mt-1 bg-surface border border-border rounded-xl overflow-hidden shadow-2xl">
             {suggestions.map((s) => (
               <li
                 key={s.kind === 'local' ? s.id : s.placeId}
                 onMouseDown={() => handleSelect(s)}
-                className="px-4 py-3 cursor-pointer hover:bg-white/5 border-b border-white/5 last:border-0"
+                className="px-4 py-3 cursor-pointer hover:bg-surface-2 border-b border-border last:border-0"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-white text-sm font-medium truncate">
+                  <p className="text-fg text-sm font-medium truncate">
                     {s.kind === 'local' ? s.name : s.mainText}
                   </p>
                   {s.kind === 'local' && (
-                    <span className="shrink-0 text-emerald-400/80 text-[10px] font-medium">guardado</span>
+                    <span className="shrink-0 text-accent/80 text-[10px] font-medium">guardado</span>
                   )}
                 </div>
-                <p className="text-gray-500 text-xs mt-0.5 truncate">
+                <p className="text-fg-muted text-xs mt-0.5 truncate">
                   {s.kind === 'local' ? s.address : s.secondaryText}
                 </p>
               </li>
@@ -189,7 +189,7 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
       </div>
 
       <div>
-        <label className="block text-gray-500 text-xs mb-1.5 px-1">Dirección</label>
+        <label className="block text-fg-muted text-xs mb-1.5 px-1">Dirección</label>
         <input
           value={value.location_address}
           onChange={(e) => handleAddressChange(e.target.value)}

@@ -52,27 +52,29 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  created: 'bg-emerald-500/20 text-emerald-400',
+  created: 'bg-accent/20 text-accent',
   full: 'bg-yellow-500/20 text-yellow-400',
-  in_progress: 'bg-blue-500/20 text-blue-400',
-  finished: 'bg-gray-500/20 text-gray-400',
+  in_progress: 'bg-blue-500/20 text-team-a',
+  finished: 'bg-gray-500/20 text-fg-muted',
   cancelled: 'bg-red-500/20 text-red-400',
 }
 
+// El estado usa la misma palabra que el botón: se dice "Voy", así que el estado
+// es "Va". "Rechazó" sonaba a trámite y confundía.
 const ATTENDANCE_LABEL: Record<string, string> = {
-  invited: 'Invitado',
-  confirmed: 'Confirmado',
-  declined: 'Rechazó',
-  absent: 'Ausente',
+  invited: 'Falta responder',
+  confirmed: 'Va',
+  declined: 'No va',
+  absent: 'Faltó',
   waitlist: 'En espera',
 }
 
 const ATTENDANCE_COLOR: Record<string, string> = {
   invited: 'text-yellow-400',
-  confirmed: 'text-emerald-400',
+  confirmed: 'text-accent',
   declined: 'text-red-400',
-  absent: 'text-gray-400',
-  waitlist: 'text-orange-400',
+  absent: 'text-fg-muted',
+  waitlist: 'text-team-b',
 }
 
 // Display grouping: confirmed first, then invited, waitlist, declined, absent
@@ -647,7 +649,7 @@ export function MatchDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <Spinner size={32} />
       </div>
     )
@@ -655,7 +657,7 @@ export function MatchDetailPage() {
 
   if (error || !match) {
     return (
-      <div className="min-h-screen bg-gray-950">
+      <div className="min-h-screen bg-canvas">
         <PageHeader title="Partido" />
         <p className="text-red-400 p-4">{error ?? 'Error al cargar el partido.'}</p>
       </div>
@@ -831,13 +833,13 @@ export function MatchDetailPage() {
     : []
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen bg-canvas">
       <PageHeader
         title="Detalle del partido"
         rightAction={canManage ? (
           <button
             onClick={() => navigate(`/matches/${match.id}/edit`)}
-            className="text-gray-400 hover:text-white transition-colors p-1"
+            className="text-fg-muted hover:text-fg transition-colors p-1"
             title="Editar partido"
           >
             <Settings size={20} />
@@ -868,7 +870,7 @@ export function MatchDetailPage() {
         {showLowAttendanceWarning && isOrganizer && confirmedCount < minRequired && (
           <div className="bg-yellow-500/10 border border-yellow-500/25 rounded-2xl p-4 space-y-3">
             <p className="text-yellow-300 text-sm font-semibold">Pocos jugadores confirmados</p>
-            <p className="text-gray-300 text-sm">
+            <p className="text-fg text-sm">
               Faltan menos de 30 minutos y solo hay {confirmedCount} de {match.total_slots} confirmados
               (mínimo recomendado: {minRequired}). ¿Qué hacés?
             </p>
@@ -886,7 +888,7 @@ export function MatchDetailPage() {
               </button>
               <button
                 onClick={() => setShowLowAttendanceWarning(false)}
-                className="flex-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-sm font-semibold rounded-xl py-2.5 transition-colors"
+                className="flex-1 bg-accent/20 hover:bg-accent-hover/30 text-accent text-sm font-semibold rounded-xl py-2.5 transition-colors"
               >
                 Jugar igual
               </button>
@@ -901,23 +903,23 @@ export function MatchDetailPage() {
 
         {/* Match info (solo cuando NO está finalizado; finalizado lo muestra al pie) */}
         {!isFinished && (
-        <div className="bg-gray-900 rounded-xl p-4 space-y-3">
-          <div className="flex items-center gap-2 text-gray-300">
+        <div className="bg-surface rounded-xl p-4 space-y-3">
+          <div className="flex items-center gap-2 text-fg">
             <span className="text-lg">📅</span>
             <span className="capitalize">{formatMatchDate(match.match_date)}</span>
           </div>
-          <div className="flex items-center gap-2 text-gray-300">
+          <div className="flex items-center gap-2 text-fg">
             <span className="text-lg">🕐</span>
             <span>{formatTime(match.start_time)} · {match.estimated_duration_minutes} min</span>
           </div>
           <div className="flex items-start gap-2">
             <span className="text-lg mt-0.5">📍</span>
             <div>
-              <p className="text-gray-300 font-medium">
+              <p className="text-fg font-medium">
                 {match.location_name ?? match.location_address}
               </p>
               {match.location_name && match.location_address && (
-                <p className="text-gray-500 text-sm mt-0.5">{match.location_address}</p>
+                <p className="text-fg-muted text-sm mt-0.5">{match.location_address}</p>
               )}
               {(match.location_name || match.location_address) && (
                 <a
@@ -928,7 +930,7 @@ export function MatchDetailPage() {
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 text-sm mt-1.5 transition-colors"
+                  className="inline-flex items-center gap-1 text-accent hover:text-accent text-sm mt-1.5 transition-colors"
                 >
                   <MapPin size={13} /> Cómo llegar
                 </a>
@@ -936,7 +938,7 @@ export function MatchDetailPage() {
             </div>
           </div>
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-gray-300">
+            <div className="flex items-center gap-2 text-fg">
               <span className="text-lg">👥</span>
               <span>{confirmedCount} / {match.total_slots} confirmados</span>
             </div>
@@ -950,7 +952,7 @@ export function MatchDetailPage() {
                     min={2}
                     max={50}
                     step={2}
-                    className="w-16 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-white text-sm text-center focus:outline-none focus:border-emerald-500"
+                    className="w-16 bg-surface-2 border border-border rounded-lg px-2 py-1 text-fg text-sm text-center focus:outline-none focus:border-accent"
                   />
                   <button
                     onClick={() => typeof newSlots === 'number' && handleChangeSlots(newSlots)}
@@ -962,13 +964,13 @@ export function MatchDetailPage() {
                       newSlots < confirmedCount ||
                       newSlots === match.total_slots
                     }
-                    className="text-xs text-emerald-400 hover:text-emerald-300 disabled:opacity-40 transition-colors font-medium"
+                    className="text-xs text-accent hover:text-accent disabled:opacity-40 transition-colors font-medium"
                   >
                     {savingSlots ? '...' : 'OK'}
                   </button>
                   <button
                     onClick={() => { setEditingSlots(false); setNewSlots('') }}
-                    className="text-xs text-gray-500 hover:text-gray-400 transition-colors"
+                    className="text-xs text-fg-muted hover:text-fg-muted transition-colors"
                   >
                     ✕
                   </button>
@@ -976,7 +978,7 @@ export function MatchDetailPage() {
               ) : (
                 <button
                   onClick={() => { setEditingSlots(true); setNewSlots(match.total_slots) }}
-                  className="text-xs text-gray-500 hover:text-emerald-400 transition-colors"
+                  className="text-xs text-fg-muted hover:text-accent transition-colors"
                 >
                   Modificar cupos
                 </button>
@@ -990,11 +992,11 @@ export function MatchDetailPage() {
         {isFinished && (
           <div className="space-y-4">
             {/* Resultado final — ganador resaltado (el "ganó X" ya está en el banner) */}
-            <div className="bg-gradient-to-b from-gray-900 to-gray-900/50 border border-white/5 rounded-2xl p-4">
+            <div className="bg-gradient-to-b from-gray-900 to-gray-900/50 border border-border rounded-2xl p-4">
               <div className="flex items-center justify-center gap-3">
-                <span className={`flex-1 text-right text-sm font-bold truncate ${match.winning_team === 'A' ? 'text-yellow-300' : 'text-gray-400'}`}>{teamName('A', match.team_a_name, match.team_b_name)}</span>
-                <span className="text-white text-4xl font-extrabold tabular-nums">{finalA}<span className="text-gray-600 mx-1.5">-</span>{finalB}</span>
-                <span className={`flex-1 text-left text-sm font-bold truncate ${match.winning_team === 'B' ? 'text-yellow-300' : 'text-gray-400'}`}>{teamName('B', match.team_a_name, match.team_b_name)}</span>
+                <span className={`flex-1 text-right text-sm font-bold truncate ${match.winning_team === 'A' ? 'text-yellow-300' : 'text-fg-muted'}`}>{teamName('A', match.team_a_name, match.team_b_name)}</span>
+                <span className="text-fg text-4xl font-extrabold tabular-nums">{finalA}<span className="text-fg-muted mx-1.5">-</span>{finalB}</span>
+                <span className={`flex-1 text-left text-sm font-bold truncate ${match.winning_team === 'B' ? 'text-yellow-300' : 'text-fg-muted'}`}>{teamName('B', match.team_a_name, match.team_b_name)}</span>
               </div>
             </div>
 
@@ -1004,19 +1006,19 @@ export function MatchDetailPage() {
                 {/* Goleador(es) del partido */}
                 {topScorerLines.length > 0 && (
                   <div className="bg-gradient-to-br from-orange-500/20 to-amber-600/10 border border-orange-500/40 rounded-xl p-3 flex flex-col">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-orange-300 text-center mb-2">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-team-b text-center mb-2">
                       ⚽ {topScorerLines.length > 1 ? 'Goleadores' : 'Goleador'}
                     </span>
                     <div className="flex-1 flex flex-col justify-around gap-3">
                       {topScorerLines.map(s => (
                         <div key={s.key} className="flex flex-col items-center text-center gap-1.5">
-                          <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border-2 border-orange-500/60">
+                          <div className="w-16 h-16 rounded-full overflow-hidden bg-surface-2 flex items-center justify-center border-2 border-orange-500/60">
                             {s.participant && participantPhoto(s.participant)
                               ? <img src={participantPhoto(s.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                              : <span className="text-white text-base font-bold">{s.participant ? participantInitials(s.participant) : '⚽'}</span>}
+                              : <span className="text-fg text-base font-bold">{s.participant ? participantInitials(s.participant) : '⚽'}</span>}
                           </div>
-                          <p className="text-white text-base font-bold leading-tight">{s.name}</p>
-                          <p className="text-orange-300 text-sm font-semibold">{s.count} {s.count === 1 ? 'gol' : 'goles'}</p>
+                          <p className="text-fg text-base font-bold leading-tight">{s.name}</p>
+                          <p className="text-team-b text-sm font-semibold">{s.count} {s.count === 1 ? 'gol' : 'goles'}</p>
                         </div>
                       ))}
                     </div>
@@ -1031,21 +1033,21 @@ export function MatchDetailPage() {
                     <div className="flex-1 flex flex-col justify-around gap-3">
                       {mvps.map(m => (
                         <div key={m.participant.id} className="flex flex-col items-center text-center gap-1.5">
-                          <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border-2 border-violet-500/60">
+                          <div className="w-16 h-16 rounded-full overflow-hidden bg-surface-2 flex items-center justify-center border-2 border-violet-500/60">
                             {participantPhoto(m.participant)
                               ? <img src={participantPhoto(m.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                              : <span className="text-white text-base font-bold">{participantInitials(m.participant)}</span>}
+                              : <span className="text-fg text-base font-bold">{participantInitials(m.participant)}</span>}
                           </div>
-                          <p className="text-white text-base font-bold leading-tight">{participantFullName(m.participant)}</p>
+                          <p className="text-fg text-base font-bold leading-tight">{participantFullName(m.participant)}</p>
                           <p className="text-violet-300 text-sm font-semibold">{m.avg.toFixed(1)} ★ · {m.count} voto{m.count !== 1 ? 's' : ''}</p>
                         </div>
                       ))}
                     </div>
                   </div>
                 ) : (eligible > 0 && (
-                  <div className="bg-gray-900 border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center text-center gap-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">⭐ MVP</span>
-                    <p className="text-gray-400 text-xs leading-snug">Se revela cuando vote más del 50% ({votedCount}/{eligible}).</p>
+                  <div className="bg-surface border border-border rounded-xl p-3 flex flex-col items-center justify-center text-center gap-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">⭐ MVP</span>
+                    <p className="text-fg-muted text-xs leading-snug">Se revela cuando vote más del 50% ({votedCount}/{eligible}).</p>
                   </div>
                 ))}
               </div>
@@ -1053,30 +1055,30 @@ export function MatchDetailPage() {
 
             {/* Goleadores — Local a la izquierda, Visitante a la derecha */}
             {scorers.length > 0 && (
-              <div className="bg-gray-900 rounded-xl p-4">
-                <p className="text-gray-500 text-xs font-medium mb-2">Goleadores</p>
+              <div className="bg-surface rounded-xl p-4">
+                <p className="text-fg-muted text-xs font-medium mb-2">Goleadores</p>
                 <div className="grid grid-cols-2 gap-x-3">
                   <div className="space-y-1.5">
-                    <p className="text-blue-400 text-[11px] font-semibold mb-1 truncate">{teamName('A', match.team_a_name, match.team_b_name)}</p>
+                    <p className="text-team-a text-[11px] font-semibold mb-1 truncate">{teamName('A', match.team_a_name, match.team_b_name)}</p>
                     {scorers.filter(s => s.team === 'A').map(s => (
                       <div key={s.key} className="text-sm">
-                        <span className="text-white">⚽ {s.name}</span>
+                        <span className="text-fg">⚽ {s.name}</span>
                         {s.minutes.length > 0 && (
-                          <span className="text-gray-500 text-xs"> {s.minutes.map(m => `${m}'`).join(', ')}</span>
+                          <span className="text-fg-muted text-xs"> {s.minutes.map(m => `${m}'`).join(', ')}</span>
                         )}
-                        {s.count > 1 && <span className="text-gray-400 text-xs"> ×{s.count}</span>}
+                        {s.count > 1 && <span className="text-fg-muted text-xs"> ×{s.count}</span>}
                       </div>
                     ))}
                   </div>
                   <div className="space-y-1.5 text-right">
-                    <p className="text-orange-400 text-[11px] font-semibold mb-1 truncate">{teamName('B', match.team_a_name, match.team_b_name)}</p>
+                    <p className="text-team-b text-[11px] font-semibold mb-1 truncate">{teamName('B', match.team_a_name, match.team_b_name)}</p>
                     {scorers.filter(s => s.team === 'B').map(s => (
                       <div key={s.key} className="text-sm">
-                        {s.count > 1 && <span className="text-gray-400 text-xs">×{s.count} </span>}
+                        {s.count > 1 && <span className="text-fg-muted text-xs">×{s.count} </span>}
                         {s.minutes.length > 0 && (
-                          <span className="text-gray-500 text-xs">{s.minutes.map(m => `${m}'`).join(', ')} </span>
+                          <span className="text-fg-muted text-xs">{s.minutes.map(m => `${m}'`).join(', ')} </span>
                         )}
-                        <span className="text-white">{s.name} ⚽</span>
+                        <span className="text-fg">{s.name} ⚽</span>
                       </div>
                     ))}
                   </div>
@@ -1086,7 +1088,7 @@ export function MatchDetailPage() {
 
             {/* Gráficos */}
             {goals.length > 0 && (
-              <div className="bg-gray-900 rounded-xl p-4 space-y-4">
+              <div className="bg-surface rounded-xl p-4 space-y-4">
                 <GoalTimeline goals={goals} totalMin={match.estimated_duration_minutes} teamAName={teamName('A', match.team_a_name, match.team_b_name)} teamBName={teamName('B', match.team_a_name, match.team_b_name)} />
                 <ScoreEvolution goals={goals} totalMin={match.estimated_duration_minutes} teamAName={teamName('A', match.team_a_name, match.team_b_name)} teamBName={teamName('B', match.team_a_name, match.team_b_name)} />
               </div>
@@ -1094,35 +1096,35 @@ export function MatchDetailPage() {
 
             {/* Tabla de puntos del partido */}
             {pointsRows.length > 0 && (
-              <div className="bg-gray-900 rounded-xl overflow-hidden">
+              <div className="bg-surface rounded-xl overflow-hidden">
                 <div className="flex items-center gap-1.5 px-4 pt-3 pb-1">
-                  <h3 className="text-white font-semibold text-sm">Puntos del partido</h3>
+                  <h3 className="text-fg font-semibold text-sm">Puntos del partido</h3>
                   <PointsInfoButton />
                 </div>
-                <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto_auto_auto] gap-x-2 px-3 py-2 border-b border-gray-800">
-                  <span className="text-gray-500 text-[10px] font-medium">Jugador</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-7">PTS</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-6">ASI</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-5">G</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-5">E</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-5">P</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-6">GOL</span>
-                  <span className="text-gray-500 text-[10px] font-medium text-right w-7">MVP</span>
+                <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto_auto_auto] gap-x-2 px-3 py-2 border-b border-border">
+                  <span className="text-fg-muted text-[10px] font-medium">Jugador</span>
+                  <span className="text-fg-muted text-[10px] font-medium text-right w-7">PTS</span>
+                  <span className="text-fg-muted text-[10px] font-medium text-right w-6">ASI</span>
+                  <span className="text-fg-muted text-[10px] font-medium text-right w-5">G</span>
+                  <span className="text-fg-muted text-[10px] font-medium text-right w-5">E</span>
+                  <span className="text-fg-muted text-[10px] font-medium text-right w-5">P</span>
+                  <span className="text-fg-muted text-[10px] font-medium text-right w-6">GOL</span>
+                  <span className="text-fg-muted text-[10px] font-medium text-right w-7">MVP</span>
                 </div>
                 {pointsRows.map(({ p, bd }) => {
                   const outcome = p.attendance_status === 'confirmed' && match.winning_team && p.team
                     ? (match.winning_team === 'draw' ? 'E' : match.winning_team === p.team ? 'G' : 'P')
                     : null
                   return (
-                    <div key={p.id} className="grid grid-cols-[1fr_auto_auto_auto_auto_auto_auto_auto] gap-x-2 px-3 py-2.5 border-b border-gray-800/40 last:border-0 items-center">
-                      <span className="text-white text-xs font-medium truncate">{participantFullName(p)}</span>
-                      <span className="text-emerald-400 text-xs font-bold text-right w-7">{bd.total > 0 ? `+${bd.total}` : bd.total}</span>
-                      <span className="text-gray-300 text-xs text-right w-6">{bd.asist || (bd.penal ? bd.penal : '—')}</span>
-                      <span className="text-gray-300 text-xs text-right w-5">{outcome === 'G' ? bd.resultado : '—'}</span>
-                      <span className="text-gray-300 text-xs text-right w-5">{outcome === 'E' ? bd.resultado : '—'}</span>
-                      <span className="text-gray-300 text-xs text-right w-5">{outcome === 'P' ? bd.resultado : '—'}</span>
-                      <span className="text-gray-300 text-xs text-right w-6">{bd.goleador || '—'}</span>
-                      <span className="text-gray-300 text-xs text-right w-7">{bd.mvp || '—'}</span>
+                    <div key={p.id} className="grid grid-cols-[1fr_auto_auto_auto_auto_auto_auto_auto] gap-x-2 px-3 py-2.5 border-b border-border/40 last:border-0 items-center">
+                      <span className="text-fg text-xs font-medium truncate">{participantFullName(p)}</span>
+                      <span className="text-accent text-xs font-bold text-right w-7">{bd.total > 0 ? `+${bd.total}` : bd.total}</span>
+                      <span className="text-fg text-xs text-right w-6">{bd.asist || (bd.penal ? bd.penal : '—')}</span>
+                      <span className="text-fg text-xs text-right w-5">{outcome === 'G' ? bd.resultado : '—'}</span>
+                      <span className="text-fg text-xs text-right w-5">{outcome === 'E' ? bd.resultado : '—'}</span>
+                      <span className="text-fg text-xs text-right w-5">{outcome === 'P' ? bd.resultado : '—'}</span>
+                      <span className="text-fg text-xs text-right w-6">{bd.goleador || '—'}</span>
+                      <span className="text-fg text-xs text-right w-7">{bd.mvp || '—'}</span>
                     </div>
                   )
                 })}
@@ -1132,7 +1134,7 @@ export function MatchDetailPage() {
             {/* Mejores de cada equipo (gated por 50%) */}
             {eligible > 0 && (
               revealed ? (
-                <div className="bg-gray-900 rounded-xl p-4">
+                <div className="bg-surface rounded-xl p-4">
                   <TeamRatings
                     teamAName={teamName('A', match.team_a_name, match.team_b_name)}
                     teamBName={teamName('B', match.team_a_name, match.team_b_name)}
@@ -1141,9 +1143,9 @@ export function MatchDetailPage() {
                   />
                 </div>
               ) : (
-                <div className="bg-gray-900 rounded-xl p-4 text-center">
-                  <p className="text-gray-300 text-sm">Las valoraciones se mostrarán cuando vote más del 50% de los jugadores.</p>
-                  <p className="text-gray-500 text-xs mt-1">Votaron {votedCount} de {eligible}.</p>
+                <div className="bg-surface rounded-xl p-4 text-center">
+                  <p className="text-fg text-sm">Las valoraciones se mostrarán cuando vote más del 50% de los jugadores.</p>
+                  <p className="text-fg-muted text-xs mt-1">Votaron {votedCount} de {eligible}.</p>
                 </div>
               )
             )}
@@ -1153,14 +1155,14 @@ export function MatchDetailPage() {
               iHaveVoted ? (
                 <button
                   onClick={() => setShowVoting(true)}
-                  className="w-full text-emerald-400 hover:text-emerald-300 text-sm font-medium py-2 transition-colors"
+                  className="w-full text-accent hover:text-accent text-sm font-medium py-2 transition-colors"
                 >
                   Editar mis votos
                 </button>
               ) : (
                 <button
                   onClick={() => setShowVoting(true)}
-                  className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-white font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-emerald-500/20"
+                  className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20"
                 >
                   Valorar jugadores
                 </button>
@@ -1169,11 +1171,11 @@ export function MatchDetailPage() {
 
             {/* Votación cerrada (pasaron 24 h) */}
             {iAmEligibleVoter && !votingOpen && (
-              <div className="bg-gray-900 border border-white/5 rounded-xl p-3 text-center">
+              <div className="bg-surface border border-border rounded-xl p-3 text-center">
                 {iHaveVoted ? (
-                  <p className="text-gray-400 text-sm">La votación cerró.</p>
+                  <p className="text-fg-muted text-sm">La votación cerró.</p>
                 ) : (
-                  <p className="text-gray-300 text-sm">La votación cerró. No llegaste a votar este partido.</p>
+                  <p className="text-fg text-sm">La votación cerró. No llegaste a votar este partido.</p>
                 )}
               </div>
             )}
@@ -1192,15 +1194,15 @@ export function MatchDetailPage() {
             <button
               onClick={() => handleAttendance(myParticipant!.id, 'confirmed')}
               disabled={responding}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50 text-white font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-emerald-500/20"
+              className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20"
             >
-              {responding ? 'Confirmando...' : 'Confirmar asistencia'}
+              {responding ? 'Guardando…' : 'Voy'}
             </button>
             {myParticipant?.attendance_status === 'invited' && (
               <button
                 onClick={() => handleAttendance(myParticipant!.id, 'declined')}
                 disabled={responding}
-                className="w-full border border-gray-700 hover:border-red-500 text-gray-400 hover:text-red-400 disabled:opacity-50 text-sm rounded-xl py-2.5 transition-colors"
+                className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 disabled:opacity-50 text-sm rounded-xl py-2.5 transition-colors"
               >
                 No voy
               </button>
@@ -1211,8 +1213,8 @@ export function MatchDetailPage() {
         {/* Match-time prompt — solo aparece desde 15 min antes de la hora fijada */}
         {canManage && canStart && (
           <div className="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-4 space-y-3">
-            <p className="text-blue-300 text-sm font-semibold">Es la hora del partido</p>
-            <p className="text-gray-300 text-sm">¿Ya empezó? Iniciá el partido para registrar los goles en vivo.</p>
+            <p className="text-team-a text-sm font-semibold">Es la hora del partido</p>
+            <p className="text-fg text-sm">¿Ya empezó? Iniciá el partido para registrar los goles en vivo.</p>
             <button
               onClick={handleStartMatch}
               disabled={confirmedCount < 2}
@@ -1272,28 +1274,28 @@ export function MatchDetailPage() {
           }
 
           return (
-            <div className="bg-gray-900 rounded-xl p-4 space-y-4">
-              <h3 className="text-white font-semibold text-sm">🔎 La previa</h3>
+            <div className="bg-surface rounded-xl p-4 space-y-4">
+              <h3 className="text-fg font-semibold text-sm">🔎 La previa</h3>
 
               {/* Expectativa + composición */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="bg-white/4 border border-white/8 rounded-xl p-3">
-                  <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold">Expectativa de goles</p>
+                <div className="bg-surface-2 border border-border rounded-xl p-3">
+                  <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold">Expectativa de goles</p>
                   {insights.avgGoalsPerMatch != null && insights.totalFinishedMatches >= 3 ? (
                     <>
-                      <p className="text-white text-2xl font-bold mt-1">{insights.avgGoalsPerMatch.toFixed(1)}</p>
-                      <p className="text-gray-500 text-[11px]">goles por partido ({insights.totalFinishedMatches})</p>
+                      <p className="text-fg text-2xl font-bold mt-1">{insights.avgGoalsPerMatch.toFixed(1)}</p>
+                      <p className="text-fg-muted text-[11px]">goles por partido ({insights.totalFinishedMatches})</p>
                     </>
                   ) : (
-                    <p className="text-gray-400 text-xs mt-1">Pocos datos aún.</p>
+                    <p className="text-fg-muted text-xs mt-1">Pocos datos aún.</p>
                   )}
                 </div>
-                <div className="bg-white/4 border border-white/8 rounded-xl p-3">
-                  <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold">Composición</p>
+                <div className="bg-surface-2 border border-border rounded-xl p-3">
+                  <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold">Composición</p>
                   <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
                     <span className="bg-yellow-500/15 text-yellow-300 px-1.5 py-0.5 rounded">ARQ {posCounts.goalkeeper}</span>
-                    <span className="bg-blue-500/15 text-blue-300 px-1.5 py-0.5 rounded">DEF {posCounts.defender}</span>
-                    <span className="bg-emerald-500/15 text-emerald-300 px-1.5 py-0.5 rounded">MED {posCounts.midfielder}</span>
+                    <span className="bg-blue-500/15 text-team-a px-1.5 py-0.5 rounded">DEF {posCounts.defender}</span>
+                    <span className="bg-accent/15 text-accent px-1.5 py-0.5 rounded">MED {posCounts.midfielder}</span>
                     <span className="bg-red-500/15 text-red-300 px-1.5 py-0.5 rounded">DEL {posCounts.forward}</span>
                   </div>
                   {posCounts.goalkeeper === 0 && (
@@ -1306,20 +1308,20 @@ export function MatchDetailPage() {
               {(topScorers.length > 0 || topFiguras.length > 0) && (
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-gradient-to-br from-orange-500/15 to-amber-600/5 border border-orange-500/30 rounded-xl p-3">
-                    <p className="text-orange-300 text-[10px] uppercase tracking-wide font-semibold mb-2">⚽ Goleadores</p>
+                    <p className="text-team-b text-[10px] uppercase tracking-wide font-semibold mb-2">⚽ Goleadores</p>
                     {topScorers.length > 0 ? (
                       <ul className="space-y-1.5">
                         {topScorers.map(s => {
                           const p = userById(s.user_id)
                           return (
                             <li key={s.user_id} className="flex items-center justify-between gap-2 text-xs">
-                              <span className="text-white truncate">{p ? participantShortName(p) : '—'}</span>
-                              <span className="text-orange-300 font-semibold shrink-0">{s.goals}</span>
+                              <span className="text-fg truncate">{p ? participantShortName(p) : '—'}</span>
+                              <span className="text-team-b font-semibold shrink-0">{s.goals}</span>
                             </li>
                           )
                         })}
                       </ul>
-                    ) : <p className="text-gray-500 text-xs">Sin datos.</p>}
+                    ) : <p className="text-fg-muted text-xs">Sin datos.</p>}
                   </div>
                   <div className="bg-gradient-to-br from-violet-500/15 to-purple-700/5 border border-violet-500/30 rounded-xl p-3">
                     <p className="text-violet-300 text-[10px] uppercase tracking-wide font-semibold mb-2">⭐ Figuras</p>
@@ -1329,13 +1331,13 @@ export function MatchDetailPage() {
                           const p = userById(f.user_id)
                           return (
                             <li key={f.user_id} className="flex items-center justify-between gap-2 text-xs">
-                              <span className="text-white truncate">{p ? participantShortName(p) : '—'}</span>
+                              <span className="text-fg truncate">{p ? participantShortName(p) : '—'}</span>
                               <span className="text-violet-300 font-semibold shrink-0">{f.avg.toFixed(1)}</span>
                             </li>
                           )
                         })}
                       </ul>
-                    ) : <p className="text-gray-500 text-xs">Necesita más votos.</p>}
+                    ) : <p className="text-fg-muted text-xs">Necesita más votos.</p>}
                   </div>
                 </div>
               )}
@@ -1349,29 +1351,29 @@ export function MatchDetailPage() {
                   { label: 'Puntos', a: ptsOf(aId), b: ptsOf(bId), fmt: n => `${n}` },
                 ]
                 return (
-                  <div className="bg-white/4 border border-white/8 rounded-xl p-3">
-                    <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold mb-2">
+                  <div className="bg-surface-2 border border-border rounded-xl p-3">
+                    <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold mb-2">
                       Cara a cara · {teamsFormedNow ? 'mejor de cada equipo' : 'top 2 del evento (cambia al armar los equipos)'}
                     </p>
                     <div className="flex items-center justify-between gap-2 mb-3">
                       {[duelA, duelB].map((pl, i) => (
                         <div key={i} className={`flex flex-col items-center gap-1 text-center min-w-0 flex-1 ${i === 1 ? 'order-3' : ''}`}>
-                          <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center border border-white/15">
+                          <div className="w-12 h-12 rounded-full overflow-hidden bg-surface-2 flex items-center justify-center border border-border">
                             {participantPhoto(pl!)
                               ? <img src={participantPhoto(pl!)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                              : <span className="text-white text-xs font-bold">{participantInitials(pl!)}</span>}
+                              : <span className="text-fg text-xs font-bold">{participantInitials(pl!)}</span>}
                           </div>
-                          <span className="text-white text-xs font-semibold truncate max-w-full">{participantShortName(pl!)}</span>
+                          <span className="text-fg text-xs font-semibold truncate max-w-full">{participantShortName(pl!)}</span>
                         </div>
                       ))}
-                      <span className="order-2 text-gray-500 text-lg shrink-0">⚔</span>
+                      <span className="order-2 text-fg-muted text-lg shrink-0">⚔</span>
                     </div>
                     <div className="space-y-1">
                       {rows.map(r => (
                         <div key={r.label} className="grid grid-cols-3 items-center text-xs">
-                          <span className={`text-left font-semibold ${r.a >= r.b ? 'text-emerald-400' : 'text-gray-400'}`}>{r.fmt(r.a)}</span>
-                          <span className="text-center text-gray-500 text-[10px] uppercase">{r.label}</span>
-                          <span className={`text-right font-semibold ${r.b >= r.a ? 'text-emerald-400' : 'text-gray-400'}`}>{r.fmt(r.b)}</span>
+                          <span className={`text-left font-semibold ${r.a >= r.b ? 'text-accent' : 'text-fg-muted'}`}>{r.fmt(r.a)}</span>
+                          <span className="text-center text-fg-muted text-[10px] uppercase">{r.label}</span>
+                          <span className={`text-right font-semibold ${r.b >= r.a ? 'text-accent' : 'text-fg-muted'}`}>{r.fmt(r.b)}</span>
                         </div>
                       ))}
                     </div>
@@ -1382,16 +1384,16 @@ export function MatchDetailPage() {
               {/* Balance simple: solo si el evento no llega al umbral del armado
                   equilibrado (si llega, manda el TeamBalancePanel de la cancha). */}
               {teamsFormedNow && !balanced && (
-                <div className="bg-white/4 border border-white/8 rounded-xl p-3">
-                  <p className="text-gray-500 text-[10px] uppercase tracking-wide font-semibold mb-2">Balance de equipos</p>
+                <div className="bg-surface-2 border border-border rounded-xl p-3">
+                  <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold mb-2">Balance de equipos</p>
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div>
-                      <p className="text-blue-300 font-semibold truncate">{nameA}</p>
-                      <p className="text-gray-300">⭐ {avgA != null ? avgA.toFixed(1) : '—'} · <span className="text-emerald-400 font-semibold">{ptsA}</span> pts</p>
+                      <p className="text-team-a font-semibold truncate">{nameA}</p>
+                      <p className="text-fg">⭐ {avgA != null ? avgA.toFixed(1) : '—'} · <span className="text-accent font-semibold">{ptsA}</span> pts</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-orange-300 font-semibold truncate">{nameB}</p>
-                      <p className="text-gray-300"><span className="text-emerald-400 font-semibold">{ptsB}</span> pts · ⭐ {avgB != null ? avgB.toFixed(1) : '—'}</p>
+                      <p className="text-team-b font-semibold truncate">{nameB}</p>
+                      <p className="text-fg"><span className="text-accent font-semibold">{ptsB}</span> pts · ⭐ {avgB != null ? avgB.toFixed(1) : '—'}</p>
                     </div>
                   </div>
                 </div>
@@ -1402,15 +1404,15 @@ export function MatchDetailPage() {
 
         {/* Team formation — below the general detail */}
         {canManage && confirmedCount >= 2 && (
-          <div className="bg-gray-900 rounded-xl p-4 space-y-4">
+          <div className="bg-surface rounded-xl p-4 space-y-4">
             <button
               onClick={() => setShowTeamFormation(v => !v)}
               className="w-full flex items-center justify-between"
             >
-              <h3 className="text-white font-semibold">Formar equipos</h3>
+              <h3 className="text-fg font-semibold">Formar equipos</h3>
               {showTeamFormation
-                ? <ChevronUp size={18} className="text-gray-400" />
-                : <ChevronDown size={18} className="text-gray-400" />}
+                ? <ChevronUp size={18} className="text-fg-muted" />
+                : <ChevronDown size={18} className="text-fg-muted" />}
             </button>
 
             {showTeamFormation && (
@@ -1426,15 +1428,15 @@ export function MatchDetailPage() {
 
         {/* Read-only formation for admins once the match is locked (in progress / finished) */}
         {isMatchAdmin && !canManage && teamsFormed && (
-          <div className="bg-gray-900 rounded-xl p-4 space-y-4">
+          <div className="bg-surface rounded-xl p-4 space-y-4">
             <button
               onClick={() => setShowTeamFormation(v => !v)}
               className="w-full flex items-center justify-between"
             >
-              <h3 className="text-white font-semibold">Equipos</h3>
+              <h3 className="text-fg font-semibold">Equipos</h3>
               {showTeamFormation
-                ? <ChevronUp size={18} className="text-gray-400" />
-                : <ChevronDown size={18} className="text-gray-400" />}
+                ? <ChevronUp size={18} className="text-fg-muted" />
+                : <ChevronDown size={18} className="text-fg-muted" />}
             </button>
 
             {showTeamFormation && (
@@ -1451,10 +1453,10 @@ export function MatchDetailPage() {
         {/* Banner de estado del usuario (partido abierto) */}
         {isOpen && myParticipant && !isOrganizer && (
           <div className={`rounded-xl p-3 border text-sm flex items-start gap-2 ${
-            myConfirmed ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+            myConfirmed ? 'bg-accent/10 border-accent/30 text-emerald-200'
             : myParticipant.attendance_status === 'invited' ? 'bg-yellow-500/10 border-yellow-500/30 text-yellow-200'
             : myParticipant.attendance_status === 'waitlist' ? 'bg-orange-500/10 border-orange-500/30 text-orange-200'
-            : 'bg-gray-800/60 border-white/10 text-gray-300'
+            : 'bg-surface-2/60 border-border text-fg'
           }`}>
             <span>
               {myConfirmed && 'Estás confirmado. Jugás este partido.'}
@@ -1481,7 +1483,7 @@ export function MatchDetailPage() {
             espera siguen viendo la lista de jugadores. */}
         {!isMatchAdmin && (teamsFormed || (myConfirmed && balanced)) ? (
           <div>
-            <h2 className="text-white font-semibold mb-3">
+            <h2 className="text-fg font-semibold mb-3">
               {teamsLocked || teamsFormed ? 'Equipos' : 'Equipos (previa)'}
             </h2>
             <FormationBoard
@@ -1495,41 +1497,41 @@ export function MatchDetailPage() {
           <div>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-white font-semibold">Jugadores ({visibleParticipants.length})</h2>
+                <h2 className="text-fg font-semibold">Jugadores ({visibleParticipants.length})</h2>
                 {isOpen && match.event_id && <AttendanceInfoButton cutoffHours={cutoffHours} />}
               </div>
-              <button onClick={() => setShowPlayers(v => !v)} className="text-gray-400">
+              <button onClick={() => setShowPlayers(v => !v)} className="text-fg-muted">
                 {showPlayers ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
               </button>
             </div>
 
             {showPlayers && (visibleParticipants.length === 0 ? (
-              <p className="text-gray-500 text-sm">Aún no hay jugadores invitados.</p>
+              <p className="text-fg-muted text-sm">Aún no hay jugadores invitados.</p>
             ) : (
               <div className="space-y-2">
                 {visibleParticipants.map((p) => (
                   <div
                     key={p.id}
-                    className="bg-gray-900 rounded-xl px-4 py-3 flex items-center justify-between"
+                    className="bg-surface rounded-xl px-4 py-3 flex items-center justify-between"
                   >
                     <div>
-                      <p className="text-white font-medium">
+                      <p className="text-fg font-medium">
                         {participantFullName(p)}
                       </p>
-                      <p className="text-gray-500 text-sm">
+                      <p className="text-fg-muted text-sm">
                         {p.users ? (
                           p.data_removed ? (
-                            <span className="text-gray-500 italic">Datos eliminados por el jugador</span>
+                            <span className="text-fg-muted italic">Datos eliminados por el jugador</span>
                           ) : (
                             <>
                               @{p.users.username} · {formatPosition(p.users.general_position)}
                               {isOpen && match.event_id && p.user_id && (
-                                <span className="ml-1.5 text-gray-400">· Prioridad {priorityOf(p.user_id).toFixed(2)}</span>
+                                <span className="ml-1.5 text-fg-muted">· Prioridad {priorityOf(p.user_id).toFixed(2)}</span>
                               )}
                             </>
                           )
                         ) : (
-                          <span className="text-gray-500">Invitado</span>
+                          <span className="text-fg-muted">Invitado sin cuenta</span>
                         )}
                       </p>
                     </div>
@@ -1548,7 +1550,7 @@ export function MatchDetailPage() {
                               <p className="text-yellow-400 text-xs mt-0.5">{ratings[p.user_id ?? ''].toFixed(1)} ★</p>
                             )}
                             {p.team && (
-                              <p className="text-gray-500 text-xs mt-0.5">{teamName(p.team, match.team_a_name, match.team_b_name)}</p>
+                              <p className="text-fg-muted text-xs mt-0.5">{teamName(p.team, match.team_a_name, match.team_b_name)}</p>
                             )}
                           </div>
                           {isOpen && (
@@ -1566,7 +1568,7 @@ export function MatchDetailPage() {
                                 onClick={() => setPendingAction({ participant: p, action: 'confirm' })}
                                 disabled={responding}
                                 title="Confirmar jugador"
-                                className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-40 transition-colors"
+                                className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-accent/15 text-accent hover:bg-accent-hover/25 disabled:opacity-40 transition-colors"
                               >
                                 <Check size={16} />
                               </button>
@@ -1584,14 +1586,14 @@ export function MatchDetailPage() {
 
         {/* Compartir modo veedor — organizer, partido no finalizado */}
         {isOrganizer && match.status !== 'finished' && match.status !== 'cancelled' && (
-          <div className="bg-gray-900 rounded-xl p-4 space-y-2">
-            <h3 className="text-white font-semibold text-sm">Modo veedor</h3>
-            <p className="text-gray-500 text-xs">
+          <div className="bg-surface rounded-xl p-4 space-y-2">
+            <h3 className="text-fg font-semibold text-sm">Modo veedor</h3>
+            <p className="text-fg-muted text-xs">
               Compartí este enlace con quien va a registrar el partido en vivo (goles, inicio). Puede entrar sin cuenta.
             </p>
             <button
               onClick={handleCopyVeedorLink}
-              className="w-full border border-gray-700 rounded-lg py-2 text-sm text-gray-300 hover:border-emerald-500 hover:text-emerald-400 transition-colors"
+              className="w-full border border-border rounded-lg py-2 text-sm text-fg hover:border-accent hover:text-accent transition-colors"
             >
               {veedorCopied ? '✓ Link de veedor copiado' : '👁️ Copiar link de veedor'}
             </button>
@@ -1600,27 +1602,27 @@ export function MatchDetailPage() {
 
         {/* Invitar jugadores — organizer, toggle, last */}
         {canManage && (
-          <div className="bg-gray-900 rounded-xl p-4 space-y-4">
+          <div className="bg-surface rounded-xl p-4 space-y-4">
             <button
               onClick={() => setShowInvite(v => !v)}
               className="w-full flex items-center justify-between"
             >
-              <h3 className="text-white font-semibold">Invitar jugadores</h3>
+              <h3 className="text-fg font-semibold">Invitar jugadores</h3>
               {showInvite
-                ? <ChevronUp size={18} className="text-gray-400" />
-                : <ChevronDown size={18} className="text-gray-400" />}
+                ? <ChevronUp size={18} className="text-fg-muted" />
+                : <ChevronDown size={18} className="text-fg-muted" />}
             </button>
 
             {showInvite && (isFull ? (
-              <div className="bg-gray-800/60 border border-white/5 rounded-lg px-4 py-3">
-                <p className="text-gray-300 text-sm font-medium">Cupo completo</p>
-                <p className="text-gray-500 text-xs mt-0.5">No se pueden sumar jugadores hasta que se libere un lugar.</p>
+              <div className="bg-surface-2/60 border border-border rounded-lg px-4 py-3">
+                <p className="text-fg text-sm font-medium">Cupo completo</p>
+                <p className="text-fg-muted text-xs mt-0.5">No se pueden sumar jugadores hasta que se libere un lugar.</p>
               </div>
             ) : (
               <>
                 <button
                   onClick={handleCopyLink}
-                  className="w-full border border-gray-700 rounded-lg py-2 text-sm text-gray-300 hover:border-emerald-500 hover:text-emerald-400 transition-colors"
+                  className="w-full border border-border rounded-lg py-2 text-sm text-fg hover:border-accent hover:text-accent transition-colors"
                 >
                   {copied ? '✓ Link copiado' : '🔗 Copiar link de invitación'}
                 </button>
@@ -1630,37 +1632,37 @@ export function MatchDetailPage() {
                     value={searchQuery}
                     onChange={(e) => handleSearchChange(e.target.value)}
                     placeholder="Buscar por nombre o usuario..."
-                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-fg placeholder-gray-500 focus:outline-none focus:border-accent"
                   />
                   {searching && (
-                    <span className="absolute right-3 top-2.5 text-gray-500 text-sm">...</span>
+                    <span className="absolute right-3 top-2.5 text-fg-muted text-sm">...</span>
                   )}
                 </div>
 
                 {/* Guest player — someone outside the platform */}
-                <div className="pt-2 border-t border-white/5">
-                  <p className="text-gray-500 text-xs mb-1.5">¿Sumás a alguien sin cuenta?</p>
+                <div className="pt-2 border-t border-border">
+                  <p className="text-fg-muted text-xs mb-1.5">¿Sumás a alguien sin cuenta?</p>
                   <div className="flex gap-2">
                     <input
                       value={guestName}
                       onChange={e => setGuestName(e.target.value)}
                       placeholder="Nombre del invitado"
-                      className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-emerald-500"
+                      className="flex-1 bg-surface-2 border border-border rounded-lg px-3 py-2 text-fg placeholder-gray-500 text-sm focus:outline-none focus:border-accent"
                     />
                     <button
                       onClick={handleAddGuest}
                       disabled={addingGuest || !guestName.trim()}
-                      className="shrink-0 text-sm font-medium px-3 py-2 rounded-lg bg-emerald-500/20 text-emerald-400 disabled:opacity-40 hover:bg-emerald-500/30 transition-colors"
+                      className="shrink-0 text-sm font-medium px-3 py-2 rounded-lg bg-accent/20 text-accent disabled:opacity-40 hover:bg-accent-hover/30 transition-colors"
                     >
                       {addingGuest ? '...' : 'Agregar'}
                     </button>
                   </div>
                 </div>
 
-                {inviteSuccess && <p className="text-emerald-400 text-sm">{inviteSuccess}</p>}
+                {inviteSuccess && <p className="text-accent text-sm">{inviteSuccess}</p>}
                 {searchError && <p className="text-red-400 text-xs">{searchError}</p>}
                 {!searching && searchQuery.trim().length >= 2 && searchResults.length === 0 && !searchError && (
-                  <p className="text-gray-500 text-sm">Sin resultados para "{searchQuery}"</p>
+                  <p className="text-fg-muted text-sm">Sin resultados para "{searchQuery}"</p>
                 )}
 
                 {searchResults.length > 0 && (
@@ -1668,15 +1670,15 @@ export function MatchDetailPage() {
                     {searchResults.map((user) => {
                       const alreadyAdded = participantUserIds.has(user.id)
                       return (
-                        <div key={user.id} className="flex items-center justify-between bg-gray-800 rounded-lg px-3 py-2">
+                        <div key={user.id} className="flex items-center justify-between bg-surface-2 rounded-lg px-3 py-2">
                           <div>
-                            <p className="text-white text-sm font-medium">{user.first_name} {user.last_name}</p>
-                            <p className="text-gray-500 text-xs">@{user.username} · {formatPosition(user.general_position)}</p>
+                            <p className="text-fg text-sm font-medium">{user.first_name} {user.last_name}</p>
+                            <p className="text-fg-muted text-xs">@{user.username} · {formatPosition(user.general_position)}</p>
                           </div>
                           <button
                             onClick={() => handleInvite(user)}
                             disabled={alreadyAdded || inviting === user.id}
-                            className="text-sm font-medium px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 disabled:opacity-40 hover:bg-emerald-500/30 transition-colors"
+                            className="text-sm font-medium px-3 py-1 rounded-lg bg-accent/20 text-accent disabled:opacity-40 hover:bg-accent-hover/30 transition-colors"
                           >
                             {alreadyAdded ? 'Ya agregado' : inviting === user.id ? '...' : 'Invitar'}
                           </button>
@@ -1705,7 +1707,7 @@ export function MatchDetailPage() {
           cancelling ? (
             <div className="bg-red-950/40 border border-red-500/30 rounded-xl p-4 space-y-3">
               <p className="text-red-300 text-sm font-medium">¿Cancelar este partido?</p>
-              <p className="text-gray-400 text-xs">Esta acción no se puede deshacer. Todos los participantes verán el partido como cancelado.</p>
+              <p className="text-fg-muted text-xs">Esta acción no se puede deshacer. Todos los participantes verán el partido como cancelado.</p>
               <div className="flex gap-3">
                 <button
                   onClick={handleCancel}
@@ -1715,7 +1717,7 @@ export function MatchDetailPage() {
                 </button>
                 <button
                   onClick={() => setCancelling(false)}
-                  className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-semibold rounded-lg py-2.5 transition-colors"
+                  className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors"
                 >
                   Volver
                 </button>
@@ -1724,7 +1726,7 @@ export function MatchDetailPage() {
           ) : (
             <button
               onClick={() => setCancelling(true)}
-              className="w-full border border-gray-700 hover:border-red-500 text-gray-500 hover:text-red-400 text-sm rounded-lg py-2.5 transition-colors"
+              className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 text-sm rounded-lg py-2.5 transition-colors"
             >
               Cancelar partido
             </button>
@@ -1736,7 +1738,7 @@ export function MatchDetailPage() {
           <button
             onClick={() => handleAttendance(myParticipant!.id, 'declined')}
             disabled={responding}
-            className="w-full border border-gray-700 hover:border-red-500 text-gray-500 hover:text-red-400 disabled:opacity-50 text-sm rounded-lg py-2.5 transition-colors"
+            className="w-full border border-border hover:border-red-500 text-fg-muted hover:text-red-400 disabled:opacity-50 text-sm rounded-lg py-2.5 transition-colors"
           >
             {responding ? 'Cancelando...' : 'Cancelar asistencia'}
           </button>
@@ -1746,14 +1748,14 @@ export function MatchDetailPage() {
         {match.status === 'cancelled' && (
           <div className="bg-red-950/40 border border-red-500/30 rounded-xl p-4 text-center">
             <p className="text-red-400 font-semibold">Partido cancelado</p>
-            <p className="text-gray-500 text-sm mt-1">Este partido no se jugará.</p>
+            <p className="text-fg-muted text-sm mt-1">Este partido no se jugará.</p>
           </div>
         )}
 
         {/* Footer del partido finalizado — fecha · hora · tiempo jugado · lugar */}
         {isFinished && (
-          <div className="pt-5 mt-2 border-t border-white/5 text-center">
-            <p className="text-gray-500 text-xs">
+          <div className="pt-5 mt-2 border-t border-border text-center">
+            <p className="text-fg-muted text-xs">
               <span className="capitalize">{formatMatchDate(match.match_date)}</span>
               {` · ${formatTime(match.start_time)}`}
               {` · ${match.duration_played_seconds != null ? `${formatDuration(match.duration_played_seconds)} jugados` : `${match.estimated_duration_minutes} min`}`}
@@ -1770,13 +1772,13 @@ export function MatchDetailPage() {
           onClick={() => setPendingAction(null)}
         >
           <div
-            className="bg-gray-900 border border-white/10 rounded-2xl p-5 w-full max-w-sm space-y-4"
+            className="bg-surface border border-border rounded-2xl p-5 w-full max-w-sm space-y-4"
             onClick={e => e.stopPropagation()}
           >
-            <p className="text-white font-semibold">
+            <p className="text-fg font-semibold">
               {pendingAction.action === 'confirm' ? '¿Confirmar jugador?' : '¿Cancelar jugador?'}
             </p>
-            <p className="text-gray-400 text-sm">
+            <p className="text-fg-muted text-sm">
               {pendingAction.action === 'confirm'
                 ? `Vas a confirmar la asistencia de ${participantFullName(pendingAction.participant)}.`
                 : `Vas a cancelar la asistencia de ${participantFullName(pendingAction.participant)}.`}
@@ -1785,9 +1787,9 @@ export function MatchDetailPage() {
               <button
                 onClick={confirmPendingAction}
                 disabled={responding}
-                className={`flex-1 text-white text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors ${
+                className={`flex-1 text-fg text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors ${
                   pendingAction.action === 'confirm'
-                    ? 'bg-emerald-500 hover:bg-emerald-600'
+                    ? 'bg-accent hover:bg-accent-hover'
                     : 'bg-red-500 hover:bg-red-600'
                 }`}
               >
@@ -1795,7 +1797,7 @@ export function MatchDetailPage() {
               </button>
               <button
                 onClick={() => setPendingAction(null)}
-                className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-semibold rounded-lg py-2.5 transition-colors"
+                className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors"
               >
                 Volver
               </button>
@@ -1807,10 +1809,10 @@ export function MatchDetailPage() {
       {/* Player voting modal */}
       {showVoting && session && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center p-4 overflow-y-auto">
-          <div className="bg-gray-900 border border-white/10 rounded-2xl p-5 w-full max-w-md my-8" onClick={e => e.stopPropagation()}>
+          <div className="bg-surface border border-border rounded-2xl p-5 w-full max-w-md my-8" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-white font-semibold">{iHaveVoted ? 'Editar mis votos' : 'Valorar jugadores'}</h3>
-              <button onClick={() => setShowVoting(false)} className="text-gray-400 hover:text-white transition-colors">
+              <h3 className="text-fg font-semibold">{iHaveVoted ? 'Editar mis votos' : 'Valorar jugadores'}</h3>
+              <button onClick={() => setShowVoting(false)} className="text-fg-muted hover:text-fg transition-colors">
                 <X size={18} />
               </button>
             </div>

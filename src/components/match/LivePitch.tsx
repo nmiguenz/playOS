@@ -5,7 +5,7 @@ import { participantInitials, participantShortName, participantPhoto } from '@/u
 const POS_BORDER: Record<string, string> = {
   goalkeeper: 'border-yellow-400',
   defender: 'border-blue-400',
-  midfielder: 'border-emerald-400',
+  midfielder: 'border-accent',
   forward: 'border-red-400',
 }
 
@@ -44,7 +44,7 @@ export function LivePitch({ participants, formationA, formationB, teamAName, tea
     const depthScale = 0.82 + 0.18 * (hy / 100) // players "further back" (top) render a touch smaller
     const goals = goalsByParticipant[p.id] ?? 0
     const photo = participantPhoto(p)
-    const border = p.users ? (POS_BORDER[p.users.general_position] ?? 'border-white/40') : 'border-white/30'
+    const border = p.users ? (POS_BORDER[p.users.general_position] ?? 'border-border') : 'border-border'
     return (
       <button
         key={p.id}
@@ -58,7 +58,7 @@ export function LivePitch({ participants, formationA, formationB, teamAName, tea
         className={`absolute flex flex-col items-center gap-0.5 ${canScore ? 'cursor-pointer active:scale-90' : ''} transition-transform`}
       >
         <div className="relative">
-          <div className={`w-10 h-10 rounded-full overflow-hidden border-2 ${border} bg-gray-800 flex items-center justify-center shadow-lg`}>
+          <div className={`w-10 h-10 rounded-full overflow-hidden border-2 ${border} bg-surface-2 flex items-center justify-center shadow-lg`}>
             {photo ? (
               <img src={photo} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
             ) : (
@@ -71,6 +71,7 @@ export function LivePitch({ participants, formationA, formationB, teamAName, tea
             </span>
           )}
         </div>
+        {/* La cancha es verde oscura en los dos temas: el texto va siempre claro. */}
         <span className="text-white text-[9px] font-semibold leading-none whitespace-nowrap drop-shadow">
           {participantShortName(p)}
         </span>
@@ -86,10 +87,10 @@ export function LivePitch({ participants, formationA, formationB, teamAName, tea
       >
         {/* Field markings (horizontal pitch) */}
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 bottom-0 left-1/2 w-px bg-white/25" />
-          <div className="absolute left-1/2 top-1/2 w-16 h-16 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25" />
-          <div className="absolute top-1/2 left-0 h-24 w-10 -translate-y-1/2 border-y border-r border-white/25" />
-          <div className="absolute top-1/2 right-0 h-24 w-10 -translate-y-1/2 border-y border-l border-white/25" />
+          <div className="absolute top-0 bottom-0 left-1/2 w-px bg-surface-2" />
+          <div className="absolute left-1/2 top-1/2 w-16 h-16 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border" />
+          <div className="absolute top-1/2 left-0 h-24 w-10 -translate-y-1/2 border-y border-r border-border" />
+          <div className="absolute top-1/2 right-0 h-24 w-10 -translate-y-1/2 border-y border-l border-border" />
         </div>
 
         {placedA.length > 0 && (
@@ -109,7 +110,7 @@ export function LivePitch({ participants, formationA, formationB, teamAName, tea
         })}
       </div>
       {canScore && (
-        <p className="text-center text-gray-500 text-xs mt-2">Tocá el jugador que convirtió para sumar el gol</p>
+        <p className="text-center text-fg-muted text-xs mt-2">Tocá el jugador que convirtió para sumar el gol</p>
       )}
     </div>
   )

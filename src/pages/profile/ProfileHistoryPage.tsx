@@ -68,38 +68,38 @@ export function ProfileHistoryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen bg-canvas">
       <PageHeader title="Historial" />
       <div className="px-4 py-6 space-y-4">
-        <p className="text-gray-500 text-sm">{rows.length} partido{rows.length !== 1 ? 's' : ''} jugado{rows.length !== 1 ? 's' : ''}</p>
+        <p className="text-fg-muted text-sm">{rows.length} partido{rows.length !== 1 ? 's' : ''} jugado{rows.length !== 1 ? 's' : ''}</p>
 
         {loading ? (
           <div className="flex justify-center py-8">
             <Spinner size={24} />
           </div>
         ) : rows.length === 0 ? (
-          <p className="text-gray-500 text-sm">Todavía no hay partidos jugados.</p>
+          <p className="text-fg-muted text-sm">Todavía no hay partidos jugados.</p>
         ) : (
           <div className="space-y-2">
             {rows.map((r) => {
               const m = r.matches
               return (
-                <div key={r.id} className="flex items-stretch bg-gray-900 rounded-xl overflow-hidden">
-                  <Link to={`/matches/${m.id}`} className="flex-1 min-w-0 flex items-center justify-between px-4 py-3 hover:bg-gray-800 transition-colors">
+                <div key={r.id} className="flex items-stretch bg-surface rounded-xl overflow-hidden">
+                  <Link to={`/matches/${m.id}`} className="flex-1 min-w-0 flex items-center justify-between px-4 py-3 hover:bg-surface-2 transition-colors">
                     <div className="min-w-0 pr-3">
-                      <p className="text-white text-sm font-medium truncate">{m.location_name}</p>
-                      <p className="text-gray-500 text-xs mt-0.5 capitalize">{formatMatchDate(m.match_date)} · {formatTime(m.start_time)}</p>
+                      <p className="text-fg text-sm font-medium truncate">{m.location_name}</p>
+                      <p className="text-fg-muted text-xs mt-0.5 capitalize">{formatMatchDate(m.match_date)} · {formatTime(m.start_time)}</p>
                     </div>
                     <div className="text-right shrink-0">
-                      {m.final_score && <p className="text-white text-sm font-bold">{m.final_score}</p>}
-                      {r.team && <p className="text-gray-600 text-xs">{teamName(r.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>}
+                      {m.final_score && <p className="text-fg text-sm font-bold">{m.final_score}</p>}
+                      {r.team && <p className="text-fg-muted text-xs">{teamName(r.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>}
                     </div>
                   </Link>
                   {isOwnProfile && (
                     <button
                       onClick={() => setPendingRemove(r)}
                       title="Quitar de mi historial"
-                      className="shrink-0 w-11 flex items-center justify-center text-gray-600 hover:text-red-400 hover:bg-red-500/10 border-l border-white/5 transition-colors"
+                      className="shrink-0 w-11 flex items-center justify-center text-fg-muted hover:text-red-400 hover:bg-red-500/10 border-l border-border transition-colors"
                     >
                       <Trash2 size={15} />
                     </button>
@@ -113,12 +113,12 @@ export function ProfileHistoryPage() {
 
       {pendingRemove && (
         <div className="fixed inset-0 z-[60] bg-black/70 flex items-end sm:items-center justify-center p-4" onClick={() => setPendingRemove(null)}>
-          <div className="w-full max-w-md bg-gray-900 border border-white/10 rounded-2xl p-5 space-y-3 shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-5 space-y-3 shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h3 className="text-white font-semibold">Quitar de mi historial</h3>
-              <button onClick={() => setPendingRemove(null)} className="text-gray-500 hover:text-white transition-colors"><X size={18} /></button>
+              <h3 className="text-fg font-semibold">Quitar de mi historial</h3>
+              <button onClick={() => setPendingRemove(null)} className="text-fg-muted hover:text-fg transition-colors"><X size={18} /></button>
             </div>
-            <p className="text-gray-300 text-sm">
+            <p className="text-fg text-sm">
               Vas a quitar este partido de tu historial. Se <b>descontarán tus puntos y tu PJ</b> de este partido.
               Vas a seguir figurando en el partido como <b>«datos eliminados»</b>. Solo afecta tus datos.
             </p>
@@ -126,7 +126,7 @@ export function ProfileHistoryPage() {
               <button onClick={handleRemove} disabled={removing} className="flex-1 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors">
                 {removing ? 'Quitando…' : 'Sí, quitar'}
               </button>
-              <button onClick={() => setPendingRemove(null)} disabled={removing} className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-semibold rounded-lg py-2.5 transition-colors">Cancelar</button>
+              <button onClick={() => setPendingRemove(null)} disabled={removing} className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors">Cancelar</button>
             </div>
           </div>
         </div>
