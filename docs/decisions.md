@@ -170,3 +170,37 @@ Este registro documenta decisiones de diseño y arquitectura que ya están imple
 **Contexto**: `autoAssign` solo miraba posiciones, así que un evento con historial podía terminar con todas las figuras del mismo lado. La normalización usa z-score recortado sobre el grupo de confirmados: un dato faltante cae exactamente en la media, que es el "neutro" sin necesidad de un caso especial.
 
 **Cuidado**: al normalizar, comparar el desvío con un umbral **relativo** (`sd < 1e-9 * (|media| + 1)`), no con `sd === 0`. Cuando todos tienen el mismo valor el desvío queda en ~1e-16 por redondeo, y dividir por eso convierte ruido de punto flotante en diferencias de nivel inventadas.
+
+---
+
+## D-021: Sistema de diseño con tokens y tema claro/oscuro
+
+**Decisión**: todos los colores salen de tokens semánticos definidos en [index.css](src/index.css) (`canvas`, `surface`, `surface-2`, `fg`, `fg-muted`, `border`, `accent`, `attention`, `live`, `team-a`, `team-b`, `track`). **No se escriben colores de Tailwind directo** (`bg-gray-900`, `text-white`, `bg-emerald-500`) en pantallas nuevas.
+
+**Reglas**:
+
+1. El tema lo aplica un **script inline en `index.html` antes del primer paint**. Si se moviera a React habría un destello del tema equivocado en cada carga.
+2. La preferencia (`claro` | `oscuro` | `sistema`) vive en `localStorage` bajo `playos.tema` y la maneja `store/themeStore.ts`. El control está **solo** en el menú ☰ del perfil: un tema, un lugar.
+3. **Excepciones legítimas al token**: hay superficies que no dependen del tema y ahí el texto va en blanco literal — la cancha (`FormationBoard`, `LivePitch`, siempre verde oscura), el degradado sobre la foto del ganador, y los botones de color sólido (`bg-red-500`, `bg-blue-500`). `text-on-accent` es **solo** para texto sobre `bg-accent`.
+4. Tipografías **autohospedadas** con `@fontsource` (Archivo para UI, IBM Plex Mono para datos). Nada de Google Fonts por CDN: el service worker las precachea y la app anda sin señal.
+5. Los números que se leen como marcador (horas, resultados, cupos, tabla, calendario) llevan la clase `.tabular`.
+
+**Contexto**: `index.css` tenía 16 líneas y cero tokens; el mismo shell de modal estaba copiado 5 veces con z-index y opacidades ya divergentes. El z-index ahora sale de `components/ui/z.ts`.
+
+---
+
+## D-022: El marcador de cupos
+
+**Decisión**: la ocupación de un partido se muestra con `SlotMeter` — **una marca vertical por cada lugar real**, no una barra de progreso. Llena = va, contorno = en espera, hairline = libre.
+
+**Contexto**: es el elemento visual que identifica a la app. Cada marca es una persona, no un porcentaje, porque en el fútbol amateur el problema concreto es si se llegan a juntar los cupos. Con más de 24 lugares cae a barra, que es cuando las marcas dejan de leerse.
+
+---
+
+## D-023: Confirmar asistencia vive en un solo lugar
+
+**Decisión**: la lógica de "Voy" está en [utils/attendanceActions.ts](src/utils/attendanceActions.ts) y la usan **tanto** la Home como el detalle del partido. Son tres escrituras con reglas finas: cupo lleno → lista de espera, solapamiento bloqueante, y alta como miembro del evento **sin pisar el rol de un admin**.
+
+**Contexto**: tener esto duplicado ya causó un bug real (un `upsert` degradaba a los admin del evento a member). Si aparece otra pantalla que confirme asistencia, usa este util.
+
+**Vocabulario**: los botones dicen **Voy / No voy** y los estados usan la misma palabra (**Va / No va / En espera / Falta responder**). "Rechazó" sonaba a trámite y confundía.

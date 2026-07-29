@@ -88,6 +88,7 @@ src/pages/veedor/VeedorPage.tsx        — operación pública por token
 ```
 src/utils/formations.ts    — generación de formaciones, autoAssign por posición
 src/utils/teamBalance.ts   — equipos equilibrados (determinista, ver D-020)
+src/utils/attendanceActions.ts — confirmar asistencia (compartido, ver D-023)
 src/utils/points.ts        — cálculo de puntos (DUPLICADO con SQL)
 src/utils/matchStats.ts    — MVP, ratings, goleadores
 src/utils/eventInsights.ts — stats agregadas del evento para "La previa"
@@ -109,7 +110,20 @@ src/types/app.types.ts       — interfaces con joins para el frontend
 
 ```
 src/store/authStore.ts   — sesión + perfil (Zustand)
+src/store/themeStore.ts  — preferencia de tema claro/oscuro/sistema
 src/store/matchStore.ts  — partido activo (Zustand, poco usado)
+```
+
+### Sistema de diseño
+
+```
+src/index.css                    — TOKENS: colores por tema, tipografías, escala
+src/components/ui/Button.tsx     — primary | secondary | ghost | danger
+src/components/ui/Card.tsx       — Card, SectionLabel, EmptyState, Skeleton
+src/components/ui/Sheet.tsx      — hoja inferior en mobile, diálogo en desktop
+src/components/ui/SlotMeter.tsx  — el marcador de cupos (ver D-022)
+src/components/ui/Accordion.tsx  — toggles del FAQ
+src/components/ui/z.ts           — escala única de z-index
 ```
 
 ---
@@ -184,3 +198,5 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 9. **El veedor opera por RPCs** con token, no por sesión. Decisión D-010.
 10. **Overlap se valida en 3 lugares**: crear partido, confirmar asistencia, invite link. Decisión D-013.
 11. **El armado de equipos equilibrados es determinista** y su previa no se persiste hasta que un admin la confirma. Decisión D-020.
+12. **Colores solo por token** (`bg-surface`, `text-fg`, `bg-accent`…), nunca `bg-gray-900` ni `text-white` sueltos. Excepciones y reglas del tema en D-021.
+13. **Confirmar asistencia se hace con `utils/attendanceActions`**, no reimplementando las reglas. Decisión D-023.

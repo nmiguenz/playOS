@@ -20,7 +20,9 @@
       "PowerShell($sp=\"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\"; node \"$sp\\\\shot.mjs\" /login oscuro \"$sp\\\\login-dark.png\"; node \"$sp\\\\shot.mjs\" /login claro \"$sp\\\\login-light.png\")",
       "PowerShell($sp=\"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\"; node \"$sp\\\\shot.mjs\" /calendar claro \"$sp\\\\redirect.png\")",
       "PowerShell($sp=\"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\"; node \"$sp\\\\shot.mjs\" /login claro \"$sp\\\\login-light2.png\")",
-      "PowerShell(git commit -q -m \"Login: borde en el boton de Google para que no se funda con el tema claro\")"
+      "PowerShell(git commit -q -m \"Login: borde en el boton de Google para que no se funda con el tema claro\")",
+      "PowerShell(git commit -q -m \"Docs: decisiones del sistema de diseno, marcador de cupos y confirmacion compartida\")",
+      "PowerShell(git push 2>&1)"
     ]
   },
   "enabledPlugins": {
