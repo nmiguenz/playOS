@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
-import { MapPin, ChevronDown, ChevronUp, Check, X, Settings } from 'lucide-react'
+import { ChevronDown, ChevronUp, Check, X, Settings } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { formatMatchDate, formatTime, formatPosition, formatDuration } from '@/utils/formatters'
 import { teamName, teamSizes, rowsForTeam, fitFormation } from '@/utils/formations'
@@ -26,6 +26,7 @@ import { TeamBalancePanel } from '@/components/match/TeamBalancePanel'
 import { MatchPrevia } from '@/components/match/detail/MatchPrevia'
 import { MatchResult } from '@/components/match/detail/MatchResult'
 import { MatchAdminTools } from '@/components/match/detail/MatchAdminTools'
+import { MatchHero } from '@/components/match/detail/MatchHero'
 import { Button } from '@/components/ui/Button'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
 import { WinnerPhoto } from '@/components/match/WinnerPhoto'
@@ -44,21 +45,7 @@ const VOTING_WINDOW_HOURS = 24
 const MIN_MATCHES_FOR_BALANCE = 5
 const MIN_PLAYERS_FOR_BALANCE = 4
 
-const STATUS_LABEL: Record<string, string> = {
-  created: 'Abierto',
-  full: 'Completo',
-  in_progress: 'En juego',
-  finished: 'Finalizado',
-  cancelled: 'Cancelado',
-}
-
-const STATUS_COLOR: Record<string, string> = {
-  created: 'bg-accent/20 text-accent',
-  full: 'bg-attention/20 text-attention',
-  in_progress: 'bg-blue-500/20 text-team-a',
-  finished: 'bg-gray-500/20 text-fg-muted',
-  cancelled: 'bg-live/20 text-live',
-}
+// El estado del partido lo muestra MatchHero.
 
 // El estado usa la misma palabra que el botón: se dice "Voy", así que el estado
 // es "Va". "Rechazó" sonaba a trámite y confundía.
@@ -152,6 +139,7 @@ export function MatchDetailPage() {
 
   // "La previa" — datos del evento para mostrar antes del partido (created/full)
   const [insights, setInsights] = useState<EventInsights | null>(null)
+  const [eventName, setEventName] = useState<string | null>(null)
 
   // Inline slot expansion
   const [editingSlots, setEditingSlots] = useState(false)
@@ -412,7 +400,8 @@ export function MatchDetailPage() {
       setError(null)
 
       const [{ data: matchData, error: matchError }, { data: participantData }] = await Promise.all([
-        supabase.from('matches').select('*').eq('id', id!).single(),
+        // Se trae el nombre del evento para el título de la ficha.
+        supabase.from('matches').select('*, events(event_name)').eq('id', id!).single(),
         supabase
           .from('match_participants')
           .select('*, users(*)')
@@ -422,6 +411,8 @@ export function MatchDetailPage() {
       if (matchError) {
         setError('Partido no encontrado.')
       } else {
+        const row = matchData as unknown as (MatchWithDetails & { events: { event_name: string } | null })
+        setEventName(row.events?.event_name ?? null)
         setMatch(matchData)
         const parts = (participantData as unknown as MatchParticipantWithUser[]) ?? []
         setParticipants(parts)
@@ -897,97 +888,12 @@ export function MatchDetailPage() {
           </div>
         )}
 
-        {/* Status badge */}
-        <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${STATUS_COLOR[match.status]}`}>
-          {STATUS_LABEL[match.status]}
-        </span>
-
-        {/* Match info (solo cuando NO está finalizado; finalizado lo muestra al pie) */}
-        {!isFinished && (
-        <div className="bg-surface rounded-xl p-4 space-y-3">
-          <div className="flex items-center gap-2 text-fg">
-            <span className="text-lg">📅</span>
-            <span className="capitalize">{formatMatchDate(match.match_date)}</span>
-          </div>
-          <div className="flex items-center gap-2 text-fg">
-            <span className="text-lg">🕐</span>
-            <span>{formatTime(match.start_time)} · {match.estimated_duration_minutes} min</span>
-          </div>
-          <div className="flex items-start gap-2">
-            <span className="text-lg mt-0.5">📍</span>
-            <div>
-              <p className="text-fg font-medium">
-                {match.location_name ?? match.location_address}
-              </p>
-              {match.location_name && match.location_address && (
-                <p className="text-fg-muted text-sm mt-0.5">{match.location_address}</p>
-              )}
-              {(match.location_name || match.location_address) && (
-                <a
-                  href={
-                    match.location_lat && match.location_lng
-                      ? `https://maps.google.com/?q=${match.location_lat},${match.location_lng}`
-                      : `https://maps.google.com/?q=${encodeURIComponent(match.location_address ?? match.location_name ?? '')}`
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-accent hover:text-accent text-sm mt-1.5 transition-colors"
-                >
-                  <MapPin size={13} /> Cómo llegar
-                </a>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-fg">
-              <span className="text-lg">👥</span>
-              <span>{confirmedCount} / {match.total_slots} confirmados</span>
-            </div>
-            {isOrganizer && (match.status === 'created' || match.status === 'full') && (
-              editingSlots ? (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={newSlots}
-                    onChange={e => setNewSlots(e.target.value === '' ? '' : Number(e.target.value))}
-                    min={2}
-                    max={50}
-                    step={2}
-                    className="w-16 bg-surface-2 border border-border rounded-lg px-2 py-1 text-fg text-sm text-center focus:outline-none focus:border-accent"
-                  />
-                  <button
-                    onClick={() => typeof newSlots === 'number' && handleChangeSlots(newSlots)}
-                    disabled={
-                      savingSlots ||
-                      typeof newSlots !== 'number' ||
-                      newSlots % 2 !== 0 ||
-                      newSlots < 2 ||
-                      newSlots < confirmedCount ||
-                      newSlots === match.total_slots
-                    }
-                    className="text-xs text-accent hover:text-accent disabled:opacity-40 transition-colors font-medium"
-                  >
-                    {savingSlots ? '...' : 'OK'}
-                  </button>
-                  <button
-                    onClick={() => { setEditingSlots(false); setNewSlots('') }}
-                    className="text-xs text-fg-muted hover:text-fg-muted transition-colors"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => { setEditingSlots(true); setNewSlots(match.total_slots) }}
-                  className="text-xs text-fg-muted hover:text-accent transition-colors"
-                >
-                  Modificar cupos
-                </button>
-              )
-            )}
-          </div>
-        </div>
-        )}
+        <MatchHero
+          match={match}
+          eventName={eventName}
+          confirmedCount={confirmedCount}
+          waitlistCount={participants.filter(p => p.attendance_status === 'waitlist').length}
+        />
 
         {/* Qué pasó en el partido — solo cuando está finalizado */}
         {isFinished && (
@@ -1241,6 +1147,16 @@ export function MatchDetailPage() {
 
         {/* Herramientas de admin: veedor, invitar y cancelar */}
         <MatchAdminTools
+          canEditSlots={isMatchAdmin && (match.status === 'created' || match.status === 'full')}
+          totalSlots={match.total_slots}
+          confirmedCount={confirmedCount}
+          editingSlots={editingSlots}
+          newSlots={newSlots}
+          savingSlots={savingSlots}
+          onStartEditSlots={() => { setEditingSlots(true); setNewSlots(match.total_slots) }}
+          onNewSlotsChange={setNewSlots}
+          onCancelEditSlots={() => { setEditingSlots(false); setNewSlots('') }}
+          onSaveSlots={handleChangeSlots}
           showVeedor={isOrganizer && match.status !== 'finished' && match.status !== 'cancelled'}
           veedorCopied={veedorCopied}
           onCopyVeedor={handleCopyVeedorLink}

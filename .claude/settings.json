@@ -28,7 +28,8 @@
       "PowerShell(git commit -q -F \"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\\\\msg.txt\")",
       "PowerShell($d=\"node_modules\\\\lucide-react\\\\dist\\\\lucide-react.d.ts\"; if\\(Test-Path $d\\){ Select-String -Path $d -Pattern '^declare const \\(Goal|Star|Target|Trophy|Volleyball|Award|Medal|Flame|Clock|Calendar|Users|Sparkles|Menu|Share2|Link2|Copy|Play|Square|Flag\\)\\\\b' | ForEach-Object { $_.Line } } else { Get-ChildItem node_modules\\\\lucide-react\\\\dist | Select-Object -First 5 })",
       "PowerShell(npx tsc -b 2>&1 | Select-Object -First 15; Write-Output \"--- lineas ---\"; \\(Get-Content src\\\\pages\\\\match\\\\MatchDetailPage.tsx | Measure-Object -Line\\).Lines)",
-      "PowerShell(npm run build 2>&1 | Select-Object -Last 3; git add -A; git commit -q -m \"Partido: extraer La previa, el resultado y las herramientas de admin a match/detail/\"; Write-Output \"lineas MatchDetailPage:\"; \\(Get-Content src\\\\pages\\\\match\\\\MatchDetailPage.tsx | Measure-Object -Line\\).Lines)"
+      "PowerShell(npm run build 2>&1 | Select-Object -Last 3; git add -A; git commit -q -m \"Partido: extraer La previa, el resultado y las herramientas de admin a match/detail/\"; Write-Output \"lineas MatchDetailPage:\"; \\(Get-Content src\\\\pages\\\\match\\\\MatchDetailPage.tsx | Measure-Object -Line\\).Lines)",
+      "PowerShell(npm run build 2>&1 | Select-Object -Last 3; Write-Output \"lineas:\"; \\(Get-Content src\\\\pages\\\\match\\\\MatchDetailPage.tsx | Measure-Object -Line\\).Lines; git add -A; git commit -q -m \"Partido: ficha tipo marcador en lugar de la pildora y las filas de emoji\")"
     ]
   },
   "enabledPlugins": {

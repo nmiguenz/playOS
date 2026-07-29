@@ -9,6 +9,18 @@ type UserRow = Database['public']['Tables']['users']['Row']
 const inputClass = 'w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent'
 
 interface Props {
+  /** Cambiar la cantidad de lugares del partido. */
+  canEditSlots: boolean
+  totalSlots: number
+  confirmedCount: number
+  editingSlots: boolean
+  newSlots: number | ''
+  savingSlots: boolean
+  onStartEditSlots: () => void
+  onNewSlotsChange: (v: number | '') => void
+  onCancelEditSlots: () => void
+  onSaveSlots: (n: number) => void
+
   /** Compartir el link del veedor: solo el organizador, antes de terminar. */
   showVeedor: boolean
   veedorCopied: boolean
@@ -44,8 +56,53 @@ interface Props {
 }
 
 export function MatchAdminTools(p: Props) {
+  // Los cupos van de dos en dos (dos equipos) y no pueden bajar de los que ya
+  // confirmaron.
+  const slotsValid = typeof p.newSlots === 'number'
+    && p.newSlots % 2 === 0
+    && p.newSlots >= 2
+    && p.newSlots >= p.confirmedCount
+    && p.newSlots !== p.totalSlots
+
   return (
     <>
+      {p.canEditSlots && (
+        <section className="rounded-card border border-border bg-surface p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <SectionLabel>Lugares del partido</SectionLabel>
+              <p className="tabular text-sm text-fg mt-0.5">{p.totalSlots}</p>
+            </div>
+            {p.editingSlots ? (
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  value={p.newSlots}
+                  onChange={e => p.onNewSlotsChange(e.target.value === '' ? '' : Number(e.target.value))}
+                  min={2} max={50} step={2}
+                  className="tabular w-16 bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-sm text-fg text-center focus:outline-none focus:border-accent"
+                />
+                <Button
+                  size="sm"
+                  disabled={p.savingSlots || !slotsValid}
+                  onClick={() => typeof p.newSlots === 'number' && p.onSaveSlots(p.newSlots)}
+                >
+                  {p.savingSlots ? '…' : 'Guardar'}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={p.onCancelEditSlots}>Cancelar</Button>
+              </div>
+            ) : (
+              <Button size="sm" variant="secondary" onClick={p.onStartEditSlots}>Cambiar</Button>
+            )}
+          </div>
+          {p.editingSlots && (
+            <p className="text-2xs text-fg-muted mt-2">
+              Tienen que ser pares y no menos que los {p.confirmedCount} que ya confirmaron.
+            </p>
+          )}
+        </section>
+      )}
+
       {p.showVeedor && (
         <section className="rounded-card border border-border bg-surface p-4 space-y-2">
           <SectionLabel>Modo veedor</SectionLabel>
