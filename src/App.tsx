@@ -2,8 +2,9 @@ import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
+import { useThemeStore } from '@/store/themeStore'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
-import { BottomNav } from '@/components/layout/BottomNav'
+import { AppLayout } from '@/components/layout/AppLayout'
 
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
@@ -11,6 +12,8 @@ import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage'
 import { CompleteProfilePage } from '@/pages/auth/CompleteProfilePage'
 import { HomePage } from '@/pages/home/HomePage'
+import { CalendarPage } from '@/pages/calendar/CalendarPage'
+import { EventsPage } from '@/pages/event/EventsPage'
 import { CreateMatchPage } from '@/pages/match/CreateMatchPage'
 import { MatchDetailPage } from '@/pages/match/MatchDetailPage'
 import { EditMatchPage } from '@/pages/match/EditMatchPage'
@@ -25,17 +28,13 @@ import { VeedorPage } from '@/pages/veedor/VeedorPage'
 import { ProfilePage } from '@/pages/profile/ProfilePage'
 import { ProfileHistoryPage } from '@/pages/profile/ProfileHistoryPage'
 
-function AppLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-gray-950 text-white pb-16">
-      {children}
-      <BottomNav />
-    </div>
-  )
-}
-
 export default function App() {
   const { setSession, setUserProfile, setLoading } = useAuthStore()
+  const initTheme = useThemeStore(s => s.init)
+
+  // El tema ya lo aplicó el script inline de index.html; acá solo se engancha
+  // el listener para cuando el sistema cambia de claro a oscuro en caliente.
+  useEffect(() => initTheme(), [initTheme])
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -76,20 +75,24 @@ export default function App() {
         <Route path="/invite/:token" element={<InvitePage />} />
         <Route path="/veedor/:token" element={<VeedorPage />} />
 
-        <Route path="/" element={<ProtectedRoute><AppLayout><HomePage /></AppLayout></ProtectedRoute>} />
-        <Route path="/matches/new" element={<ProtectedRoute><AppLayout><CreateMatchPage /></AppLayout></ProtectedRoute>} />
-        <Route path="/matches/:id" element={<ProtectedRoute><AppLayout><MatchDetailPage /></AppLayout></ProtectedRoute>} />
-        <Route path="/matches/:id/edit" element={<ProtectedRoute><AppLayout><EditMatchPage /></AppLayout></ProtectedRoute>} />
-        <Route path="/matches/:id/live" element={<ProtectedRoute><AppLayout><LiveMatchPage /></AppLayout></ProtectedRoute>} />
-        <Route path="/matches/:id/finalize" element={<ProtectedRoute><AppLayout><FinalizeMatchPage /></AppLayout></ProtectedRoute>} />
-        <Route path="/events/new" element={<ProtectedRoute><AppLayout><CreateEventPage /></AppLayout></ProtectedRoute>} />
-        <Route path="/events/:id" element={<ProtectedRoute><AppLayout><EventDetailPage /></AppLayout></ProtectedRoute>} />
-        <Route path="/events/:id/history" element={<ProtectedRoute><AppLayout><EventHistoryPage /></AppLayout></ProtectedRoute>} />
-        <Route path="/events/:id/edit" element={<ProtectedRoute><AppLayout><EditEventPage /></AppLayout></ProtectedRoute>} />
-        <Route path="/profile" element={<ProtectedRoute><AppLayout><ProfilePage /></AppLayout></ProtectedRoute>} />
-        <Route path="/profile/history" element={<ProtectedRoute><AppLayout><ProfileHistoryPage /></AppLayout></ProtectedRoute>} />
-        <Route path="/profile/:username" element={<ProtectedRoute><AppLayout><ProfilePage /></AppLayout></ProtectedRoute>} />
-        <Route path="/profile/:username/history" element={<ProtectedRoute><AppLayout><ProfileHistoryPage /></AppLayout></ProtectedRoute>} />
+        <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/matches/new" element={<CreateMatchPage />} />
+          <Route path="/matches/:id" element={<MatchDetailPage />} />
+          <Route path="/matches/:id/edit" element={<EditMatchPage />} />
+          <Route path="/matches/:id/live" element={<LiveMatchPage />} />
+          <Route path="/matches/:id/finalize" element={<FinalizeMatchPage />} />
+          <Route path="/events" element={<EventsPage />} />
+          <Route path="/events/new" element={<CreateEventPage />} />
+          <Route path="/events/:id" element={<EventDetailPage />} />
+          <Route path="/events/:id/history" element={<EventHistoryPage />} />
+          <Route path="/events/:id/edit" element={<EditEventPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/profile/history" element={<ProfileHistoryPage />} />
+          <Route path="/profile/:username" element={<ProfilePage />} />
+          <Route path="/profile/:username/history" element={<ProfileHistoryPage />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

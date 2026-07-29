@@ -11,7 +11,7 @@ import {
   type BalancedPlayer,
 } from '@/utils/teamBalance'
 import { participantFullName, participantShortName, participantInitials, participantPhoto } from '@/utils/participants'
-import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
+import { confirmAttendance } from '@/utils/attendanceActions'
 import { matchPointsBreakdown, topScorerUserIds } from '@/utils/points'
 import { loadEventInsights, type EventInsights } from '@/utils/eventInsights'
 import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
@@ -315,36 +315,21 @@ export function MatchDetailPage() {
     const participant = participants.find(p => p.id === participantId)
 
     if (status === 'confirmed') {
-      const confirmedCount = participants.filter(p => p.attendance_status === 'confirmed').length
-      const newStatus = confirmedCount < match.total_slots ? 'confirmed' : 'waitlist'
-      // Bloquear si el partido se solapa con otro donde el usuario ya está confirmado
-      if (newStatus === 'confirmed' && participant?.user_id) {
-        const conflict = await findConfirmedOverlap(participant.user_id, match)
-        if (conflict) {
-          setActionError(overlapMessage(conflict))
-          return
-        }
+      setResponding(true)
+      // La confirmación vive en utils/attendanceActions para que Home y esta
+      // pantalla no diverjan (cupo, solapamiento y alta en el evento).
+      const result = await confirmAttendance({
+        participantId,
+        userId: participant?.user_id ?? null,
+        match,
+        confirmedCount: participants.filter(p => p.attendance_status === 'confirmed').length,
+      })
+      if (!result.ok) {
+        setActionError(result.error)
+        setResponding(false)
+        return
       }
       setActionError(null)
-      setResponding(true)
-      await supabase.from('match_participants').update({ attendance_status: newStatus }).eq('id', participantId)
-      // Ensure the player has an event_members row when confirmed into an event match.
-      // Ojo: no usar upsert acá — pisaría el `role` de un admin y lo degradaría a member.
-      if (newStatus === 'confirmed' && match.event_id && participant?.user_id) {
-        const { data: existing } = await supabase
-          .from('event_members')
-          .select('id, status')
-          .eq('event_id', match.event_id)
-          .eq('user_id', participant.user_id)
-          .maybeSingle()
-        if (!existing) {
-          await supabase.from('event_members').insert(
-            { event_id: match.event_id, user_id: participant.user_id, role: 'member', status: 'active' },
-          )
-        } else if (existing.status !== 'active') {
-          await supabase.from('event_members').update({ status: 'active' }).eq('id', existing.id)
-        }
-      }
     } else {
       setResponding(true)
       const wasConfirmed = participant?.attendance_status === 'confirmed'

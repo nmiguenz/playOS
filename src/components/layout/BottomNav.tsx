@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
-import { Home, PlusCircle, User } from 'lucide-react'
+import { Home, CalendarDays, Plus, Users, User } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
+import { Z } from '@/components/ui/Sheet'
 
 type PartRow = { match_id: string; matches: { id: string; status: string } | null }
 
@@ -53,54 +54,66 @@ export function BottomNav() {
     return () => { active = false; clearInterval(t) }
   }, [session?.user.id, location.pathname])
 
-  const itemBase = 'flex flex-col items-center gap-1 px-5 py-1.5 rounded-xl transition-all'
+  const item = (isActive: boolean) =>
+    `flex flex-col items-center gap-1 px-3 py-1 rounded-lg transition-colors ${
+      isActive ? 'text-accent' : 'text-fg-muted hover:text-fg'
+    }`
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-gray-950/90 backdrop-blur-xl border-t border-white/5 flex justify-around items-end py-2 z-50 safe-area-inset-bottom">
-      {/* Inicio */}
-      <NavLink to="/" end className={({ isActive }) => `${itemBase} ${isActive ? 'text-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}>
+    <nav
+      className="fixed bottom-0 left-0 right-0 bg-canvas/90 backdrop-blur-xl border-t border-border flex justify-around items-end py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+      style={{ zIndex: Z.nav }}
+    >
+      <NavLink to="/" end className={({ isActive }) => item(isActive)}>
         {({ isActive }) => (
           <>
-            <div className="relative flex items-center justify-center w-6 h-6">
-              <Home size={22} strokeWidth={isActive ? 2.2 : 1.8} />
-            </div>
-            <span className="text-[10px] font-medium">Inicio</span>
+            <Home size={21} strokeWidth={isActive ? 2.2 : 1.8} />
+            <span className="text-2xs font-medium">Inicio</span>
           </>
         )}
       </NavLink>
 
-      {/* Partido — live ball when a match is in progress, otherwise create */}
+      <NavLink to="/calendar" className={({ isActive }) => item(isActive)}>
+        {({ isActive }) => (
+          <>
+            <CalendarDays size={21} strokeWidth={isActive ? 2.2 : 1.8} />
+            <span className="text-2xs font-medium">Calendario</span>
+          </>
+        )}
+      </NavLink>
+
+      {/* Centro: crear partido, o el balón cuando hay uno en curso */}
       {liveMatchId ? (
-        <Link to={`/matches/${liveMatchId}/live`} className={`${itemBase} text-emerald-400 relative`}>
-          <div className="relative w-6 h-9 flex items-start justify-center">
-            <span className="absolute -top-5 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full bg-emerald-500/40 animate-ping" />
-            <span className="absolute -top-5 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/40 flex items-center justify-center text-2xl">
-              ⚽
-            </span>
-          </div>
-          <span className="text-[10px] font-semibold">En vivo</span>
+        <Link to={`/matches/${liveMatchId}/live`} className="flex flex-col items-center gap-1 px-3 py-1 text-accent">
+          <span className="relative w-11 h-6 flex items-start justify-center">
+            <span className="absolute -top-4 h-11 w-11 rounded-full bg-accent/30 animate-ping" />
+            <span className="absolute -top-4 h-11 w-11 rounded-full bg-accent grid place-items-center text-xl">⚽</span>
+          </span>
+          <span className="text-2xs font-semibold">En vivo</span>
         </Link>
       ) : (
-        <NavLink to="/matches/new" className={({ isActive }) => `${itemBase} ${isActive ? 'text-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}>
-          {({ isActive }) => (
-            <>
-              <div className="relative flex items-center justify-center w-6 h-6">
-                <PlusCircle size={22} strokeWidth={isActive ? 2.2 : 1.8} />
-              </div>
-              <span className="text-[10px] font-medium">Partido</span>
-            </>
-          )}
+        <NavLink to="/matches/new" className="flex flex-col items-center gap-1 px-3 py-1">
+          <span className="h-9 w-9 rounded-full bg-accent text-on-accent grid place-items-center">
+            <Plus size={20} strokeWidth={2.4} />
+          </span>
+          <span className="text-2xs font-medium text-fg-muted">Partido</span>
         </NavLink>
       )}
 
-      {/* Perfil */}
-      <NavLink to="/profile" className={({ isActive }) => `${itemBase} ${isActive ? 'text-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}>
+      <NavLink to="/events" className={({ isActive }) => item(isActive)}>
         {({ isActive }) => (
           <>
-            <div className="relative flex items-center justify-center w-6 h-6">
-              <User size={22} strokeWidth={isActive ? 2.2 : 1.8} />
-            </div>
-            <span className="text-[10px] font-medium">Perfil</span>
+            <Users size={21} strokeWidth={isActive ? 2.2 : 1.8} />
+            <span className="text-2xs font-medium">Eventos</span>
+          </>
+        )}
+      </NavLink>
+
+      <NavLink to="/profile" className={({ isActive }) => item(isActive)}>
+        {({ isActive }) => (
+          <>
+            <User size={21} strokeWidth={isActive ? 2.2 : 1.8} />
+            <span className="text-2xs font-medium">Perfil</span>
           </>
         )}
       </NavLink>

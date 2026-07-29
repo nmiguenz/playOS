@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Camera, Pencil, Check, X, Trash2, Info } from 'lucide-react'
+import { Camera, Check, X, Trash2, Info, Menu } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { ProfileMenu } from '@/components/profile/ProfileMenu'
 import { BadgeList } from '@/components/profile/BadgeList'
 import { PointsInfoButton } from '@/components/points/PointsInfoModal'
 import { Spinner } from '@/components/ui/Spinner'
@@ -88,6 +89,7 @@ export function ProfilePage() {
   const [editPosition, setEditPosition] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [pendingRemove, setPendingRemove] = useState<MatchHistoryItem | null>(null)
@@ -382,7 +384,25 @@ export function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-gray-950">
-      <PageHeader title={isOwnProfile ? 'Mi perfil' : `@${profile.username}`} />
+      <PageHeader
+        title={isOwnProfile ? 'Mi perfil' : `@${profile.username}`}
+        rightAction={isOwnProfile ? (
+          <button
+            onClick={() => setMenuOpen(true)}
+            aria-label="Más opciones"
+            className="p-1.5 text-fg-muted hover:text-fg transition-colors"
+          >
+            <Menu size={20} />
+          </button>
+        ) : undefined}
+      />
+
+      <ProfileMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onEditProfile={startEditing}
+        onSignOut={handleSignOut}
+      />
 
       <div className="px-4 py-6 space-y-6">
 
@@ -543,15 +563,7 @@ export function ProfilePage() {
                 <p className="text-white text-xl font-bold">
                   {profile.first_name} {profile.last_name}
                 </p>
-                {isOwnProfile && (
-                  <button
-                    onClick={startEditing}
-                    className="text-gray-500 hover:text-white transition-colors mt-0.5 shrink-0"
-                    title="Editar perfil"
-                  >
-                    <Pencil size={15} />
-                  </button>
-                )}
+                {/* Editar perfil se abre desde el menú ☰ del header. */}
               </div>
               <p className="text-gray-400 text-sm">@{profile.username}</p>
               <p className="text-gray-500 text-xs mt-0.5">
@@ -710,15 +722,7 @@ export function ProfilePage() {
           )}
         </div>
 
-        {/* Sign out — own profile only */}
-        {isOwnProfile && (
-          <button
-            onClick={handleSignOut}
-            className="w-full border border-gray-700 rounded-xl py-3 text-sm text-gray-400 hover:border-red-500 hover:text-red-400 transition-colors"
-          >
-            Cerrar sesión
-          </button>
-        )}
+        {/* Cerrar sesión vive en el menú ☰ del header, junto al resto de los ajustes. */}
       </div>
 
       {/* Modal: dónde aparece el apodo */}

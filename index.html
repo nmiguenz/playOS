@@ -1,11 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logoPOS.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#191918" media="(prefers-color-scheme: dark)" />
     <title>PlayOS</title>
     <meta name="description" content="PlayOS — organizá tus partidos y eventos de fútbol amateur." />
+    <script>
+      // Aplica el tema antes del primer paint: si esto corriera en React, se
+      // vería un destello del tema equivocado en cada carga.
+      (function () {
+        try {
+          var pref = localStorage.getItem('playos.tema')
+          var dark = pref === 'oscuro'
+            || ((pref === null || pref === 'sistema')
+                && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) document.documentElement.classList.add('dark')
+        } catch (e) { /* modo privado: queda el tema claro */ }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

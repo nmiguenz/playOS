@@ -1,15 +1,124 @@
 @import "tailwindcss";
 
+/* Tipografías autohospedadas: sin request a terceros, sin FOUT, y el service
+   worker las precachea (la app se usa en la cancha, con mala señal). */
+@import "@fontsource-variable/archivo";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+
+/* El tema oscuro se activa con .dark en <html>, que escribe el script inline de
+   index.html antes del primer paint. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   Tokens. Neutros cálidos (tiran a marrón, no a azul) y acento usado con
+   avaricia: solo la acción principal y el día con partido.
+   --------------------------------------------------------------------------- */
+:root {
+  --pos-canvas: #ffffff;
+  --pos-surface: #f7f6f3;
+  --pos-surface-2: #efede8;
+  --pos-fg: #32302c;
+  --pos-fg-muted: #6b645a;
+  --pos-border: rgba(0, 0, 0, 0.09);
+  --pos-accent: #0a7a50;
+  --pos-accent-hover: #08643f;
+  --pos-on-accent: #ffffff;
+  --pos-attention: #a35c08;
+  --pos-live: #c5221c;
+
+  /* Charts: antes estaban hardcodeados en 6 archivos. */
+  --pos-team-a: #2563eb;
+  --pos-team-b: #ea580c;
+  --pos-track: #e3e0d9;
+}
+
+.dark {
+  --pos-canvas: #191918;
+  --pos-surface: #212120;
+  --pos-surface-2: #2a2a28;
+  --pos-fg: #e8e6e1;
+  --pos-fg-muted: #9b958c;
+  --pos-border: rgba(255, 255, 255, 0.11);
+  --pos-accent: #3dbe8b;
+  --pos-accent-hover: #55d4a1;
+  --pos-on-accent: #10241c;
+  --pos-attention: #e9a23b;
+  --pos-live: #f0645a;
+
+  --pos-team-a: #60a5fa;
+  --pos-team-b: #fb923c;
+  --pos-track: #35342f;
+}
+
+@theme inline {
+  --color-canvas: var(--pos-canvas);
+  --color-surface: var(--pos-surface);
+  --color-surface-2: var(--pos-surface-2);
+  --color-fg: var(--pos-fg);
+  --color-fg-muted: var(--pos-fg-muted);
+  --color-border: var(--pos-border);
+  --color-accent: var(--pos-accent);
+  --color-accent-hover: var(--pos-accent-hover);
+  --color-on-accent: var(--pos-on-accent);
+  --color-attention: var(--pos-attention);
+  --color-live: var(--pos-live);
+  --color-team-a: var(--pos-team-a);
+  --color-team-b: var(--pos-team-b);
+  --color-track: var(--pos-track);
+
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Escala tipográfica, en lugar de los text-[10px] sueltos. */
+  --text-2xs: 0.6875rem; /* 11 */
+  --text-xs: 0.8125rem;  /* 13 */
+  --text-sm: 0.9375rem;  /* 15 */
+  --text-base: 1.0625rem;/* 17 */
+  --text-lg: 1.375rem;   /* 22 */
+  --text-xl: 1.875rem;   /* 30 */
+
+  --radius-card: 0.625rem; /* 10px: Notion usa radios chicos */
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
+html {
+  background-color: var(--pos-canvas);
+}
+
 body {
   margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--pos-canvas);
+  color: var(--pos-fg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 #root {
   min-height: 100dvh;
+}
+
+/* Los datos (horas, resultados, cupos, tabla) se leen como un marcador. */
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Foco visible para teclado, sin ensuciar el tap en mobile. */
+:focus-visible {
+  outline: 2px solid var(--pos-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
