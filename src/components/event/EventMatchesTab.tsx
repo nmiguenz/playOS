@@ -1,6 +1,9 @@
 import { useNavigate } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import type { Database } from '@/types/database.types'
 import { teamName } from '@/utils/formations'
+import { Button } from '@/components/ui/Button'
+import { EmptyState } from '@/components/ui/Card'
 
 type Match = Database['public']['Tables']['matches']['Row']
 
@@ -40,18 +43,15 @@ export function EventMatchesTab({ matches, isAdmin, onCreateMatch }: Props) {
   return (
     <div className="px-4 py-4 space-y-3">
       {isAdmin && (
-        <button
-          onClick={onCreateMatch}
-          className="w-full bg-accent hover:bg-accent-hover text-on-accent font-semibold rounded-xl py-3 transition-colors"
-        >
-          + Crear partido
-        </button>
+        <Button full onClick={onCreateMatch}>
+          <Plus size={16} /> Crear partido
+        </Button>
       )}
 
       {matches.length === 0 ? (
-        <p className="text-fg-muted text-sm">Aún no hay partidos para este evento.</p>
+        <EmptyState title="Todavía no hay partidos en este evento." />
       ) : (
-        <div className="bg-surface rounded-2xl overflow-hidden">
+        <div className="rounded-card border border-border bg-surface overflow-hidden">
           {matches.map(m => {
             const score = parseScore(m)
             const nameA = teamName('A', m.team_a_name, m.team_b_name)
@@ -65,8 +65,8 @@ export function EventMatchesTab({ matches, isAdmin, onCreateMatch }: Props) {
                 className="w-full flex items-stretch gap-3 px-3 py-3 border-b border-border last:border-0 hover:bg-surface-2 transition-colors text-left"
               >
                 <div className="flex flex-col items-center justify-center w-14 shrink-0 border-r border-border pr-2">
-                  <span className="text-fg-muted text-[11px]">{shortDate(m.match_date)}</span>
-                  <span className={`text-[10px] font-semibold ${m.status === 'in_progress' ? 'text-team-a' : 'text-fg-muted'}`}>
+                  <span className="tabular text-2xs text-fg-muted">{shortDate(m.match_date)}</span>
+                  <span className={`text-2xs font-semibold ${m.status === 'in_progress' ? 'text-live' : 'text-fg-muted'}`}>
                     {STATE_LABEL[m.status] ?? m.status}
                   </span>
                 </div>
@@ -77,11 +77,11 @@ export function EventMatchesTab({ matches, isAdmin, onCreateMatch }: Props) {
                 <div className="flex flex-col items-center justify-center w-8 shrink-0">
                   {score ? (
                     <>
-                      <span className={`text-sm font-bold ${aWon ? 'text-fg' : 'text-fg-muted'}`}>{score.a}</span>
-                      <span className={`text-sm font-bold ${bWon ? 'text-fg' : 'text-fg-muted'}`}>{score.b}</span>
+                      <span className={`tabular text-sm font-bold ${aWon ? 'text-fg' : 'text-fg-muted'}`}>{score.a}</span>
+                      <span className={`tabular text-sm font-bold ${bWon ? 'text-fg' : 'text-fg-muted'}`}>{score.b}</span>
                     </>
                   ) : (
-                    <span className="text-fg-muted text-xs">–</span>
+                    <span className="text-xs text-fg-muted">–</span>
                   )}
                 </div>
               </button>

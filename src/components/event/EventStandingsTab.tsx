@@ -2,6 +2,7 @@ import type { EventMember } from '@/types/app.types'
 import type { EventStandings } from './types'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RatingBadge } from '@/components/ui/RatingBadge'
+import { SectionLabel, EmptyState } from '@/components/ui/Card'
 import { PointsInfoButton } from '@/components/points/PointsInfoModal'
 import { initialLastName } from '@/utils/participants'
 
@@ -13,7 +14,11 @@ interface Props {
 
 export function EventStandingsTab({ members, standings, onPlayer }: Props) {
   if (members.length === 0) {
-    return <p className="text-fg-muted text-sm px-4 py-6">Aún no hay jugadores en este evento.</p>
+    return (
+      <div className="px-4 py-5">
+        <EmptyState title="Todavía no hay jugadores en este evento." />
+      </div>
+    )
   }
 
   // Orden: puntos desc y, a igualdad, mejor promedio de rating del evento desc.
@@ -26,21 +31,21 @@ export function EventStandingsTab({ members, standings, onPlayer }: Props) {
     return ratingOf(b.user_id) - ratingOf(a.user_id)
   })
 
+  const COLS = 'grid-cols-[1.25rem_1fr_2.2rem_2.6rem_1.8rem_2.8rem]'
+
   return (
     <div className="px-4 py-4">
-      <div className="flex items-center gap-1.5 mb-3">
-        <h3 className="text-fg font-semibold">Tabla de posiciones</h3>
+      <div className="flex items-center gap-1.5 mb-2">
+        <SectionLabel>Tabla de posiciones</SectionLabel>
         <PointsInfoButton />
       </div>
-      <div className="bg-surface rounded-2xl overflow-hidden">
-        {/* Header */}
-        <div className="grid grid-cols-[1.5rem_1fr_2rem_2.5rem_1.6rem_3rem] gap-x-2 px-3 py-2 border-b border-border items-center">
-          <span className="text-fg-muted text-[10px] font-medium">#</span>
-          <span className="text-fg-muted text-[10px] font-medium">Jugador</span>
-          <span className="text-fg-muted text-[10px] font-medium text-right">PTS</span>
-          <span className="text-fg-muted text-[10px] font-medium text-right">%ASI</span>
-          <span className="text-fg-muted text-[10px] font-medium text-right">PJ</span>
-          <span className="text-fg-muted text-[10px] font-medium text-right">★</span>
+      <div className="rounded-card border border-border bg-surface overflow-hidden">
+        <div className={`grid ${COLS} gap-x-2 px-3 py-1.5 border-b border-border items-center`}>
+          {['#', 'Jugador', 'PTS', '%ASI', 'PJ', 'VAL'].map((h, i) => (
+            <span key={h} className={`text-2xs font-semibold text-fg-muted ${i > 1 ? 'text-right' : ''}`}>
+              {h}
+            </span>
+          ))}
         </div>
         {ordered.map((m, idx) => {
           const part = standings?.participationMap[m.user_id] ?? { played: 0, invited: 0 }
@@ -52,22 +57,22 @@ export function EventStandingsTab({ members, standings, onPlayer }: Props) {
             <button
               key={m.id}
               onClick={() => onPlayer(m.users)}
-              className="w-full grid grid-cols-[1.5rem_1fr_2rem_2.5rem_1.6rem_3rem] gap-x-2 px-3 py-2.5 border-b border-border last:border-0 items-center hover:bg-surface-2 transition-colors text-left"
+              className={`w-full grid ${COLS} gap-x-2 px-3 py-2.5 border-b border-border last:border-0 items-center hover:bg-surface-2 transition-colors text-left`}
             >
-              <span className="text-fg-muted text-xs">{idx + 1}</span>
+              <span className="tabular text-xs text-fg-muted">{idx + 1}</span>
               <div className="flex items-center gap-2 min-w-0">
                 <PlayerAvatar user={m.users} size={28} />
                 <div className="min-w-0">
-                  <p className="text-fg text-xs font-medium truncate">
+                  <p className="text-xs font-medium text-fg truncate">
                     {initialLastName(m.users)}
-                    {m.role === 'admin' && <span className="text-accent"> ·a</span>}
+                    {m.role === 'admin' && <span className="text-2xs text-accent"> · admin</span>}
                   </p>
-                  <p className="text-fg-muted text-[10px]">{res.g}G {res.e}E {res.p}P</p>
+                  <p className="tabular text-2xs text-fg-muted">{res.g}G {res.e}E {res.p}P</p>
                 </div>
               </div>
-              <span className="text-accent font-bold text-xs text-right">{m.points}</span>
-              <span className="text-fg text-xs text-right">{commitPct !== null ? `${commitPct}%` : '—'}</span>
-              <span className="text-fg text-xs text-right">{part.played}</span>
+              <span className="tabular text-xs font-bold text-accent text-right">{m.points}</span>
+              <span className="tabular text-xs text-fg text-right">{commitPct !== null ? `${commitPct}%` : '—'}</span>
+              <span className="tabular text-xs text-fg text-right">{part.played}</span>
               <span className="text-right"><RatingBadge value={avg} size="sm" /></span>
             </button>
           )

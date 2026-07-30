@@ -15,4 +15,5 @@ export interface EventSummary {
   topScorers: { user_id: string; goals: number }[]
 }
 
-export type EventTab = 'resumen' | 'partidos' | 'posiciones'
+/** `portada` no es una pestaña: es la pantalla del evento. */
+export type EventTab = 'portada' | 'partidos' | 'posiciones'

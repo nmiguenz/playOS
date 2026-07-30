@@ -31,7 +31,9 @@
       "PowerShell(npm run build 2>&1 | Select-Object -Last 3; git add -A; git commit -q -m \"Partido: extraer La previa, el resultado y las herramientas de admin a match/detail/\"; Write-Output \"lineas MatchDetailPage:\"; \\(Get-Content src\\\\pages\\\\match\\\\MatchDetailPage.tsx | Measure-Object -Line\\).Lines)",
       "PowerShell(npm run build 2>&1 | Select-Object -Last 3; Write-Output \"lineas:\"; \\(Get-Content src\\\\pages\\\\match\\\\MatchDetailPage.tsx | Measure-Object -Line\\).Lines; git add -A; git commit -q -m \"Partido: ficha tipo marcador en lugar de la pildora y las filas de emoji\")",
       "PowerShell(npx tsc -b 2>&1 | Select-Object -First 10; npm run build 2>&1 | Select-Object -Last 3; Write-Output \"lineas:\"; \\(Get-Content src\\\\pages\\\\match\\\\MatchDetailPage.tsx | Measure-Object -Line\\).Lines)",
-      "PowerShell(npx tsc -b 2>&1 | Select-Object -First 8; npm run build 2>&1 | Select-Object -Last 3; Write-Output \"lineas:\"; \\(Get-Content src\\\\pages\\\\match\\\\MatchDetailPage.tsx | Measure-Object -Line\\).Lines; npx eslint src 2>&1 | Select-String -Pattern 'problems')"
+      "PowerShell(npx tsc -b 2>&1 | Select-Object -First 8; npm run build 2>&1 | Select-Object -Last 3; Write-Output \"lineas:\"; \\(Get-Content src\\\\pages\\\\match\\\\MatchDetailPage.tsx | Measure-Object -Line\\).Lines; npx eslint src 2>&1 | Select-String -Pattern 'problems')",
+      "PowerShell(git rm -q src/components/event/EventSummaryTab.tsx)",
+      "PowerShell(git commit -q -m \"Evento: portada con el proximo partido primero, y las listas en dos pestanas\")"
     ]
   },
   "enabledPlugins": {

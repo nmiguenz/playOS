@@ -8,7 +8,7 @@ import { formatTime, calcNextEventDate } from '@/utils/formatters'
 import type { Database } from '@/types/database.types'
 import type { EventMember } from '@/types/app.types'
 import { EventHeader } from '@/components/event/EventHeader'
-import { EventSummaryTab } from '@/components/event/EventSummaryTab'
+import { EventOverview } from '@/components/event/EventOverview'
 import { EventMatchesTab } from '@/components/event/EventMatchesTab'
 import { EventStandingsTab } from '@/components/event/EventStandingsTab'
 import { EventAdminPanel } from '@/components/event/EventAdminPanel'
@@ -35,7 +35,9 @@ export function EventDetailPage() {
   const [standingsData, setStandingsData] = useState<EventStandings | null>(null)
   const [summary, setSummary] = useState<EventSummary | null>(null)
 
-  const [tab, setTab] = useState<EventTab>('resumen')
+  const [tab, setTab] = useState<EventTab>('portada')
+  // Cupos del próximo partido, para el marcador de la portada.
+  const [upcomingSlots, setUpcomingSlots] = useState<{ confirmed: number; waitlist: number } | null>(null)
   const [adminOpen, setAdminOpen] = useState(false)
   const [selectedPlayer, setSelectedPlayer] = useState<EventMember['users'] | null>(null)
 
@@ -173,6 +175,26 @@ export function EventDetailPage() {
     setSavingFav(false)
   }
 
+  // Cupos del próximo partido, para el marcador de la portada.
+  useEffect(() => {
+    if (!upcomingMatch) return
+    let cancelled = false
+    supabase
+      .from('match_participants')
+      .select('attendance_status')
+      .eq('match_id', upcomingMatch.id)
+      .then(({ data }) => {
+        if (cancelled) return
+        let confirmed = 0, waitlist = 0
+        for (const p of (data ?? [])) {
+          if (p.attendance_status === 'confirmed') confirmed++
+          else if (p.attendance_status === 'waitlist') waitlist++
+        }
+        setUpcomingSlots({ confirmed, waitlist })
+      })
+    return () => { cancelled = true }
+  }, [upcomingMatch?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
   function handleCreateMatch() {
     if (!event) return
     const params = new URLSearchParams({ event_id: event.id })
@@ -282,13 +304,17 @@ export function EventDetailPage() {
         onTab={setTab}
       />
 
-      {tab === 'resumen' && (
-        <EventSummaryTab
-          members={members}
+      {tab === 'portada' && (
+        <EventOverview
+          members={activeMembers}
           standings={standingsData}
           summary={summary}
           upcomingMatch={upcomingMatch}
+          upcomingSlots={upcomingSlots}
+          isAdmin={isAdmin}
+          onCreateMatch={handleCreateMatch}
           onPlayer={setSelectedPlayer}
+          onTab={setTab}
         />
       )}
       {tab === 'partidos' && (
