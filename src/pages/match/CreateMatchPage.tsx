@@ -245,8 +245,6 @@ export function CreateMatchPage() {
     navigate(`/matches/${match.id}`)
   }
 
-  const selectedEvent = events.find(e => e.id === eventId)
-
   return (
     <div className="min-h-screen bg-canvas">
       <AppBar title="Nuevo partido" collapseTitle />
@@ -345,7 +343,13 @@ export function CreateMatchPage() {
           <FormRow
             icon={<Settings2 size={18} />}
             label="Ajustes avanzados"
-            value={selectedEvent ? `Heredados de ${selectedEvent.event_name}` : 'Los de la app'}
+            // Mostrar los valores dice más que cualquier etiqueta.
+            value={
+              <span className="tabular">
+                Confirmación {advanced.confirm_cutoff_hours} h · mínimo{' '}
+                {advanced.min_players === '' ? Math.ceil(totalSlots * 0.8) : advanced.min_players} jugadores
+              </span>
+            }
             onClick={() => setAdvancedOpen(true)}
           />
         </FormGroup>

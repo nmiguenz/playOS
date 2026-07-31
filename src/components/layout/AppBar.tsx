@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { Bell, MessageSquare, ChevronRight, ChevronLeft } from 'lucide-react'
+import { Bell, MessageSquare, CalendarDays, ChevronRight, ChevronLeft } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { Sheet } from '@/components/ui/Sheet'
 import { Z } from '@/components/ui/z'
@@ -81,11 +81,21 @@ export function AppBar({ title, showBack = true, collapseTitle = false, greeting
     </button>
   )
 
-  // Chat y alertas van en las pantallas de pestaña. En las de detalle la barra
-  // ya lleva flecha, título, las acciones propias de la pantalla y el avatar:
-  // sumarles dos iconos más la vuelve ilegible en un celular.
-  const messaging = (
+  // Calendario, chat y alertas van en las pantallas de pestaña. En las de
+  // detalle la barra ya lleva flecha, título, las acciones propias y el avatar:
+  // sumarle iconos la vuelve ilegible en un celular.
+  const tabIcons = (
     <>
+      <button
+        onClick={() => navigate('/calendar')}
+        aria-label="Calendario"
+        aria-current={pathname === '/calendar' ? 'page' : undefined}
+        className={`p-1.5 transition-colors ${
+          pathname === '/calendar' ? 'text-accent' : 'text-fg-muted hover:text-fg'
+        }`}
+      >
+        <CalendarDays size={19} strokeWidth={1.8} />
+      </button>
       <button
         onClick={() => setPending('chat')}
         aria-label="Conversaciones"
@@ -144,7 +154,7 @@ export function AppBar({ title, showBack = true, collapseTitle = false, greeting
                 </span>
               </button>
               {rightAction}
-              {messaging}
+              {tabIcons}
             </>
           )}
         </div>

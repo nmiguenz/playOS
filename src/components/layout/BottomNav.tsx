@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
-import { Home, CalendarDays, Plus, Users } from 'lucide-react'
+import { Home, Plus, Users } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { Z } from '@/components/ui/z'
@@ -73,14 +73,8 @@ export function BottomNav() {
         )}
       </NavLink>
 
-      <NavLink to="/calendar" className={({ isActive }) => item(isActive)}>
-        {({ isActive }) => (
-          <>
-            <CalendarDays size={21} strokeWidth={isActive ? 2.2 : 1.8} />
-            <span className="text-2xs font-medium">Calendario</span>
-          </>
-        )}
-      </NavLink>
+      {/* El calendario vive en la barra de arriba: abajo quedan tres, con el
+          botón de crear justo en el medio. */}
 
       {/* Centro: crear partido, o el balón cuando hay uno en curso */}
       {liveMatchId ? (

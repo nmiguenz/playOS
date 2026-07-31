@@ -23,7 +23,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
       role="radiogroup"
       aria-label={ariaLabel}
       // -mx y px para que el primero y el último no queden pegados al borde al scrollear
-      className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1"
+      className="no-scrollbar flex gap-2 overflow-x-auto -mx-4 px-4"
     >
       {options.map(o => {
         const active = o.value === value

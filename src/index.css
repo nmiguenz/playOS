@@ -126,6 +126,16 @@ body {
   min-height: 100dvh;
 }
 
+/* Scroll horizontal sin barra a la vista: en los chips de formato la barra
+   quedaba pegada a las opciones y ensuciaba. Se sigue pudiendo arrastrar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Los datos (horas, resultados, cupos, tabla) se leen como un marcador. */
 .tabular {
   font-family: var(--font-mono);
