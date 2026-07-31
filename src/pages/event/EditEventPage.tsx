@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
+import { format, parseISO } from 'date-fns'
+import { es } from 'date-fns/locale'
 import { Trophy, Repeat, Calendar, Clock, MapPin } from 'lucide-react'
+import { formatTime } from '@/utils/formatters'
 import { AppBar } from '@/components/layout/AppBar'
 import { useCondensedHeader } from '@/hooks/useCondensedHeader'
 import { FormRow, FormGroup } from '@/components/ui/FormRow'
@@ -21,6 +24,13 @@ type DefaultKey =
 const num = (v: number | '') => (v === '' ? null : v)
 
 const bareInput = 'w-full bg-transparent text-sm text-fg mt-0.5 focus:outline-none'
+
+interface PendingMatch {
+  id: string
+  match_date: string
+  start_time: string
+  location_name: string | null
+}
 
 const DAYS = [
   { value: 0, label: 'Domingo' },
@@ -46,6 +56,9 @@ export function EditEventPage() {
   const [serverError, setServerError] = useState<string | null>(null)
   const [confirmFinish, setConfirmFinish] = useState(false)
   const [finishing, setFinishing] = useState(false)
+  // Partidos del evento todavía sin jugar, y si se cancelan junto con el evento.
+  const [pendingMatches, setPendingMatches] = useState<PendingMatch[]>([])
+  const [cancelPending, setCancelPending] = useState(true)
 
   // Form state
   const [eventName, setEventName] = useState('')
@@ -114,9 +127,34 @@ export function EditEventPage() {
       })
   }, [id, session, navigate])
 
+  // Al abrir la confirmación se buscan los partidos que quedarían huérfanos:
+  // vivos, en un evento que se archiva, convocando gente para siempre.
+  async function startFinish() {
+    if (!id) return
+    setConfirmFinish(true)
+    const { data } = await supabase
+      .from('matches')
+      .select('id, match_date, start_time, location_name')
+      .eq('event_id', id)
+      .in('status', ['created', 'full'])
+      .order('match_date', { ascending: true })
+    setPendingMatches(data ?? [])
+  }
+
   async function handleFinishEvent() {
     if (!id || !event?.is_active) return
     setFinishing(true)
+
+    // Primero los partidos: si se archivara el evento antes, cancelarlos
+    // seguiría funcionando, pero deja una ventana en la que el evento está
+    // muerto y los partidos siguen convocando.
+    if (cancelPending && pendingMatches.length > 0) {
+      await supabase
+        .from('matches')
+        .update({ status: 'cancelled' })
+        .in('id', pendingMatches.map(m => m.id))
+    }
+
     await supabase.from('events').update({ is_active: false }).eq('id', id)
     navigate('/', { replace: true })
   }
@@ -351,7 +389,7 @@ export function EditEventPage() {
         {!isFinished && (
         <div className="pt-2 border-t border-border">
           {!confirmFinish ? (
-            <Button variant="danger" full size="sm" onClick={() => setConfirmFinish(true)}>
+            <Button variant="danger" full size="sm" onClick={startFinish}>
               Finalizar evento
             </Button>
           ) : (
@@ -360,9 +398,51 @@ export function EditEventPage() {
               <p className="text-xs text-fg-muted">
                 El evento se archiva y no se pueden crear más partidos. No se puede deshacer.
               </p>
+
+              {pendingMatches.length > 0 && (
+                <div className="rounded-card border border-border bg-surface p-3 space-y-2">
+                  <p className="text-xs text-fg">
+                    Quedan <span className="tabular font-semibold">{pendingMatches.length}</span>{' '}
+                    partido{pendingMatches.length > 1 ? 's' : ''} sin jugar:
+                  </p>
+                  <ul className="space-y-0.5">
+                    {pendingMatches.slice(0, 4).map(m => (
+                      <li key={m.id} className="text-2xs text-fg-muted">
+                        <span className="tabular">
+                          {format(parseISO(m.match_date), 'EEE d MMM', { locale: es })} · {formatTime(m.start_time)}
+                        </span>
+                        {m.location_name ? ` · ${m.location_name}` : ''}
+                      </li>
+                    ))}
+                    {pendingMatches.length > 4 && (
+                      <li className="text-2xs text-fg-muted">y {pendingMatches.length - 4} más</li>
+                    )}
+                  </ul>
+
+                  <label className="flex items-start gap-2 pt-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={cancelPending}
+                      onChange={e => setCancelPending(e.target.checked)}
+                      className="accent-accent w-4 h-4 mt-0.5"
+                    />
+                    <span className="text-xs text-fg">
+                      Cancelarlos también
+                      <span className="block text-2xs text-fg-muted">
+                        Si no, quedan vivos y van a seguir pidiendo confirmación a los jugadores.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              )}
+
               <div className="flex gap-2">
                 <Button variant="dangerSolid" size="sm" className="flex-1" disabled={finishing} onClick={handleFinishEvent}>
-                  {finishing ? 'Finalizando…' : 'Sí, finalizar'}
+                  {finishing
+                    ? 'Finalizando…'
+                    : cancelPending && pendingMatches.length > 0
+                      ? `Finalizar y cancelar ${pendingMatches.length}`
+                      : 'Sí, finalizar'}
                 </Button>
                 <Button variant="secondary" size="sm" className="flex-1" onClick={() => setConfirmFinish(false)}>
                   Volver
