@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
-import { PageHeader } from '@/components/layout/PageHeader'
+import { Trophy, Repeat, Calendar, Clock, MapPin } from 'lucide-react'
+import { AppBar } from '@/components/layout/AppBar'
+import { useCondensedHeader } from '@/hooks/useCondensedHeader'
+import { FormRow, FormGroup } from '@/components/ui/FormRow'
 import { LocationAutocomplete, type LocationValue } from '@/components/location/LocationAutocomplete'
 import { Spinner } from '@/components/ui/Spinner'
 import type { EventWithDetails } from '@/types/app.types'
 import { inputClass, labelClass } from '@/components/ui/form'
 import { SectionLabel } from '@/components/ui/Card'
+import { Button } from '@/components/ui/Button'
 
 type DefaultKey =
   | 'default_duration_minutes' | 'default_total_slots' | 'min_players'
@@ -15,6 +19,8 @@ type DefaultKey =
 
 /** '' → null, para que la columna quede en "usá el valor de la app". */
 const num = (v: number | '') => (v === '' ? null : v)
+
+const bareInput = 'w-full bg-transparent text-sm text-fg mt-0.5 focus:outline-none'
 
 const DAYS = [
   { value: 0, label: 'Domingo' },
@@ -31,6 +37,8 @@ export function EditEventPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { session } = useAuthStore()
+
+  const condensed = useCondensedHeader()
 
   const [event, setEvent] = useState<EventWithDetails | null>(null)
   const [loading, setLoading] = useState(true)
@@ -157,7 +165,7 @@ export function EditEventPage() {
   if (!event) {
     return (
       <div className="min-h-screen bg-canvas">
-        <PageHeader title="Editar evento" />
+        <AppBar title="Editar evento" />
         <p className="text-live p-4">Evento no encontrado.</p>
       </div>
     )
@@ -165,66 +173,75 @@ export function EditEventPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <PageHeader title="Editar evento" />
+      <AppBar title="Editar evento" collapseTitle />
 
-      <div className="px-4 py-6 space-y-4">
-        <div>
-          <label className={labelClass}>Nombre del evento</label>
-          <input
-            value={eventName}
-            onChange={e => setEventName(e.target.value)}
-            placeholder="Liga Miércoles"
-            className={inputClass}
-          />
-        </div>
+      <div className="px-4 pt-4 pb-32 space-y-5">
+        <h1
+          className={`text-xl font-bold text-fg transition-opacity duration-200 ${
+            condensed ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          Editar evento
+        </h1>
 
-        {/* Lugar habitual */}
-        <LocationAutocomplete value={location} onChange={setLocation} nameLabel="Lugar habitual" />
+        <FormGroup>
+          <FormRow icon={<Trophy size={18} />} label="Nombre">
+            <input
+              value={eventName}
+              onChange={e => setEventName(e.target.value)}
+              placeholder="Fútbol de los jueves"
+              className={`${bareInput} placeholder:text-fg-muted`}
+            />
+          </FormRow>
 
-        {/* Frecuencia */}
-        <div>
-          <label className={labelClass}>Frecuencia</label>
-          <select
-            value={frequency}
-            onChange={e => setFrequency(e.target.value as 'weekly' | 'biweekly' | '')}
-            className={inputClass}
-          >
-            <option value="" className="bg-surface">Sin definir</option>
-            <option value="weekly" className="bg-surface">Semanal</option>
-            <option value="biweekly" className="bg-surface">Quincenal</option>
-          </select>
-        </div>
+          <FormRow icon={<Repeat size={18} />} label="Cada cuánto">
+            <select
+              value={frequency}
+              onChange={e => setFrequency(e.target.value as 'weekly' | 'biweekly' | '')}
+              className={bareInput}
+            >
+              <option value="" className="bg-surface">Sin definir</option>
+              <option value="weekly" className="bg-surface">Todas las semanas</option>
+              <option value="biweekly" className="bg-surface">Cada quince días</option>
+            </select>
+          </FormRow>
 
-        {/* Horario habitual */}
-        <div>
-          <label className={labelClass}>Día habitual</label>
-          <select
-            value={dayOfWeek}
-            onChange={e => setDayOfWeek(e.target.value === '' ? '' : Number(e.target.value))}
-            className={inputClass}
-          >
-            <option value="" className="bg-surface">Sin definir</option>
-            {DAYS.map(d => (
-              <option key={d.value} value={d.value} className="bg-surface">{d.label}</option>
-            ))}
-          </select>
-        </div>
+          <FormRow icon={<Calendar size={18} />} label="Día">
+            <select
+              value={dayOfWeek}
+              onChange={e => setDayOfWeek(e.target.value === '' ? '' : Number(e.target.value))}
+              className={bareInput}
+            >
+              <option value="" className="bg-surface">Sin definir</option>
+              {DAYS.map(d => (
+                <option key={d.value} value={d.value} className="bg-surface">{d.label}</option>
+              ))}
+            </select>
+          </FormRow>
 
-        <div>
-          <label className={labelClass}>Horario habitual</label>
-          <input
-            type="time"
-            value={startTime}
-            onChange={e => setStartTime(e.target.value)}
-            className={inputClass}
-          />
-        </div>
+          <FormRow icon={<Clock size={18} />} label="Hora habitual">
+            <input
+              type="time"
+              value={startTime}
+              onChange={e => setStartTime(e.target.value)}
+              className={`${bareInput} tabular`}
+            />
+          </FormRow>
+        </FormGroup>
+
+        <FormGroup>
+          <FormRow icon={<MapPin size={18} />} label="Cancha habitual">
+            <div className="mt-1">
+              <LocationAutocomplete value={location} onChange={setLocation} bare />
+            </div>
+          </FormRow>
+        </FormGroup>
 
         {/* Lo que hereda cada partido del evento. Todo se puede cambiar después,
             partido por partido. */}
-        <div className="pt-2">
+        <div className="rounded-card border border-border bg-surface p-4">
           <SectionLabel className="mb-1">Valores por defecto de los partidos</SectionLabel>
-          <p className="text-2xs text-fg-muted mb-3">
+          <p className="text-2xs text-fg-muted mb-4">
             Cada partido nuevo del evento arranca con estos valores, y el admin cambia lo que quiera.
           </p>
 
@@ -310,50 +327,39 @@ export function EditEventPage() {
         </div>
 
         {serverError && (
-          <div className="bg-live/10 border border-live/20 rounded-xl px-4 py-2.5">
-            <p className="text-live text-sm">{serverError}</p>
+          <div className="rounded-card border border-live/25 bg-live/10 px-4 py-2.5">
+            <p className="text-sm text-live">{serverError}</p>
           </div>
         )}
 
-        <button
-          onClick={handleSave}
-          disabled={saving || !eventName.trim()}
-          className="w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all"
-        >
-          {saving ? 'Guardando...' : 'Guardar cambios'}
-        </button>
-
-        {/* Danger zone */}
-        <div className="pt-4 border-t border-border">
+        <div className="pt-2 border-t border-border">
           {!confirmFinish ? (
-            <button
-              onClick={() => setConfirmFinish(true)}
-              className="w-full border border-border hover:border-live text-fg-muted hover:text-live text-sm rounded-xl py-3 transition-colors"
-            >
+            <Button variant="danger" full size="sm" onClick={() => setConfirmFinish(true)}>
               Finalizar evento
-            </button>
+            </Button>
           ) : (
-            <div className="bg-live/10 border border-live/30 rounded-xl p-4 space-y-3">
-              <p className="text-live text-sm font-medium">¿Finalizar este evento?</p>
-              <p className="text-fg-muted text-xs">El evento se archivará y no se podrán crear más partidos. Esta acción no se puede deshacer.</p>
-              <div className="flex gap-3">
-                <button
-                  onClick={handleFinishEvent}
-                  disabled={finishing}
-                  className="flex-1 bg-live-solid hover:brightness-110 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors"
-                >
-                  {finishing ? 'Finalizando...' : 'Sí, finalizar'}
-                </button>
-                <button
-                  onClick={() => setConfirmFinish(false)}
-                  className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors"
-                >
-                  Cancelar
-                </button>
+            <div className="rounded-card border border-live/30 bg-live/10 p-4 space-y-3">
+              <p className="text-sm font-medium text-live">¿Finalizar este evento?</p>
+              <p className="text-xs text-fg-muted">
+                El evento se archiva y no se pueden crear más partidos. No se puede deshacer.
+              </p>
+              <div className="flex gap-2">
+                <Button variant="dangerSolid" size="sm" className="flex-1" disabled={finishing} onClick={handleFinishEvent}>
+                  {finishing ? 'Finalizando…' : 'Sí, finalizar'}
+                </Button>
+                <Button variant="secondary" size="sm" className="flex-1" onClick={() => setConfirmFinish(false)}>
+                  Volver
+                </Button>
               </div>
             </div>
           )}
         </div>
+      </div>
+
+      <div className="fixed bottom-0 left-0 right-0 bg-canvas/95 backdrop-blur-xl border-t border-border px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <Button full size="lg" disabled={saving || !eventName.trim()} onClick={handleSave}>
+          {saving ? 'Guardando…' : 'Guardar cambios'}
+        </Button>
       </div>
     </div>
   )

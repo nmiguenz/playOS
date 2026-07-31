@@ -309,7 +309,7 @@ export function CreateMatchPage() {
         <FormGroup>
           <FormRow icon={<MapPin size={18} />} label="Cancha">
             <div className="mt-1">
-              <LocationAutocomplete value={location} onChange={setLocation} />
+              <LocationAutocomplete value={location} onChange={setLocation} bare />
             </div>
             {errors.location_address && <p className={errorClass}>{errors.location_address.message}</p>}
           </FormRow>

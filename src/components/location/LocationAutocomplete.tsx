@@ -23,6 +23,11 @@ interface Props {
   onChange: (value: LocationValue) => void
   addressError?: string
   nameLabel?: string
+  /**
+   * Dentro de una `FormRow` la etiqueta ya la pone la fila: repetirla arriba de
+   * cada input deja dos títulos encimados.
+   */
+  bare?: boolean
 }
 
 // Sanitiza la entrada para usarla dentro de un filtro PostgREST `.or(...)`
@@ -31,7 +36,7 @@ function safeFilterText(q: string): string {
   return q.replace(/[%,()]/g, ' ').trim()
 }
 
-export function LocationAutocomplete({ value, onChange, addressError, nameLabel = 'Nombre del lugar' }: Props) {
+export function LocationAutocomplete({ value, onChange, addressError, nameLabel = 'Nombre del lugar', bare = false }: Props) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -148,9 +153,11 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
   return (
     <>
       <div className="relative">
-        <label className={labelClass}>
-          {nameLabel} <span className="text-fg-muted">(opcional)</span>
-        </label>
+        {!bare && (
+          <label className={labelClass}>
+            {nameLabel} <span className="text-fg-muted">(opcional)</span>
+          </label>
+        )}
         <div className="relative">
           <MapPin size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted pointer-events-none" />
           <input
@@ -189,7 +196,7 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
       </div>
 
       <div>
-        <label className={labelClass}>Dirección</label>
+        {!bare && <label className={labelClass}>Dirección</label>}
         <input
           value={value.location_address}
           onChange={(e) => handleAddressChange(e.target.value)}
