@@ -109,7 +109,13 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
           ) : eligible > 0 && (
             <Highlight icon={<Star size={13} />} label="Figura">
               <p className="text-xs text-fg-muted text-center leading-snug">
-                Se revela cuando vote más de la mitad.
+                {/* Cerrada la votación ya no se revela nunca: prometerlo igual
+                    deja al partido esperando algo que no va a pasar. */}
+                {votingOpen
+                  ? 'Se revela cuando vote más de la mitad.'
+                  : votedCount === 0
+                    ? 'Nadie votó este partido.'
+                    : 'La votación cerró sin llegar a la mitad.'}
                 <span className="tabular block mt-1">{votedCount} de {eligible}</span>
               </p>
             </Highlight>
@@ -198,7 +204,13 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
           </div>
         ) : (
           <div className="rounded-card border border-border bg-surface p-4 text-center">
-            <p className="text-sm text-fg">Las valoraciones se muestran cuando vote más de la mitad.</p>
+            <p className="text-sm text-fg">
+              {votingOpen
+                ? 'Las valoraciones se muestran cuando vote más de la mitad.'
+                : votedCount === 0
+                  ? 'Este partido quedó sin valoraciones.'
+                  : 'La votación cerró sin llegar a la mitad, así que no se muestran.'}
+            </p>
             <p className="tabular text-xs text-fg-muted mt-1">Votaron {votedCount} de {eligible}.</p>
           </div>
         )

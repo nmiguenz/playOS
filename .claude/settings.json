@@ -37,7 +37,8 @@
       "PowerShell($sp=\"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\"; node \"$sp\\\\shot.mjs\" /invite/test-token claro \"$sp\\\\invite-light.png\")",
       "PowerShell(npx eslint src/pages/match/CreateMatchPage.tsx 2>&1)",
       "PowerShell($sp=\"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\"; node \"$sp\\\\shot.mjs\" /login claro \"$sp\\\\check.png\")",
-      "PowerShell(npx eslint src/pages/event/EditEventPage.tsx src/pages/event/EventsPage.tsx src/pages/event/CreateEventPage.tsx 2>&1)"
+      "PowerShell(npx eslint src/pages/event/EditEventPage.tsx src/pages/event/EventsPage.tsx src/pages/event/CreateEventPage.tsx 2>&1)",
+      "PowerShell(git commit -q -m \"Fix: no prometer que la figura se revela si la votacion ya cerro\")"
     ]
   },
   "enabledPlugins": {
