@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Trash2, X } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { formatMatchDate, formatTime } from '@/utils/formatters'
 import { teamName } from '@/utils/formations'
 import { Spinner } from '@/components/ui/Spinner'
+import { Button } from '@/components/ui/Button'
+import { Sheet } from '@/components/ui/Sheet'
+import { SectionLabel, EmptyState } from '@/components/ui/Card'
 import type { MatchWithDetails } from '@/types/app.types'
 
 interface Row {
@@ -71,28 +74,32 @@ export function ProfileHistoryPage() {
     <div className="min-h-screen bg-canvas">
       <PageHeader title="Historial" />
       <div className="px-4 py-6 space-y-4">
-        <p className="text-fg-muted text-sm">{rows.length} partido{rows.length !== 1 ? 's' : ''} jugado{rows.length !== 1 ? 's' : ''}</p>
+        <SectionLabel>
+          {rows.length} partido{rows.length !== 1 ? 's' : ''} jugado{rows.length !== 1 ? 's' : ''}
+        </SectionLabel>
 
         {loading ? (
           <div className="flex justify-center py-8">
             <Spinner size={24} />
           </div>
         ) : rows.length === 0 ? (
-          <p className="text-fg-muted text-sm">Todavía no hay partidos jugados.</p>
+          <EmptyState title="Todavía no jugaste ningún partido." />
         ) : (
-          <div className="space-y-2">
+          <div className="rounded-card border border-border bg-surface overflow-hidden">
             {rows.map((r) => {
               const m = r.matches
               return (
-                <div key={r.id} className="flex items-stretch bg-surface rounded-xl overflow-hidden">
+                <div key={r.id} className="flex items-stretch border-b border-border last:border-0">
                   <Link to={`/matches/${m.id}`} className="flex-1 min-w-0 flex items-center justify-between px-4 py-3 hover:bg-surface-2 transition-colors">
                     <div className="min-w-0 pr-3">
-                      <p className="text-fg text-sm font-medium truncate">{m.location_name}</p>
-                      <p className="text-fg-muted text-xs mt-0.5 capitalize">{formatMatchDate(m.match_date)} · {formatTime(m.start_time)}</p>
+                      <p className="tabular text-2xs uppercase text-fg-muted">
+                        {formatMatchDate(m.match_date)} · {formatTime(m.start_time)}
+                      </p>
+                      <p className="text-sm font-medium text-fg truncate mt-0.5">{m.location_name}</p>
                     </div>
                     <div className="text-right shrink-0">
-                      {m.final_score && <p className="text-fg text-sm font-bold">{m.final_score}</p>}
-                      {r.team && <p className="text-fg-muted text-xs">{teamName(r.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>}
+                      {m.final_score && <p className="tabular text-sm font-bold text-fg">{m.final_score}</p>}
+                      {r.team && <p className="text-2xs text-fg-muted">{teamName(r.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>}
                     </div>
                   </Link>
                   {isOwnProfile && (
@@ -111,26 +118,24 @@ export function ProfileHistoryPage() {
         )}
       </div>
 
-      {pendingRemove && (
-        <div className="fixed inset-0 z-[60] bg-black/70 flex items-end sm:items-center justify-center p-4" onClick={() => setPendingRemove(null)}>
-          <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-5 space-y-3 shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-fg font-semibold">Quitar de mi historial</h3>
-              <button onClick={() => setPendingRemove(null)} className="text-fg-muted hover:text-fg transition-colors"><X size={18} /></button>
-            </div>
-            <p className="text-fg text-sm">
-              Vas a quitar este partido de tu historial. Se <b>descontarán tus puntos y tu PJ</b> de este partido.
-              Vas a seguir figurando en el partido como <b>«datos eliminados»</b>. Solo afecta tus datos.
-            </p>
-            <div className="flex gap-3 pt-1">
-              <button onClick={handleRemove} disabled={removing} className="flex-1 bg-live-solid hover:brightness-110 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors">
-                {removing ? 'Quitando…' : 'Sí, quitar'}
-              </button>
-              <button onClick={() => setPendingRemove(null)} disabled={removing} className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors">Cancelar</button>
-            </div>
-          </div>
+      <Sheet
+        open={pendingRemove != null}
+        onClose={() => setPendingRemove(null)}
+        title="Quitar de mi historial"
+      >
+        <p className="text-sm text-fg leading-relaxed">
+          Se te <b>descuentan los puntos y el partido jugado</b>. Vas a seguir figurando en el partido
+          como <b>«datos eliminados»</b>: solo se borran tus datos, no el partido.
+        </p>
+        <div className="flex gap-2">
+          <Button variant="dangerSolid" className="flex-1" disabled={removing} onClick={handleRemove}>
+            {removing ? 'Quitando…' : 'Sí, quitar'}
+          </Button>
+          <Button variant="secondary" className="flex-1" disabled={removing} onClick={() => setPendingRemove(null)}>
+            Volver
+          </Button>
         </div>
-      )}
+      </Sheet>
     </div>
   )
 }

@@ -3,10 +3,10 @@ import { Button } from '@/components/ui/Button'
 import { SectionLabel } from '@/components/ui/Card'
 import { formatPosition } from '@/utils/formatters'
 import type { Database } from '@/types/database.types'
+import { inputClass } from '@/components/ui/form'
 
 type UserRow = Database['public']['Tables']['users']['Row']
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent'
 
 interface Props {
   /** Cambiar la cantidad de lugares del partido. */

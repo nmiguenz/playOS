@@ -236,3 +236,25 @@ Este registro documenta decisiones de diseño y arquitectura que ya están imple
 **Decisión**: `/events/:id` abre en una **portada** (`EventOverview`) con el próximo partido primero, después figura y goleador, y los números del evento. Las listas largas —Partidos y Posiciones— viven en dos pestañas a las que se entra desde la portada, y la flecha del header vuelve a ella.
 
 **Contexto**: el próximo partido es lo que casi siempre se busca, y estaba enterrado como un botón dentro de la pestaña "Resumen". `EventSummaryTab` desapareció: su contenido es la portada.
+
+---
+
+## D-027: Los colores de los gráficos salen de variables CSS
+
+**Decisión**: todo SVG usa `var(--pos-*)` en `stroke` y `fill`. **Nada de hex literales** en los charts.
+
+**La escala de valoración** vive en `components/ui/rating.ts`: `ratingTone(value)` devuelve el tramo (`high | good | mid | low | none`), y de ahí salen `ratingColor()` (clase de Tailwind) y `ratingVar()` (variable CSS para SVG).
+
+**Contexto**: antes el color del medidor se resolvía con `ratingColor(v).replace('bg-','')` y una búsqueda en un mapa de hex. Cuando el barrido de tokens cambió `bg-emerald-500` por `bg-accent`, la búsqueda dejó de encontrar la clave y **el medidor pasó a pintar gris para cualquier nota**, sin que nada fallara. Un round-trip clase→string→hex no tiene forma de avisar cuando se rompe.
+
+**Regla**: si un componente necesita un color tanto para una clase como para un atributo SVG, se expone como **dos funciones sobre el mismo `tone`**, nunca derivando una de la otra por manipulación de strings.
+
+---
+
+## D-028: Las clases de formulario son compartidas
+
+**Decisión**: `inputClass`, `inputClassSm`, `labelClass` y `errorClass` viven en `components/ui/form.ts`.
+
+**Contexto**: `inputClass` estaba declarado localmente en 13 archivos, con variantes que ya habían divergido (uno con `placeholder-gray-600` fijo que en tema claro quedaba casi invisible).
+
+**Nota de estructura**: los archivos `.tsx` que exportan componentes **no deben exportar también constantes o helpers** — la regla `react-refresh/only-export-components` lo marca. Por eso `z.ts`, `rating.ts` y `form.ts` son módulos aparte de sus componentes.

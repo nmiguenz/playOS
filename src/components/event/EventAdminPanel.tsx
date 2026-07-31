@@ -7,10 +7,10 @@ import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
 import { SectionLabel } from '@/components/ui/Card'
 import { initialLastName } from '@/utils/participants'
+import { inputClass } from '@/components/ui/form'
 
 type Event = Database['public']['Tables']['events']['Row']
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent'
 const rowClass = 'flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2'
 
 interface Props {

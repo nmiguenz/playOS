@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { inputClass, errorClass, labelClass } from '@/components/ui/form'
 
 const GOOGLE_KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY as string
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export interface LocationValue {
   location_name: string
@@ -148,7 +148,7 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
   return (
     <>
       <div className="relative">
-        <label className="block text-fg-muted text-xs mb-1.5 px-1">
+        <label className={labelClass}>
           {nameLabel} <span className="text-fg-muted">(opcional)</span>
         </label>
         <div className="relative">
@@ -189,14 +189,14 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
       </div>
 
       <div>
-        <label className="block text-fg-muted text-xs mb-1.5 px-1">Dirección</label>
+        <label className={labelClass}>Dirección</label>
         <input
           value={value.location_address}
           onChange={(e) => handleAddressChange(e.target.value)}
           placeholder="Av. Figueroa Alcorta 7597, Buenos Aires"
           className={inputClass}
         />
-        {addressError && <p className="text-live text-xs mt-1.5 px-1">{addressError}</p>}
+        {addressError && <p className={errorClass}>{addressError}</p>}
       </div>
     </>
   )

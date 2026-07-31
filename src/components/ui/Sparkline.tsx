@@ -1,4 +1,4 @@
-import { ratingColor } from '@/components/ui/RatingBadge'
+import { ratingColor } from '@/components/ui/rating'
 
 interface Props {
   // Serie de valores (ej. ratings 1–5 por fecha, en orden cronológico).

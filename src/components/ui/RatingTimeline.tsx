@@ -1,4 +1,5 @@
-import { RatingBadge, ratingColor } from '@/components/ui/RatingBadge'
+import { RatingBadge } from '@/components/ui/RatingBadge'
+import { ratingColor } from '@/components/ui/rating'
 
 export interface RatingPoint {
   date: string // YYYY-MM-DD

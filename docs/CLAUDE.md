@@ -124,7 +124,11 @@ src/components/ui/Sheet.tsx      — hoja inferior en mobile, diálogo en deskto
 src/components/ui/SlotMeter.tsx  — el marcador de cupos (ver D-022)
 src/components/ui/Accordion.tsx  — toggles del FAQ
 src/components/ui/z.ts           — escala única de z-index
+src/components/ui/rating.ts      — escala de valoración: clase + variable CSS (D-027)
+src/components/ui/form.ts        — inputClass, labelClass, errorClass (D-028)
 ```
+
+Los `.tsx` que exportan un componente **no exportan además constantes**: van en un `.ts` aparte (lo exige `react-refresh/only-export-components`).
 
 ---
 

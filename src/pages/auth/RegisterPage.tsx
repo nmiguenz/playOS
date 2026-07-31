@@ -5,8 +5,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { registerSchema, type RegisterFormData } from '@/utils/validation'
+import { inputClass, errorClass, labelClass } from '@/components/ui/form'
+import logoPOS from '@/assets/logoPOS.png'
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function RegisterPage() {
   const navigate = useNavigate()
@@ -73,36 +74,33 @@ export function RegisterPage() {
   return (
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-5 py-10">
 
-      {/* Brand */}
       <div className="mb-8 text-center">
-        <div className="w-14 h-14 bg-accent rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <span className="text-2xl">⚽</span>
-        </div>
-        <h1 className="text-fg text-2xl font-bold tracking-tight">Crear cuenta</h1>
-        <p className="text-fg-muted text-sm mt-1">Completá tus datos para empezar</p>
+        <img src={logoPOS} alt="" className="w-14 h-14 object-contain mx-auto mb-4" />
+        <h1 className="text-xl font-bold text-fg tracking-tight">Crear cuenta</h1>
+        <p className="text-sm text-fg-muted mt-1">Completá tus datos para empezar</p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="w-full max-w-sm space-y-3">
 
         <div>
           <input {...register('username')} placeholder="Username" className={inputClass} />
-          {errors.username && <p className="text-live text-xs mt-1.5 px-1">{errors.username.message}</p>}
+          {errors.username && <p className={errorClass}>{errors.username.message}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <input {...register('first_name')} placeholder="Nombre" className={inputClass} />
-            {errors.first_name && <p className="text-live text-xs mt-1.5 px-1">{errors.first_name.message}</p>}
+            {errors.first_name && <p className={errorClass}>{errors.first_name.message}</p>}
           </div>
           <div>
             <input {...register('last_name')} placeholder="Apellido" className={inputClass} />
-            {errors.last_name && <p className="text-live text-xs mt-1.5 px-1">{errors.last_name.message}</p>}
+            {errors.last_name && <p className={errorClass}>{errors.last_name.message}</p>}
           </div>
         </div>
 
         <div>
           <input {...register('email')} type="email" placeholder="Email" className={inputClass} />
-          {errors.email && <p className="text-live text-xs mt-1.5 px-1">{errors.email.message}</p>}
+          {errors.email && <p className={errorClass}>{errors.email.message}</p>}
         </div>
 
         <div>
@@ -122,23 +120,23 @@ export function RegisterPage() {
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
-          {errors.password && <p className="text-live text-xs mt-1.5 px-1">{errors.password.message}</p>}
+          {errors.password && <p className={errorClass}>{errors.password.message}</p>}
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Fecha de nacimiento</label>
+          <label className={labelClass}>Fecha de nacimiento</label>
           <input {...register('date_of_birth')} type="date" className={inputClass} />
-          {errors.date_of_birth && <p className="text-live text-xs mt-1.5 px-1">{errors.date_of_birth.message}</p>}
+          {errors.date_of_birth && <p className={errorClass}>{errors.date_of_birth.message}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <input {...register('city')} placeholder="Ciudad" className={inputClass} />
-            {errors.city && <p className="text-live text-xs mt-1.5 px-1">{errors.city.message}</p>}
+            {errors.city && <p className={errorClass}>{errors.city.message}</p>}
           </div>
           <div>
             <input {...register('country')} placeholder="País" className={inputClass} />
-            {errors.country && <p className="text-live text-xs mt-1.5 px-1">{errors.country.message}</p>}
+            {errors.country && <p className={errorClass}>{errors.country.message}</p>}
           </div>
         </div>
 
@@ -150,7 +148,7 @@ export function RegisterPage() {
             <option value="midfielder" className="bg-surface">Mediocampista</option>
             <option value="forward" className="bg-surface">Delantero</option>
           </select>
-          {errors.general_position && <p className="text-live text-xs mt-1.5 px-1">{errors.general_position.message}</p>}
+          {errors.general_position && <p className={errorClass}>{errors.general_position.message}</p>}
         </div>
 
         {serverError && (

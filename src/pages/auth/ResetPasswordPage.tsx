@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { inputClass } from '@/components/ui/form'
+import logoPOS from '@/assets/logoPOS.png'
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function ResetPasswordPage() {
   const navigate = useNavigate()
@@ -64,9 +65,7 @@ export function ResetPasswordPage() {
   return (
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-5">
       <div className="mb-10 text-center">
-        <div className="w-14 h-14 bg-accent rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <span className="text-2xl">⚽</span>
-        </div>
+        <img src={logoPOS} alt="" className="w-14 h-14 object-contain mx-auto mb-4" />
         <h1 className="text-fg text-2xl font-bold tracking-tight">Nueva contraseña</h1>
       </div>
 

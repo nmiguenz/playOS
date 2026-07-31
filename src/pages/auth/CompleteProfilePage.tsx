@@ -6,8 +6,9 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { completeProfileSchema, type CompleteProfileFormData } from '@/utils/validation'
 import type { UserProfile } from '@/types/app.types'
+import { inputClass, errorClass, labelClass } from '@/components/ui/form'
+import logoPOS from '@/assets/logoPOS.png'
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function CompleteProfilePage() {
   const navigate = useNavigate()
@@ -91,9 +92,7 @@ export function CompleteProfilePage() {
   return (
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-5 py-10">
       <div className="mb-8 text-center">
-        <div className="w-14 h-14 bg-accent rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <span className="text-2xl">⚽</span>
-        </div>
+        <img src={logoPOS} alt="" className="w-14 h-14 object-contain mx-auto mb-4" />
         <h1 className="text-fg text-2xl font-bold tracking-tight">Completá tu perfil</h1>
         <p className="text-fg-muted text-sm mt-1">Unos datos para terminar de crear tu cuenta</p>
       </div>
@@ -101,34 +100,34 @@ export function CompleteProfilePage() {
       <form onSubmit={handleSubmit(onSubmit)} className="w-full max-w-sm space-y-3">
         <div>
           <input {...register('username')} placeholder="Username" className={inputClass} />
-          {errors.username && <p className="text-live text-xs mt-1.5 px-1">{errors.username.message}</p>}
+          {errors.username && <p className={errorClass}>{errors.username.message}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <input {...register('first_name')} placeholder="Nombre" className={inputClass} />
-            {errors.first_name && <p className="text-live text-xs mt-1.5 px-1">{errors.first_name.message}</p>}
+            {errors.first_name && <p className={errorClass}>{errors.first_name.message}</p>}
           </div>
           <div>
             <input {...register('last_name')} placeholder="Apellido" className={inputClass} />
-            {errors.last_name && <p className="text-live text-xs mt-1.5 px-1">{errors.last_name.message}</p>}
+            {errors.last_name && <p className={errorClass}>{errors.last_name.message}</p>}
           </div>
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Fecha de nacimiento</label>
+          <label className={labelClass}>Fecha de nacimiento</label>
           <input {...register('date_of_birth')} type="date" className={inputClass} />
-          {errors.date_of_birth && <p className="text-live text-xs mt-1.5 px-1">{errors.date_of_birth.message}</p>}
+          {errors.date_of_birth && <p className={errorClass}>{errors.date_of_birth.message}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <input {...register('city')} placeholder="Ciudad" className={inputClass} />
-            {errors.city && <p className="text-live text-xs mt-1.5 px-1">{errors.city.message}</p>}
+            {errors.city && <p className={errorClass}>{errors.city.message}</p>}
           </div>
           <div>
             <input {...register('country')} placeholder="País" className={inputClass} />
-            {errors.country && <p className="text-live text-xs mt-1.5 px-1">{errors.country.message}</p>}
+            {errors.country && <p className={errorClass}>{errors.country.message}</p>}
           </div>
         </div>
 
@@ -140,7 +139,7 @@ export function CompleteProfilePage() {
             <option value="midfielder" className="bg-surface">Mediocampista</option>
             <option value="forward" className="bg-surface">Delantero</option>
           </select>
-          {errors.general_position && <p className="text-live text-xs mt-1.5 px-1">{errors.general_position.message}</p>}
+          {errors.general_position && <p className={errorClass}>{errors.general_position.message}</p>}
         </div>
 
         {errors.root && (

@@ -6,10 +6,10 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { LocationAutocomplete, type LocationValue } from '@/components/location/LocationAutocomplete'
 import { Spinner } from '@/components/ui/Spinner'
 import type { Database } from '@/types/database.types'
+import { inputClass, labelClass } from '@/components/ui/form'
 
 type Match = Database['public']['Tables']['matches']['Row']
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function EditMatchPage() {
   const { id } = useParams<{ id: string }>()
@@ -98,17 +98,17 @@ export function EditMatchPage() {
 
       <div className="px-4 py-6 space-y-4">
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Fecha</label>
+          <label className={labelClass}>Fecha</label>
           <input type="date" value={matchDate} onChange={e => setMatchDate(e.target.value)} className={inputClass} />
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Hora</label>
+          <label className={labelClass}>Hora</label>
           <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} className={inputClass} />
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Duración (minutos)</label>
+          <label className={labelClass}>Duración (minutos)</label>
           <input
             type="number" min={15} max={300}
             value={duration}
@@ -118,7 +118,7 @@ export function EditMatchPage() {
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Horas de espera para invitados</label>
+          <label className={labelClass}>Horas de espera para invitados</label>
           <input
             type="number" min={0} max={72}
             value={cutoffHours}

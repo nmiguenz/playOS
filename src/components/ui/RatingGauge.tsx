@@ -1,4 +1,4 @@
-import { ratingVar } from '@/components/ui/RatingBadge'
+import { ratingVar } from '@/components/ui/rating'
 
 // Medidor semicircular de la nota promedio (escala 1–5).
 export function RatingGauge({ value, label = 'Rating' }: { value: number | null; label?: string }) {

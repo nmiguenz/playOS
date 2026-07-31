@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { LocationAutocomplete, type LocationValue } from '@/components/location/LocationAutocomplete'
 import { Spinner } from '@/components/ui/Spinner'
 import type { EventWithDetails } from '@/types/app.types'
+import { inputClass, labelClass } from '@/components/ui/form'
 
 const DAYS = [
   { value: 0, label: 'Domingo' },
@@ -17,7 +18,6 @@ const DAYS = [
   { value: 6, label: 'Sábado' },
 ]
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function EditEventPage() {
   const { id } = useParams<{ id: string }>()
@@ -135,7 +135,7 @@ export function EditEventPage() {
 
       <div className="px-4 py-6 space-y-4">
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Nombre del evento</label>
+          <label className={labelClass}>Nombre del evento</label>
           <input
             value={eventName}
             onChange={e => setEventName(e.target.value)}
@@ -149,7 +149,7 @@ export function EditEventPage() {
 
         {/* Frecuencia */}
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Frecuencia</label>
+          <label className={labelClass}>Frecuencia</label>
           <select
             value={frequency}
             onChange={e => setFrequency(e.target.value as 'weekly' | 'biweekly' | '')}
@@ -163,7 +163,7 @@ export function EditEventPage() {
 
         {/* Horario habitual */}
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Día habitual</label>
+          <label className={labelClass}>Día habitual</label>
           <select
             value={dayOfWeek}
             onChange={e => setDayOfWeek(e.target.value === '' ? '' : Number(e.target.value))}
@@ -177,7 +177,7 @@ export function EditEventPage() {
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Horario habitual</label>
+          <label className={labelClass}>Horario habitual</label>
           <input
             type="time"
             value={startTime}
@@ -187,7 +187,7 @@ export function EditEventPage() {
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Horas de espera para invitados</label>
+          <label className={labelClass}>Horas de espera para invitados</label>
           <input
             type="number" min={0} max={72}
             value={cutoffHours}

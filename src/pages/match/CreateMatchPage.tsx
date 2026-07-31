@@ -10,10 +10,10 @@ import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { LocationAutocomplete, type LocationValue } from '@/components/location/LocationAutocomplete'
 import type { Database } from '@/types/database.types'
+import { inputClass, errorClass, labelClass } from '@/components/ui/form'
 
 type Event = Database['public']['Tables']['events']['Row']
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function CreateMatchPage() {
   const navigate = useNavigate()
@@ -246,26 +246,26 @@ export function CreateMatchPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="px-4 py-6 space-y-4">
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Fecha</label>
+          <label className={labelClass}>Fecha</label>
           <input {...register('match_date')} type="date" className={inputClass} />
-          {errors.match_date && <p className="text-live text-xs mt-1.5 px-1">{errors.match_date.message}</p>}
+          {errors.match_date && <p className={errorClass}>{errors.match_date.message}</p>}
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Hora</label>
+          <label className={labelClass}>Hora</label>
           <input {...register('start_time')} type="time" className={inputClass} />
-          {errors.start_time && <p className="text-live text-xs mt-1.5 px-1">{errors.start_time.message}</p>}
+          {errors.start_time && <p className={errorClass}>{errors.start_time.message}</p>}
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Duración (minutos)</label>
+          <label className={labelClass}>Duración (minutos)</label>
           <input
             {...register('estimated_duration_minutes', { valueAsNumber: true })}
             type="number" placeholder="90" min={15} max={300}
             className={inputClass}
           />
           {errors.estimated_duration_minutes && (
-            <p className="text-live text-xs mt-1.5 px-1">{errors.estimated_duration_minutes.message}</p>
+            <p className={errorClass}>{errors.estimated_duration_minutes.message}</p>
           )}
         </div>
 
@@ -276,29 +276,29 @@ export function CreateMatchPage() {
         />
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Cupos totales</label>
+          <label className={labelClass}>Cupos totales</label>
           <input
             {...register('total_slots', { valueAsNumber: true })}
             type="number" placeholder="22" min={2} max={50}
             className={inputClass}
           />
-          {errors.total_slots && <p className="text-live text-xs mt-1.5 px-1">{errors.total_slots.message}</p>}
+          {errors.total_slots && <p className={errorClass}>{errors.total_slots.message}</p>}
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Horas de espera para invitados (antes del partido)</label>
+          <label className={labelClass}>Horas de espera para invitados (antes del partido)</label>
           <input
             {...register('confirm_cutoff_hours', { valueAsNumber: true })}
             type="number" placeholder="6" min={0} max={72}
             className={inputClass}
           />
           <p className="text-fg-muted text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados a confirmar. Después, entran los de la lista de espera por prioridad.</p>
-          {errors.confirm_cutoff_hours && <p className="text-live text-xs mt-1.5 px-1">{errors.confirm_cutoff_hours.message}</p>}
+          {errors.confirm_cutoff_hours && <p className={errorClass}>{errors.confirm_cutoff_hours.message}</p>}
         </div>
 
         {events.length > 0 && (
           <div>
-            <label className="block text-fg-muted text-xs mb-1.5 px-1">Evento (opcional)</label>
+            <label className={labelClass}>Evento (opcional)</label>
             <select
               {...register('event_id')}
               defaultValue={preselectedEventId}

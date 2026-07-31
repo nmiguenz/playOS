@@ -7,8 +7,8 @@ import { supabase } from '@/lib/supabase'
 import { Wordmark } from '@/components/layout/Wordmark'
 import { loginSchema, type LoginFormData } from '@/utils/validation'
 import logoPOS from '@/assets/logoPOS.png'
+import { inputClass, errorClass } from '@/components/ui/form'
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -68,7 +68,7 @@ export function LoginPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="w-full max-w-sm space-y-3">
         <div>
           <input {...register('identifier')} placeholder="Email o usuario" autoComplete="username" className={inputClass} />
-          {errors.identifier && <p className="text-live text-xs mt-1.5 px-1">{errors.identifier.message}</p>}
+          {errors.identifier && <p className={errorClass}>{errors.identifier.message}</p>}
         </div>
 
         <div>
@@ -88,7 +88,7 @@ export function LoginPage() {
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
-          {errors.password && <p className="text-live text-xs mt-1.5 px-1">{errors.password.message}</p>}
+          {errors.password && <p className={errorClass}>{errors.password.message}</p>}
         </div>
 
         {serverError && (

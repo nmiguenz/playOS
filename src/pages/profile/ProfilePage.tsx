@@ -11,11 +11,15 @@ import { Spinner } from '@/components/ui/Spinner'
 import { RatingGauge } from '@/components/ui/RatingGauge'
 import { StatRing } from '@/components/ui/StatRing'
 import { KpiCard } from '@/components/ui/KpiCard'
+import { SectionLabel } from '@/components/ui/Card'
+import { Button } from '@/components/ui/Button'
+import { Sheet } from '@/components/ui/Sheet'
 import { RatingTimeline, type RatingPoint } from '@/components/ui/RatingTimeline'
 import { formatMatchDate, formatPosition } from '@/utils/formatters'
 import { teamName } from '@/utils/formations'
 import type { UserProfile, UserStats, MatchWithDetails, EventWithDetails } from '@/types/app.types'
 import type { BadgeType } from '@/types/app.types'
+import { inputClass } from '@/components/ui/form'
 
 interface Badge {
   id: string
@@ -62,7 +66,6 @@ const STATUS_COLOR: Record<string, string> = {
   cancelled:   'text-live',
 }
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-3 py-2.5 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 transition-all text-sm'
 
 export function ProfilePage() {
   const { username } = useParams<{ username?: string }>()
@@ -577,29 +580,29 @@ export function ProfilePage() {
           <p className="text-live text-xs px-1">{photoError}</p>
         )}
 
-        {/* Dashboard: gauges + KPIs */}
+        {/* Los números del jugador */}
         {stats && (
           <>
-            <div className="bg-surface-2 border border-border rounded-2xl p-4 flex items-center justify-around">
-              <RatingGauge value={stats.average_rating} label="Rating" />
-              <StatRing pct={stats.commitment_ratio * 100} label="Compromiso" />
+            <div className="rounded-card border border-border bg-surface p-4 flex items-center justify-around">
+              <RatingGauge value={stats.average_rating} label="Valoración" />
+              <StatRing pct={stats.commitment_ratio * 100} label="Cumple" />
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <KpiCard value={stats.matches_played} label="Partidos" />
+            <div className="grid grid-cols-3 gap-2">
+              <KpiCard value={stats.matches_played} label="Jugados" />
               <div className="relative">
                 <KpiCard value={profile.global_points ?? 0} label="Puntos" accent="text-accent" />
                 <div className="absolute top-1.5 right-1.5"><PointsInfoButton /></div>
               </div>
-              <KpiCard value={stats.average_rating != null ? stats.average_rating.toFixed(1) : '—'} label="Rating" accent="text-violet-400" />
+              <KpiCard value={stats.matches_cancelled} label="Cancelados" />
             </div>
           </>
         )}
 
         {/* Evolución de rating por fechas */}
         {ratingTimeline.length > 0 && (
-          <div className="bg-surface-2 border border-border rounded-2xl p-4">
-            <p className="text-fg-muted text-[10px] uppercase tracking-wide font-semibold mb-2">Evolución de rating</p>
+          <div className="rounded-card border border-border bg-surface p-4">
+            <SectionLabel className="mb-2">Evolución de la valoración</SectionLabel>
             <RatingTimeline points={ratingTimeline} />
           </div>
         )}
@@ -610,13 +613,13 @@ export function ProfilePage() {
         {/* Event memberships */}
         {eventMemberships.length > 0 && (
           <div>
-            <p className="text-fg-muted text-xs font-medium mb-2">MIS EVENTOS</p>
+            <SectionLabel className="mb-2">Mis eventos</SectionLabel>
             <div className="space-y-2">
               {eventMemberships.map((em) => (
                 <Link
                   key={em.id}
                   to={`/events/${em.event_id}`}
-                  className="block bg-surface rounded-xl px-4 py-3 hover:bg-surface-2 transition-colors"
+                  className="block rounded-card border border-border bg-surface px-4 py-3 hover:border-fg-muted/40 transition-colors"
                 >
                   <div className="flex items-center justify-between">
                     <div>
@@ -630,7 +633,7 @@ export function ProfilePage() {
                       </div>
                     </div>
                     {em.points > 0 && (
-                      <span className="text-accent font-semibold text-sm">{em.points} pts</span>
+                      <span className="tabular text-sm font-semibold text-accent">{em.points} pts</span>
                     )}
                   </div>
                 </Link>
@@ -642,13 +645,13 @@ export function ProfilePage() {
         {/* Finished event memberships */}
         {finishedEventMemberships.length > 0 && (
           <div>
-            <p className="text-fg-muted text-xs font-medium mb-2">EVENTOS FINALIZADOS</p>
+            <SectionLabel className="mb-2">Eventos finalizados</SectionLabel>
             <div className="space-y-2">
               {finishedEventMemberships.map((em) => (
                 <Link
                   key={em.id}
                   to={`/events/${em.event_id}`}
-                  className="block bg-surface/60 rounded-xl px-4 py-3 hover:bg-surface-2/60 transition-colors"
+                  className="block rounded-card border border-border bg-surface px-4 py-3 opacity-70 hover:opacity-100 transition-opacity"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 min-w-0">
@@ -726,55 +729,39 @@ export function ProfilePage() {
       </div>
 
       {/* Modal: dónde aparece el apodo */}
-      {showNicknameInfo && (
-        <div
-          className="fixed inset-0 z-[60] bg-black/70 flex items-end sm:items-center justify-center p-4"
-          onClick={() => setShowNicknameInfo(false)}
-        >
-          <div
-            className="w-full max-w-md bg-surface border border-border rounded-2xl p-5 space-y-3 shadow-2xl"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-fg font-semibold">Tu apodo</h3>
-              <button onClick={() => setShowNicknameInfo(false)} className="text-fg-muted hover:text-fg transition-colors">
-                <X size={18} />
-              </button>
-            </div>
-            <p className="text-fg text-sm">
-              Tu apodo se muestra en el <b>inicio</b> y en la <b>cancha</b>. Si es distinto de tu nombre,
-              quien registre el partido (veedor) te verá como <b>«Nombre Apellido (apodo)»</b> para poder identificarte.
-            </p>
-            <p className="text-fg-muted text-xs">Dejalo vacío para usar tu nombre y apellido.</p>
-          </div>
-        </div>
-      )}
+      <Sheet open={showNicknameInfo} onClose={() => setShowNicknameInfo(false)} title="Tu apodo">
+        <p className="text-sm text-fg leading-relaxed">
+          Tu apodo se muestra en el <b>inicio</b> y en la <b>cancha</b>. Si es distinto de tu nombre,
+          quien registre el partido en vivo te va a ver como <b>«Nombre Apellido (apodo)»</b>, para poder
+          identificarte.
+        </p>
+        <p className="text-xs text-fg-muted">Dejalo vacío para usar tu nombre y apellido.</p>
+      </Sheet>
 
       {/* Modal: quitar partido de mi historial */}
-      {pendingRemove && (() => {
-        const played = pendingRemove.attendance_status === 'confirmed' && pendingRemove.matches?.status === 'finished'
-        return (
-          <div className="fixed inset-0 z-[60] bg-black/70 flex items-end sm:items-center justify-center p-4" onClick={() => setPendingRemove(null)}>
-            <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-5 space-y-3 shadow-2xl" onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between">
-                <h3 className="text-fg font-semibold">Quitar de mi historial</h3>
-                <button onClick={() => setPendingRemove(null)} className="text-fg-muted hover:text-fg transition-colors"><X size={18} /></button>
-              </div>
-              <p className="text-fg text-sm">
-                {played
-                  ? <>Vas a quitar este partido de tu historial. Se <b>descontarán tus puntos y tu PJ</b> de este partido. Vas a seguir figurando en el partido como <b>«datos eliminados»</b>. Solo afecta tus datos.</>
-                  : <>Se quitará este partido de tu historial.</>}
-              </p>
-              <div className="flex gap-3 pt-1">
-                <button onClick={handleRemoveFromHistory} disabled={removingHist} className="flex-1 bg-live-solid hover:brightness-110 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2.5 transition-colors">
-                  {removingHist ? 'Quitando…' : 'Sí, quitar'}
-                </button>
-                <button onClick={() => setPendingRemove(null)} disabled={removingHist} className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2.5 transition-colors">Cancelar</button>
-              </div>
+      <Sheet
+        open={pendingRemove != null}
+        onClose={() => setPendingRemove(null)}
+        title="Quitar de mi historial"
+      >
+        {pendingRemove && (
+          <>
+            <p className="text-sm text-fg leading-relaxed">
+              {pendingRemove.attendance_status === 'confirmed' && pendingRemove.matches?.status === 'finished'
+                ? <>Se te <b>descuentan los puntos y el partido jugado</b>. Vas a seguir figurando en el partido como <b>«datos eliminados»</b>: solo se borran tus datos, no el partido.</>
+                : <>Se quita este partido de tu historial.</>}
+            </p>
+            <div className="flex gap-2">
+              <Button variant="dangerSolid" className="flex-1" disabled={removingHist} onClick={handleRemoveFromHistory}>
+                {removingHist ? 'Quitando…' : 'Sí, quitar'}
+              </Button>
+              <Button variant="secondary" className="flex-1" disabled={removingHist} onClick={() => setPendingRemove(null)}>
+                Volver
+              </Button>
             </div>
-          </div>
-        )
-      })()}
+          </>
+        )}
+      </Sheet>
     </div>
   )
 }

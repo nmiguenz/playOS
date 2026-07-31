@@ -5,10 +5,10 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { createEventSchema, type CreateEventFormData } from '@/utils/validation'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { inputClass, errorClass, labelClass } from '@/components/ui/form'
 
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function CreateEventPage() {
   const navigate = useNavigate()
@@ -51,27 +51,27 @@ export function CreateEventPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="px-4 py-6 space-y-4">
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Nombre del evento</label>
+          <label className={labelClass}>Nombre del evento</label>
           <input
             {...register('event_name')}
             placeholder="Fútbol de los jueves"
             className={inputClass}
           />
-          {errors.event_name && <p className="text-live text-xs mt-1.5 px-1">{errors.event_name.message}</p>}
+          {errors.event_name && <p className={errorClass}>{errors.event_name.message}</p>}
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Frecuencia</label>
+          <label className={labelClass}>Frecuencia</label>
           <select {...register('frequency')} defaultValue="" className={inputClass}>
             <option value="" disabled className="bg-surface">Seleccioná</option>
             <option value="weekly" className="bg-surface">Semanal</option>
             <option value="biweekly" className="bg-surface">Quincenal</option>
           </select>
-          {errors.frequency && <p className="text-live text-xs mt-1.5 px-1">{errors.frequency.message}</p>}
+          {errors.frequency && <p className={errorClass}>{errors.frequency.message}</p>}
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Día habitual</label>
+          <label className={labelClass}>Día habitual</label>
           <select
             {...register('day_of_week', { valueAsNumber: true })}
             defaultValue=""
@@ -82,11 +82,11 @@ export function CreateEventPage() {
               <option key={i} value={i} className="bg-surface">{day}</option>
             ))}
           </select>
-          {errors.day_of_week && <p className="text-live text-xs mt-1.5 px-1">{errors.day_of_week.message}</p>}
+          {errors.day_of_week && <p className={errorClass}>{errors.day_of_week.message}</p>}
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">
+          <label className={labelClass}>
             Hora habitual <span className="text-fg-muted">(opcional)</span>
           </label>
           <input
@@ -97,14 +97,14 @@ export function CreateEventPage() {
         </div>
 
         <div>
-          <label className="block text-fg-muted text-xs mb-1.5 px-1">Horas de espera para invitados</label>
+          <label className={labelClass}>Horas de espera para invitados</label>
           <input
             {...register('confirm_cutoff_hours', { valueAsNumber: true })}
             type="number" placeholder="6" min={0} max={72}
             className={inputClass}
           />
           <p className="text-fg-muted text-[11px] mt-1 px-1">Hasta cuántas horas antes se espera a los invitados a confirmar. Cada partido del evento se crea con este valor (se puede cambiar por partido).</p>
-          {errors.confirm_cutoff_hours && <p className="text-live text-xs mt-1.5 px-1">{errors.confirm_cutoff_hours.message}</p>}
+          {errors.confirm_cutoff_hours && <p className={errorClass}>{errors.confirm_cutoff_hours.message}</p>}
         </div>
 
         {errors.root && <p className="text-live text-sm">{errors.root.message}</p>}
