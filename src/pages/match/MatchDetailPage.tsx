@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { Settings } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { formatMatchDate, formatTime } from '@/utils/formatters'
+import { formatMatchDate, formatTime, isoDate } from '@/utils/formatters'
 import { teamName, teamSizes, rowsForTeam, fitFormation } from '@/utils/formations'
 import {
   emptyMetrics, buildBalancedPlayers, balancedAssign, teamBalanceSummary,
@@ -18,7 +18,7 @@ import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
 import { Spinner } from '@/components/ui/Spinner'
 import {
   rateableParticipants, ratingsRevealed, averageByPlayer, computeMvps, topScorers, votersCount,
-  parseFinalScore,
+  parseFinalScore, requiredPlayers,
   type RatingRow,
 } from '@/utils/matchStats'
 import type { Assign } from '@/components/match/FormationBoard'
@@ -481,8 +481,7 @@ export function MatchDetailPage() {
           const matchStart = new Date(`${matchData.match_date}T${matchData.start_time}`)
           const minutesUntilStart = (matchStart.getTime() - now.getTime()) / 60000
           const confirmedCount = parts.filter(p => p.attendance_status === 'confirmed').length
-          // null = el 80% de los cupos, que es la regla por defecto.
-          const minRequired = matchData.min_players ?? matchData.total_slots * 0.8
+          const minRequired = requiredPlayers(matchData)
 
           if (minutesUntilStart >= 0 && minutesUntilStart <= 30 && confirmedCount < minRequired) {
             setShowLowAttendanceWarning(true)
@@ -652,7 +651,7 @@ export function MatchDetailPage() {
   const confirmed = participants.filter((p) => p.attendance_status === 'confirmed')
   const confirmedCount = confirmed.length
   const participantUserIds = new Set(participants.map((p) => p.user_id))
-  const minRequired = match.min_players ?? Math.ceil(match.total_slots * 0.8)
+  const minRequired = requiredPlayers(match)
 
   // Orden: por grupo de estado y, dentro de cada grupo, por PRIORIDAD de asistencia
   // (lo que define quién juega) desc; desempate: rating desc, PJ desc, nombre.
@@ -984,7 +983,7 @@ export function MatchDetailPage() {
             {myParticipant.attendance_status === 'invited' && (
               cutoffPassed
                 ? <><b className="text-attention">Te falta responder.</b> Cerró el plazo: si no decís que vas, liberás tu lugar.</>
-                : <><b className="text-attention">Te falta responder.</b> Tenés hasta las {formatTime(`${cutoffDate.getHours()}:${cutoffDate.getMinutes()}`)} del {formatMatchDate(cutoffDate.toISOString().slice(0, 10))}, {cutoffHours} h antes del partido.</>
+                : <><b className="text-attention">Te falta responder.</b> Tenés hasta las {formatTime(`${cutoffDate.getHours()}:${cutoffDate.getMinutes()}`)} del {formatMatchDate(isoDate(cutoffDate))}, {cutoffHours} h antes del partido.</>
             )}
             {myParticipant.attendance_status === 'waitlist' && (
               <>

@@ -297,3 +297,62 @@ Este registro documenta decisiones de diseño y arquitectura que ya están imple
 **Cuidado con `watch()` de react-hook-form**: el compilador de React no lo puede memoizar y descarta la optimización de toda la pantalla (`react-hooks/incompatible-library`). Si hace falta el valor de un campo para renderizar, se guarda en estado local y se replica con `setValue`.
 
 **El reparto invitado/espera al crear un partido lo hace la RPC `recompute_invitations`**, no una copia de la regla en el formulario: se insertan todos los miembros como `invited` y la RPC resuelve el corte por prioridad. Antes esta pantalla tenía su propia implementación de la misma regla.
+
+---
+
+## D-032: Alerta derivada vs aviso guardado
+
+**Decisión**: son dos cosas distintas y por eso se construyen distinto.
+
+| | Aviso (`notifications`) | Alerta (`usePendingActions`) |
+|---|---|---|
+| Qué es | Algo que **pasó** | Algo que **te espera** |
+| Dónde vive | Fila en la base, con `read_at` | En ningún lado: se deriva del estado real |
+| Se va | Cuando lo leés | Cuando lo resolvés |
+| Ejemplo | "Se confirmaron los equipos" | "Te falta responder al martes" |
+
+**Por qué las alertas no se guardan**: si "te falta responder" fuera una fila, todos los caminos que cambian la asistencia —el botón "Voy" de la Home, el detalle del partido, el panel del admin, `recompute_invitations`, la promoción desde la espera— tendrían que acordarse de resolverla. Alcanza con que uno se olvide para que la campana mienta. Es la forma exacta de dos bugs que ya tuvimos: el `upsert` que degradaba admins y el resultado que contradecía al ganador. **Dos fuentes de verdad para un mismo hecho.**
+
+**La Home y la campana leen el mismo hook.** "Necesita tu atención" ya no calcula lo suyo: `hooks/usePendingActions.ts` es la única definición de qué es un pendiente. Lo único que la Home agrega es el "Después" —un descarte en memoria— y los botones de resolver en la propia fila.
+
+**Los avisos los generan triggers, no el cliente.** Porque el cambio muchas veces no lo hace una pantalla: `recompute_invitations` mueve gente de la espera, el veedor anónimo finaliza el partido, un admin edita desde otro lado. Un trigger los cubre a todos. Son los primeros triggers sobre `matches` y `match_participants`.
+
+**El texto no se guarda**: la fila lleva `kind` + ids, y `utils/notificationCopy.ts` arma la frase. Cambiar una redacción es un deploy y no una migración, y el castellano de los avisos queda al lado del resto de la copy.
+
+**Los puntos del aviso "cerró el partido" se piden en vivo** (RPC `my_match_points`), no se copian en `data`. Guardarlos los dejaría desfasados de la tabla del partido en cuanto llegaran los votos — el mismo problema que se acaba de describir. En `data` van solo los datos que después no se pueden reconstruir: el horario viejo de un partido que se movió, el nombre del que se bajó.
+
+**`notifications` tiene la primera política RLS por usuario del esquema.** El resto de las tablas es `select using (true)`; los avisos de uno no son de todos. El cliente **no puede insertar ni borrar**, y del propio aviso solo puede tocar `read_at` (GRANT por columna, mismo patrón que `users.global_points`).
+
+**Idempotencia por índice único** `(user_id, kind, match_id)` sobre los tipos que tienen que salir una sola vez. Es lo que permite que el cron corra cada hora sin repetir un recordatorio. `match_moved` queda afuera a propósito: un partido se puede mover dos veces.
+
+**Realtime también en `notifications`** (amplía D-018, que decía "solo goles" y ya estaba desactualizada: `match_participants`, `player_ratings` y `event_members` también lo usan). Hay que agregar la tabla a la publicación `supabase_realtime`: en las tablas nuevas viene apagado, y sin eso la campana anda pero solo al recargar.
+
+**La campana es su propio componente** (`components/notifications/NotificationBell.tsx`) y no parte de `AppBar`: la barra se monta en todas las pantallas, incluidas las de detalle donde la campana no se muestra. Con los hooks en la barra, cada partido que abrís dispararía las consultas de los avisos sin que nadie las mire.
+
+**`pg_cron` es el primer proceso programado del proyecto** (`notifications_cron.sql`), y hay que habilitarlo a mano en Database → Extensions. Hasta ahora todo lo que dependía del reloj se calculaba cuando alguien abría la pantalla: el aviso de "faltan jugadores" solo aparecía si el organizador entraba al partido en la media hora justa.
+
+**La campana y el chat abren un `Drawer`, no un `Sheet`.** Una hoja que sube desde abajo se lee como un cartel de alerta: algo que interrumpe y que hay que despachar. El cajón lateral entra desde la derecha, ocupa todo el alto y parte del ancho, y el pedazo de app que sigue viéndose al costado es lo que avisa que no te fuiste a otra pantalla. Arriba a la derecha va el icono de lo que abriste (campana o mensaje), y cierra con la X, tocando afuera o con Escape.
+
+**El `Drawer` va en un portal a `document.body`, y no es opcional.** `AppBar` tiene `backdrop-blur`, y un `backdrop-filter` distinto de `none` convierte al elemento en **bloque contenedor de sus descendientes `fixed`**. Montado adentro del header, el `inset-0` del cajón se medía contra el header y el panel salía del alto de la barra — y además quedaba encerrado en el contexto de apilamiento del header, por debajo de la escala de `z.ts`. Lo mismo vale para cualquier ancestro con `transform` o `filter`.
+
+Queda **montado siempre** y se corre fuera de pantalla cuando está cerrado: es lo que hace que la transición ande en los dos sentidos sin llevar la cuenta de la animación con estado. `inert` se encarga de que, cerrado, no exista para el teclado ni para un lector de pantalla.
+
+**Fuera de alcance**: push al teléfono (necesita service worker propio, VAPID y tabla de suscripciones; en iPhone solo con la app instalada) y preferencias por tipo de aviso — primero hay que ver cuáles molestan.
+
+---
+
+## D-033: Hora de pared vs instante
+
+**Decisión**: `match_date` + `start_time` son **hora de pared** de donde se juega. Todo lo que las compare contra "ahora" tiene que estar en la zona local, de los dos lados.
+
+**El bug**: Supabase arranca en **UTC** y Argentina es UTC−3, así que el reloj de la base iba tres horas adelantado. `recompute_invitations` daba por pasado el cierre de confirmación 3 h antes (en un partido de 21:00 con plazo de 6 h, el corte caía a las 12:00 en vez de las 15:00) y `veedor_start_match` dejaba arrancar el partido 3 h antes de tiempo.
+
+Del lado del cliente pasaba lo mismo por otro camino: `new Date().toISOString().slice(0, 10)` devuelve la fecha **UTC**, así que **a partir de las 21:00 el "hoy" se pasaba al día siguiente**. Un partido de esta noche a las 22:00 quedaba con `match_date < today`: desaparecía de "Próximos" y salía como *"¿Se jugó este partido?"* una hora antes de jugarse. En fútbol amateur argentino, donde casi todo arranca 21:00 o más tarde, pasaba seguido.
+
+**Las dos mitades van juntas.** Estaban las dos mal en la misma dirección, o sea que estaban de acuerdo entre sí. Arreglar solo una las desincroniza y queda peor.
+
+**Reglas**:
+
+1. **Fecha suelta → `isoDate()`** de `utils/formatters.ts`. Nunca `toISOString().slice(0, 10)`, que es la fecha UTC.
+2. **Instante → `toISOString()` completo**, y esto está bien: `started_at`, `finished_at`, `read_at`, `teams_confirmed_at` son `timestamptz` y no dependen de ninguna zona.
+3. En el SQL, `localtimestamp` y `current_date` solo se comparan contra hora de pared. La zona se fija en la base **y además en cada función que lo hace** (`alter function … set timezone`, ver `timezone.sql`), para que sigan siendo correctas si el ajuste de la base se pierde en un restore.

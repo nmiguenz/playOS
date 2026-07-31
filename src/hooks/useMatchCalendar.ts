@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { startOfMonth, endOfMonth, format } from 'date-fns'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
+import { isoDate } from '@/utils/formatters'
 import type { Database } from '@/types/database.types'
 
 type MatchRow = Database['public']['Tables']['matches']['Row']
@@ -32,7 +33,8 @@ export function sortByRelevance(a: CalendarMatch, b: CalendarMatch) {
   return PRIORITY[dayState(a)] - PRIORITY[dayState(b)]
 }
 
-export const dayKey = (d: Date) => format(d, 'yyyy-MM-dd')
+/** La clave de un día en el calendario. Es la misma fecha local de todo el resto. */
+export const dayKey = isoDate
 
 /**
  * Partidos del mes: los míos (participante) más los de mis eventos activos.

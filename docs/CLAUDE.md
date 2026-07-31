@@ -121,6 +121,7 @@ src/index.css                    — TOKENS: colores por tema, tipografías, esc
 src/components/ui/Button.tsx     — primary | secondary | ghost | danger
 src/components/ui/Card.tsx       — Card, SectionLabel, EmptyState, Skeleton
 src/components/ui/Sheet.tsx      — hoja inferior en mobile, diálogo en desktop
+src/components/ui/Drawer.tsx     — cajón lateral desde la derecha, todo el alto (en portal, ver D-032)
 src/components/ui/SlotMeter.tsx  — el marcador de cupos (ver D-022)
 src/components/ui/Accordion.tsx  — toggles del FAQ
 src/components/ui/z.ts           — escala única de z-index
@@ -198,7 +199,7 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 5. **Los guests no votan ni acumulan puntos**. Decisión D-009.
 6. **Formaciones se generan, no se curan**. Decisión D-005.
 7. **MatchDetailPage ahora son ~1070 líneas** y sus secciones viven en `components/match/detail/`. Es un contenedor: la lógica se queda ahí, las secciones son presentación. Decisión D-024.
-8. **Realtime solo para goles** en live/veedor. No hay realtime para nada más. Decisión D-018.
+8. **Realtime acotado**: goles en live/veedor (D-018), más participantes, ratings, miembros del evento y `notifications` (D-032). No se agrega a nada más sin motivo.
 9. **El veedor opera por RPCs** con token, no por sesión. Decisión D-010.
 10. **Overlap se valida en 3 lugares**: crear partido, confirmar asistencia, invite link. Decisión D-013.
 11. **El armado de equipos equilibrados es determinista** y su previa no se persiste hasta que un admin la confirma. Decisión D-020.
@@ -209,3 +210,5 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 16. **Una sola barra en toda la app**: `AppBar`. `PageHeader` y `AppHeader` son envoltorios. Decisión D-029.
 17. **Los valores de los puntos NO son configurables** por evento: rompería `users.global_points`. Decisión D-030.
 18. **Nada de `watch()` de react-hook-form**: rompe la memoización del compilador. Decisión D-031.
+19. **Alerta ≠ aviso**: lo que te espera se DERIVA (`usePendingActions`), lo que pasó se GUARDA (`notifications`). Nunca guardar un pendiente como fila. Decisión D-032.
+20. **Fecha suelta con `isoDate()`**, nunca `toISOString().slice(0, 10)` — esa es la fecha UTC y en Argentina se adelanta un día a partir de las 21:00. Para instantes sí va `toISOString()`. Decisión D-033.

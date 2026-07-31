@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
 import { Spinner } from '@/components/ui/Spinner'
 import { rateableParticipants, winnerFromScore } from '@/utils/matchStats'
-import { formatMatchDate } from '@/utils/formatters'
+import { formatMatchDate, isoDate } from '@/utils/formatters'
 import type { MatchParticipantWithUser, EventWithDetails } from '@/types/app.types'
 import type { Database } from '@/types/database.types'
 
@@ -23,7 +23,7 @@ function getNextMatchDate(event: EventWithDetails, matchDate: string): string | 
   while (base.getDay() !== event.day_of_week) {
     base.setDate(base.getDate() + 1)
   }
-  return base.toISOString().slice(0, 10)
+  return isoDate(base)
 }
 
 export function FinalizeMatchPage() {
