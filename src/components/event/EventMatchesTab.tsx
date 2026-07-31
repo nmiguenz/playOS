@@ -9,7 +9,8 @@ type Match = Database['public']['Tables']['matches']['Row']
 
 interface Props {
   matches: Match[]
-  isAdmin: boolean
+  /** Un evento finalizado está archivado: no acepta partidos nuevos. */
+  canCreateMatch: boolean
   onCreateMatch: () => void
 }
 
@@ -37,12 +38,12 @@ function parseScore(m: Match): { a: number; b: number } | null {
   return null
 }
 
-export function EventMatchesTab({ matches, isAdmin, onCreateMatch }: Props) {
+export function EventMatchesTab({ matches, canCreateMatch, onCreateMatch }: Props) {
   const navigate = useNavigate()
 
   return (
     <div className="px-4 py-4 space-y-3">
-      {isAdmin && (
+      {canCreateMatch && (
         <Button full onClick={onCreateMatch}>
           <Plus size={16} /> Crear partido
         </Button>

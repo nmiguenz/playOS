@@ -171,6 +171,16 @@ export function CreateMatchPage() {
     if (!session) return
     setServerError(null)
 
+    // El event_id puede venir por URL apuntando a un evento finalizado o a uno
+    // donde el usuario no es admin. Solo vale si está en la lista que cargamos.
+    const targetEvent = data.event_id
+      ? events.find(e => e.id === data.event_id)
+      : undefined
+    if (data.event_id && !targetEvent) {
+      setServerError('Ese evento ya no acepta partidos nuevos.')
+      return
+    }
+
     // No se puede crear un partido que se solape con otro donde ya vas.
     if (willPlay) {
       const conflict = await findConfirmedOverlap(session.user.id, {

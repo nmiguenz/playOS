@@ -24,7 +24,9 @@ interface Props {
   upcomingMatch: Match | undefined
   /** Cupos del próximo partido, para el marcador. */
   upcomingSlots: { confirmed: number; waitlist: number } | null
-  isAdmin: boolean
+  /** Un evento finalizado está archivado: no acepta partidos nuevos. */
+  canCreateMatch: boolean
+  isFinished: boolean
   onCreateMatch: () => void
   onPlayer: (u: EventMember['users']) => void
   onTab: (t: EventTab) => void
@@ -36,7 +38,7 @@ interface Props {
  */
 export function EventOverview({
   members, standings, summary, upcomingMatch, upcomingSlots,
-  isAdmin, onCreateMatch, onPlayer, onTab,
+  canCreateMatch, isFinished, onCreateMatch, onPlayer, onTab,
 }: Props) {
   const navigate = useNavigate()
   const byId = (uid: string) => members.find(m => m.user_id === uid)
@@ -59,6 +61,15 @@ export function EventOverview({
 
   return (
     <div className="px-4 py-5 space-y-7">
+
+      {isFinished && (
+        <div className="rounded-card border border-border bg-surface px-4 py-3">
+          <p className="text-sm font-medium text-fg">Evento finalizado</p>
+          <p className="text-xs text-fg-muted mt-0.5">
+            Queda como historial: se pueden ver los partidos y la tabla, pero no se crean partidos nuevos.
+          </p>
+        </div>
+      )}
 
       {/* Lo que se viene */}
       <section>
@@ -92,8 +103,10 @@ export function EventOverview({
         ) : (
           <div className="mt-2">
             <EmptyState
-              title="No hay ningún partido programado."
-              action={isAdmin
+              title={isFinished
+                ? 'Este evento ya no juega más partidos.'
+                : 'No hay ningún partido programado.'}
+              action={canCreateMatch
                 ? <Button size="sm" onClick={onCreateMatch}>Crear el próximo</Button>
                 : undefined}
             />

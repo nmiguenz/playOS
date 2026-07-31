@@ -52,6 +52,8 @@ export function EventDetailPage() {
 
   const myMembership = members.find(m => m.user_id === session?.user.id)
   const isAdmin = myMembership?.role === 'admin'
+  // Un evento finalizado está archivado: no se le agregan partidos nuevos.
+  const canCreateMatch = isAdmin && (event?.is_active ?? false)
   const isOriginalOrganizer = event?.main_organizer_id === session?.user.id
 
   const upcomingMatch = matches.find(m => ['created', 'full', 'in_progress'].includes(m.status))
@@ -311,14 +313,15 @@ export function EventDetailPage() {
           summary={summary}
           upcomingMatch={upcomingMatch}
           upcomingSlots={upcomingSlots}
-          isAdmin={isAdmin}
+          canCreateMatch={canCreateMatch}
+          isFinished={!event.is_active}
           onCreateMatch={handleCreateMatch}
           onPlayer={setSelectedPlayer}
           onTab={setTab}
         />
       )}
       {tab === 'partidos' && (
-        <EventMatchesTab matches={matches} isAdmin={isAdmin} onCreateMatch={handleCreateMatch} />
+        <EventMatchesTab matches={matches} canCreateMatch={canCreateMatch} onCreateMatch={handleCreateMatch} />
       )}
       {tab === 'posiciones' && (
         <EventStandingsTab members={activeMembers} standings={standingsData} onPlayer={setSelectedPlayer} />
