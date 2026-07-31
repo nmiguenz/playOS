@@ -204,3 +204,35 @@ Este registro documenta decisiones de diseño y arquitectura que ya están imple
 **Contexto**: tener esto duplicado ya causó un bug real (un `upsert` degradaba a los admin del evento a member). Si aparece otra pantalla que confirme asistencia, usa este util.
 
 **Vocabulario**: los botones dicen **Voy / No voy** y los estados usan la misma palabra (**Va / No va / En espera / Falta responder**). "Rechazó" sonaba a trámite y confundía.
+
+---
+
+## D-024: El detalle del partido se compone de secciones
+
+**Decisión**: `MatchDetailPage` es un **contenedor**. Mantiene el estado y las queries, y reparte por props a los componentes de `src/components/match/detail/`: `MatchHero`, `MatchPrevia`, `MatchResult`, `MatchRoster`, `MatchAdminTools`. Pasó de **1.850 a ~1.070 líneas**.
+
+**Reglas**:
+
+1. **La lógica de negocio se queda en el contenedor** (confirmar asistencia, `recompute_invitations`, el `useMemo` del balance). Las secciones son presentación.
+2. Si una sección necesita más de media docena de props sueltas, el corte está mal: se agrupan en un objeto (como `MatchResultData`) o se reagrupa la sección.
+3. Nada de queries dentro de las secciones — vale la decisión D-001.
+
+**Contexto**: la regla 7 de CLAUDE.md ("cambios quirúrgicos en MatchDetailPage") existía porque el archivo era intocable. Con las secciones separadas, esa regla ya no aplica igual: se puede trabajar sobre una sección sin leer las otras.
+
+---
+
+## D-025: Iconos de lucide, no emoji
+
+**Decisión**: los iconos de interfaz salen de `lucide-react`. **No se usan emoji como icono** de datos (`📅 🕐 📍 👥 ⭐ 🔎`).
+
+**Contexto**: cada sistema operativo dibuja los emoji distinto, no toman el color del token y no responden al tema claro/oscuro. Las estrellas de la votación además usaban `opacity` para marcar la escala, que se leía pésimo; ahora son estrellas rellenas vs vacías.
+
+**Excepciones deliberadas**: el `⚽` del balón "En vivo" en la barra de navegación y el `⚖️` del panel de balance. Son momentos, no datos.
+
+---
+
+## D-026: El evento abre en una portada
+
+**Decisión**: `/events/:id` abre en una **portada** (`EventOverview`) con el próximo partido primero, después figura y goleador, y los números del evento. Las listas largas —Partidos y Posiciones— viven en dos pestañas a las que se entra desde la portada, y la flecha del header vuelve a ella.
+
+**Contexto**: el próximo partido es lo que casi siempre se busca, y estaba enterrado como un botón dentro de la pestaña "Resumen". `EventSummaryTab` desapareció: su contenido es la portada.

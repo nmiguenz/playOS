@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Star } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import type { MatchParticipantWithUser } from '@/types/app.types'
 import { participantFullName, participantInitials, participantPhoto } from '@/utils/participants'
@@ -93,16 +94,21 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
                 </div>
                 <p className="text-fg font-medium text-sm">{participantFullName(p)}</p>
               </div>
-              <div className="flex gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    onClick={() => setStar(p.user_id!, star)}
-                    className={`text-2xl leading-none transition-opacity ${(ratings[p.user_id!] ?? 0) >= star ? 'opacity-100' : 'opacity-25'}`}
-                  >
-                    ⭐
-                  </button>
-                ))}
+              {/* Estrellas rellenas vs vacías: con opacidad la escala no se leía. */}
+              <div className="flex gap-1">
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const on = (ratings[p.user_id!] ?? 0) >= star
+                  return (
+                    <button
+                      key={star}
+                      onClick={() => setStar(p.user_id!, star)}
+                      aria-label={`${star} de 5`}
+                      className={`p-1 transition-colors ${on ? 'text-attention' : 'text-fg-muted/40 hover:text-fg-muted'}`}
+                    >
+                      <Star size={24} fill={on ? 'currentColor' : 'none'} />
+                    </button>
+                  )
+                })}
               </div>
             </div>
           )

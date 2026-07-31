@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
+import { Calendar, Clock, MapPin, Trophy } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
 import { Spinner } from '@/components/ui/Spinner'
@@ -182,21 +183,28 @@ export function FinalizeMatchPage() {
       <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
         <div className="w-full max-w-sm space-y-6">
           <div className="text-center">
-            <p className="text-4xl mb-3">🎉</p>
+            <Trophy size={30} className="text-accent mx-auto mb-3" />
             <h2 className="text-fg text-xl font-bold">Partido finalizado</h2>
             <p className="text-fg-muted text-sm mt-1">¿Creamos el partido de la próxima fecha?</p>
           </div>
 
-          <div className="bg-surface rounded-xl p-4 space-y-2">
-            <p className="text-fg font-medium">{event.event_name}</p>
+          <div className="rounded-card border border-border bg-surface p-4 space-y-2">
+            <p className="text-sm font-semibold text-fg">{event.event_name}</p>
             {nextDate && (
-              <p className="text-fg-muted text-sm capitalize">📅 {nextDateFormatted}</p>
+              <p className="flex items-center gap-2 text-sm text-fg-muted capitalize">
+                <Calendar size={14} className="shrink-0" /> {nextDateFormatted}
+              </p>
             )}
             {event.start_time && (
-              <p className="text-fg-muted text-sm">🕐 {event.start_time.slice(0, 5)}</p>
+              <p className="flex items-center gap-2 text-sm text-fg-muted">
+                <Clock size={14} className="shrink-0" />
+                <span className="tabular">{event.start_time.slice(0, 5)}</span>
+              </p>
             )}
             {event.location_name && (
-              <p className="text-fg-muted text-sm">📍 {event.location_name}</p>
+              <p className="flex items-center gap-2 text-sm text-fg-muted">
+                <MapPin size={14} className="shrink-0" /> {event.location_name}
+              </p>
             )}
           </div>
 

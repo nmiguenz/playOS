@@ -193,10 +193,12 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 4. **database.types.ts es manual**: si agregás una tabla o columna, hay que actualizar este archivo.
 5. **Los guests no votan ni acumulan puntos**. Decisión D-009.
 6. **Formaciones se generan, no se curan**. Decisión D-005.
-7. **MatchDetailPage tiene 1800 líneas** — cambios quirúrgicos, no refactors oportunistas.
+7. **MatchDetailPage ahora son ~1070 líneas** y sus secciones viven en `components/match/detail/`. Es un contenedor: la lógica se queda ahí, las secciones son presentación. Decisión D-024.
 8. **Realtime solo para goles** en live/veedor. No hay realtime para nada más. Decisión D-018.
 9. **El veedor opera por RPCs** con token, no por sesión. Decisión D-010.
 10. **Overlap se valida en 3 lugares**: crear partido, confirmar asistencia, invite link. Decisión D-013.
 11. **El armado de equipos equilibrados es determinista** y su previa no se persiste hasta que un admin la confirma. Decisión D-020.
 12. **Colores solo por token** (`bg-surface`, `text-fg`, `bg-accent`…), nunca `bg-gray-900` ni `text-white` sueltos. Excepciones y reglas del tema en D-021.
 13. **Confirmar asistencia se hace con `utils/attendanceActions`**, no reimplementando las reglas. Decisión D-023.
+14. **Iconos de lucide, nunca emoji** para datos. Decisión D-025.
+15. **El evento abre en portada**, no en pestañas. Decisión D-026.

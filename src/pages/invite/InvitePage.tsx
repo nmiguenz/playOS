@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
+import { Calendar, Clock, MapPin, Users } from 'lucide-react'
 import { formatMatchDate, formatTime } from '@/utils/formatters'
 import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
 import { Spinner } from '@/components/ui/Spinner'
@@ -132,22 +133,23 @@ export function InvitePage() {
           <h1 className="text-fg text-2xl font-bold">⚽ PlayOS</h1>
         </div>
 
-        <div className="bg-surface rounded-xl p-4 space-y-3">
-          <div className="flex items-center gap-2 text-fg">
-            <span className="text-lg">📅</span>
+        <div className="rounded-card border border-border bg-surface p-4 space-y-2.5">
+          <div className="flex items-center gap-2.5 text-sm text-fg">
+            <Calendar size={15} className="text-fg-muted shrink-0" />
             <span className="capitalize">{formatMatchDate(match.match_date)}</span>
           </div>
-          <div className="flex items-center gap-2 text-fg">
-            <span className="text-lg">🕐</span>
-            <span>{formatTime(match.start_time)} · {match.estimated_duration_minutes} min</span>
+          <div className="flex items-center gap-2.5 text-sm text-fg">
+            <Clock size={15} className="text-fg-muted shrink-0" />
+            <span className="tabular">{formatTime(match.start_time)}</span>
+            <span className="text-fg-muted">· {match.estimated_duration_minutes} min</span>
           </div>
-          <div className="flex items-center gap-2 text-fg">
-            <span className="text-lg">📍</span>
-            <span>{match.location_name}</span>
+          <div className="flex items-center gap-2.5 text-sm text-fg">
+            <MapPin size={15} className="text-fg-muted shrink-0" />
+            <span className="truncate">{match.location_name}</span>
           </div>
-          <div className="flex items-center gap-2 text-fg">
-            <span className="text-lg">👥</span>
-            <span>{match.total_slots} cupos</span>
+          <div className="flex items-center gap-2.5 text-sm text-fg">
+            <Users size={15} className="text-fg-muted shrink-0" />
+            <span><span className="tabular">{match.total_slots}</span> lugares</span>
           </div>
         </div>
 
