@@ -47,6 +47,7 @@ export function EventAdminPanel(props: Props) {
   } = props
   const [confirmLeave, setConfirmLeave] = useState(false)
 
+  const isFinished = !event.is_active
   const activeMembers = members.filter(m => m.status === 'active')
   const invitedMembers = members.filter(m => m.status === 'invited')
   const canLeave = !isOriginalOrganizer && activeMembers.some(m => m.user_id === sessionUserId)
@@ -60,13 +61,23 @@ export function EventAdminPanel(props: Props) {
         </p>
       )}
 
-      {isAdmin && (
-        <Button variant="secondary" full size="sm" onClick={onEdit}>
-          <Pencil size={14} /> Editar o finalizar evento
-        </Button>
+      {isFinished && (
+        <div className="rounded-card border border-border bg-surface-2 px-3 py-2.5">
+          <p className="text-sm font-medium text-fg">Evento finalizado</p>
+          <p className="text-xs text-fg-muted mt-0.5">
+            Queda como historial: no se configura ni se suman jugadores.
+          </p>
+        </div>
       )}
 
       {isAdmin && (
+        <Button variant="secondary" full size="sm" onClick={onEdit}>
+          <Pencil size={14} /> {isFinished ? 'Ver la configuración' : 'Editar o finalizar evento'}
+        </Button>
+      )}
+
+      {/* A un evento archivado no se suma gente nueva */}
+      {isAdmin && !isFinished && (
         <div className="space-y-2">
           <SectionLabel>Invitar jugadores</SectionLabel>
           <input

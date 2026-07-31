@@ -115,14 +115,15 @@ export function EditEventPage() {
   }, [id, session, navigate])
 
   async function handleFinishEvent() {
-    if (!id) return
+    if (!id || !event?.is_active) return
     setFinishing(true)
     await supabase.from('events').update({ is_active: false }).eq('id', id)
     navigate('/', { replace: true })
   }
 
   async function handleSave() {
-    if (!id || !eventName.trim()) return
+    // Un evento archivado no se edita, ni siquiera forzando el submit.
+    if (!id || !eventName.trim() || !event?.is_active) return
     setSaving(true)
     setServerError(null)
 
@@ -171,18 +172,32 @@ export function EditEventPage() {
     )
   }
 
+  const isFinished = !event.is_active
+
   return (
     <div className="min-h-screen bg-canvas">
-      <AppBar title="Editar evento" collapseTitle />
+      <AppBar title={isFinished ? 'Evento finalizado' : 'Editar evento'} collapseTitle />
 
-      <div className="px-4 pt-4 pb-32 space-y-5">
+      {/* Un evento archivado se puede mirar, no tocar: `fieldset disabled`
+          apaga de una todos los campos y botones que tiene adentro. */}
+      <fieldset disabled={isFinished} className="block min-w-0 px-4 pt-4 pb-32 space-y-5">
         <h1
           className={`text-xl font-bold text-fg transition-opacity duration-200 ${
             condensed ? 'opacity-0' : 'opacity-100'
           }`}
         >
-          Editar evento
+          {isFinished ? 'Evento finalizado' : 'Editar evento'}
         </h1>
+
+        {isFinished && (
+          <div className="rounded-card border border-border bg-surface px-4 py-3">
+            <p className="text-sm font-medium text-fg">Este evento está archivado</p>
+            <p className="text-xs text-fg-muted mt-0.5">
+              Queda como historial: se ven los partidos y la tabla de posiciones, pero ya no se
+              cambia su configuración ni se crean partidos nuevos.
+            </p>
+          </div>
+        )}
 
         <FormGroup>
           <FormRow icon={<Trophy size={18} />} label="Nombre">
@@ -332,6 +347,8 @@ export function EditEventPage() {
           </div>
         )}
 
+        {/* Un evento ya finalizado no se vuelve a finalizar */}
+        {!isFinished && (
         <div className="pt-2 border-t border-border">
           {!confirmFinish ? (
             <Button variant="danger" full size="sm" onClick={() => setConfirmFinish(true)}>
@@ -354,12 +371,19 @@ export function EditEventPage() {
             </div>
           )}
         </div>
-      </div>
+        )}
+      </fieldset>
 
       <div className="fixed bottom-0 left-0 right-0 bg-canvas/95 backdrop-blur-xl border-t border-border px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <Button full size="lg" disabled={saving || !eventName.trim()} onClick={handleSave}>
-          {saving ? 'Guardando…' : 'Guardar cambios'}
-        </Button>
+        {isFinished ? (
+          <Button full size="lg" variant="secondary" onClick={() => navigate(`/events/${id}`)}>
+            Volver al evento
+          </Button>
+        ) : (
+          <Button full size="lg" disabled={saving || !eventName.trim()} onClick={handleSave}>
+            {saving ? 'Guardando…' : 'Guardar cambios'}
+          </Button>
+        )}
       </div>
     </div>
   )
