@@ -9,6 +9,7 @@ import { useCondensedHeader } from '@/hooks/useCondensedHeader'
 import { AppBar } from '@/components/layout/AppBar'
 import { FormRow, FormGroup } from '@/components/ui/FormRow'
 import { Button } from '@/components/ui/Button'
+import { SubmitBar } from '@/components/ui/SubmitBar'
 import { errorClass } from '@/components/ui/form'
 
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
@@ -128,11 +129,11 @@ export function CreateEventPage() {
         )}
       </form>
 
-      <div className="fixed bottom-0 left-0 right-0 bg-canvas/95 backdrop-blur-xl border-t border-border px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <SubmitBar>
         <Button full size="lg" disabled={isSubmitting} onClick={handleSubmit(onSubmit)}>
           {isSubmitting ? 'Creando…' : 'Crear evento'}
         </Button>
-      </div>
+      </SubmitBar>
     </div>
   )
 }

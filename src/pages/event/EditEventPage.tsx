@@ -15,6 +15,7 @@ import type { EventWithDetails } from '@/types/app.types'
 import { inputClass, labelClass } from '@/components/ui/form'
 import { SectionLabel } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { SubmitBar } from '@/components/ui/SubmitBar'
 
 type DefaultKey =
   | 'default_duration_minutes' | 'default_total_slots' | 'min_players'
@@ -454,7 +455,7 @@ export function EditEventPage() {
         )}
       </fieldset>
 
-      <div className="fixed bottom-0 left-0 right-0 bg-canvas/95 backdrop-blur-xl border-t border-border px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <SubmitBar>
         {isFinished ? (
           <Button full size="lg" variant="secondary" onClick={() => navigate(`/events/${id}`)}>
             Volver al evento
@@ -464,7 +465,7 @@ export function EditEventPage() {
             {saving ? 'Guardando…' : 'Guardar cambios'}
           </Button>
         )}
-      </div>
+      </SubmitBar>
     </div>
   )
 }

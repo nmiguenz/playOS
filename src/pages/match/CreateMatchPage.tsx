@@ -13,6 +13,7 @@ import { LocationAutocomplete, type LocationValue } from '@/components/location/
 import { FormRow, FormGroup } from '@/components/ui/FormRow'
 import { Segmented } from '@/components/ui/Segmented'
 import { Button } from '@/components/ui/Button'
+import { SubmitBar } from '@/components/ui/SubmitBar'
 import { Sheet } from '@/components/ui/Sheet'
 import { SectionLabel } from '@/components/ui/Card'
 import { errorClass } from '@/components/ui/form'
@@ -382,11 +383,11 @@ export function CreateMatchPage() {
       </form>
 
       {/* Botón fijo abajo, como en la referencia */}
-      <div className="fixed bottom-0 left-0 right-0 bg-canvas/95 backdrop-blur-xl border-t border-border px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <SubmitBar>
         <Button full size="lg" disabled={isSubmitting} onClick={handleSubmit(onSubmit)}>
           {isSubmitting ? 'Creando…' : 'Crear partido'}
         </Button>
-      </div>
+      </SubmitBar>
 
       <AdvancedSheet
         open={advancedOpen}
