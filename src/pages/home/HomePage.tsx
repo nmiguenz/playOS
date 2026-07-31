@@ -5,9 +5,11 @@ import { es } from 'date-fns/locale'
 import { ChevronRight } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
-import { formatMatchDate, formatTime } from '@/utils/formatters'
+import { formatMatchDate, formatTime, isoDate } from '@/utils/formatters'
 import { confirmAttendance } from '@/utils/attendanceActions'
+import { pendingCopy } from '@/utils/notificationCopy'
 import { useMatchCalendar } from '@/hooks/useMatchCalendar'
+import { usePendingActions } from '@/hooks/usePendingActions'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { WeekStrip } from '@/components/calendar/WeekStrip'
 import { Button } from '@/components/ui/Button'
@@ -21,7 +23,6 @@ import type { Database } from '@/types/database.types'
 type Match = Database['public']['Tables']['matches']['Row']
 type Participant = Database['public']['Tables']['match_participants']['Row'] & { matches: Match }
 type Event = Database['public']['Tables']['events']['Row']
-type EventInvite = Database['public']['Tables']['event_members']['Row'] & { events: Event }
 
 const STATUS_LABEL: Record<string, string> = {
   created: 'Abierto',
@@ -35,12 +36,12 @@ export function HomePage() {
   const [upcoming, setUpcoming] = useState<Participant[]>([])
   const [liveMatches, setLiveMatches] = useState<Participant[]>([])
   const [favoriteEvent, setFavoriteEvent] = useState<Event | null>(null)
-  const [eventInvites, setEventInvites] = useState<EventInvite[]>([])
-  const [expiredMatches, setExpiredMatches] = useState<Match[]>([])
   const [loading, setLoading] = useState(true)
   const [acceptingEvent, setAcceptingEvent] = useState<string | null>(null)
-  const [dismissedExpired, setDismissedExpired] = useState<Set<string>>(new Set())
-  const [resolvingExpired, setResolvingExpired] = useState<string | null>(null)
+  // Un "después" que dura lo que dura la sesión: no es un estado del partido,
+  // así que no tiene por qué persistirse.
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set())
+  const [resolving, setResolving] = useState<string | null>(null)
   // Se decide una sola vez, al montar: no hace falta un efecto para esto.
   const [showPwaModal, setShowPwaModal] = useState(() => {
     if (typeof window === 'undefined') return false
@@ -58,33 +59,19 @@ export function HomePage() {
 
   const { byDay } = useMatchCalendar(useMemo(() => new Date(), []))
   const stats = useMyStats()
+  const { actions: pendingActions, reload: reloadPending } = usePendingActions()
 
   async function load() {
     if (!session) return
-    const today = new Date().toISOString().slice(0, 10)
+    const today = isoDate()
 
-    const [{ data: matchData }, { data: evData }, { data: expiredData }] = await Promise.all([
-      supabase
-        .from('match_participants')
-        .select('*, matches(*)')
-        .eq('user_id', session.user.id)
-        .in('attendance_status', ['invited', 'confirmed', 'waitlist'])
-        .order('created_at', { ascending: false })
-        .limit(20),
-      supabase
-        .from('event_members')
-        .select('*, events(*)')
-        .eq('user_id', session.user.id)
-        .eq('status', 'invited'),
-      supabase
-        .from('matches')
-        .select('*')
-        .eq('created_by', session.user.id)
-        .in('status', ['created', 'full'])
-        .lt('match_date', today)
-        .order('match_date', { ascending: false })
-        .limit(10),
-    ])
+    const { data: matchData } = await supabase
+      .from('match_participants')
+      .select('*, matches(*)')
+      .eq('user_id', session.user.id)
+      .in('attendance_status', ['invited', 'confirmed', 'waitlist'])
+      .order('created_at', { ascending: false })
+      .limit(20)
 
     const rows = (matchData ?? []) as unknown as Participant[]
     setUpcoming(
@@ -100,8 +87,6 @@ export function HomePage() {
             .localeCompare(`${b.matches.match_date}${b.matches.start_time}`)),
     )
     setLiveMatches(rows.filter(r => r.matches.status === 'in_progress'))
-    setEventInvites((evData as unknown as EventInvite[]) ?? [])
-    setExpiredMatches((expiredData as Match[]) ?? [])
     setLoading(false)
   }
 
@@ -151,18 +136,18 @@ export function HomePage() {
     })
     setConfirming(false)
     if (!result.ok) { setConfirmError(result.error); return }
-    await load()
+    await Promise.all([load(), reloadPending()])
   }
 
   async function handleAcceptEventInvite(memberId: string) {
     setAcceptingEvent(memberId)
     await supabase.from('event_members').update({ status: 'active' }).eq('id', memberId)
-    setEventInvites(prev => prev.filter(e => e.id !== memberId))
+    await reloadPending()
     setAcceptingEvent(null)
   }
 
   async function handleExpiredPlayed(match: Match) {
-    setResolvingExpired(match.id)
+    setResolving(match.id)
     await supabase.from('matches').update({
       status: 'in_progress',
       started_at: `${match.match_date}T${match.start_time}`,
@@ -171,15 +156,19 @@ export function HomePage() {
   }
 
   async function handleExpiredCancelled(matchId: string) {
-    setResolvingExpired(matchId)
+    setResolving(matchId)
     await supabase.from('matches').update({ status: 'cancelled' }).eq('id', matchId)
-    setExpiredMatches(prev => prev.filter(m => m.id !== matchId))
-    setResolvingExpired(null)
+    await reloadPending()
+    setResolving(null)
   }
 
-  const visibleExpired = expiredMatches.filter(m => !dismissedExpired.has(m.id))
-  const pending = upcoming.filter(r => r.attendance_status === 'invited')
-  const attentionCount = visibleExpired.length + pending.length + eventInvites.length
+  // "Necesita tu atención" y la campana muestran lo mismo porque leen lo mismo:
+  // usePendingActions. Lo único que la Home agrega es el "Después" —un descarte
+  // en memoria, para esta sesión— y los botones de resolver en la propia fila.
+  const visible = pendingActions.filter(a => !dismissed.has(a.id))
+  const expiredActions = visible.filter(a => a.kind === 'admin_unclosed')
+  const otherActions = visible.filter(a => a.kind !== 'admin_unclosed')
+  const attentionCount = visible.length
   const rest = upcoming.filter(r => r.matches.id !== hero?.matches.id)
 
   return (
@@ -258,61 +247,67 @@ export function HomePage() {
           <section className="space-y-2">
             <SectionLabel>Necesita tu atención · {attentionCount}</SectionLabel>
 
-            {visibleExpired.map(m => (
-              <div key={m.id} className="rounded-card border border-attention/30 bg-attention/8 p-3.5 space-y-3">
+            {/* Los sin cerrar son los únicos que se resuelven acá mismo: la
+                pregunta es cerrada y la respuesta cambia el estado del partido. */}
+            {expiredActions.map(a => (
+              <div key={a.id} className="rounded-card border border-attention/30 bg-attention/8 p-3.5 space-y-3">
                 <div>
                   <p className="text-sm font-semibold text-fg">¿Se jugó este partido?</p>
                   <p className="text-xs text-fg-muted mt-0.5 first-letter:uppercase">
-                    {formatMatchDate(m.match_date)} · {formatTime(m.start_time)} · {m.location_name ?? m.location_address}
+                    {formatMatchDate(a.match.match_date)} · {formatTime(a.match.start_time)} · {a.match.location_name ?? a.match.location_address}
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" className="flex-1" disabled={resolvingExpired === m.id}
-                    onClick={() => handleExpiredPlayed(m)}>
+                  <Button size="sm" className="flex-1" disabled={resolving === a.match.id}
+                    onClick={() => handleExpiredPlayed(a.match)}>
                     Sí, cargar resultado
                   </Button>
-                  <Button size="sm" variant="danger" className="flex-1" disabled={resolvingExpired === m.id}
-                    onClick={() => handleExpiredCancelled(m.id)}>
+                  <Button size="sm" variant="danger" className="flex-1" disabled={resolving === a.match.id}
+                    onClick={() => handleExpiredCancelled(a.match.id)}>
                     No se jugó
                   </Button>
                   <Button size="sm" variant="ghost"
-                    onClick={() => setDismissedExpired(prev => new Set([...prev, m.id]))}>
+                    onClick={() => setDismissed(prev => new Set([...prev, a.id]))}>
                     Después
                   </Button>
                 </div>
               </div>
             ))}
 
-            {pending.map(r => (
-              <button
-                key={r.id}
-                onClick={() => navigate(`/matches/${r.matches.id}`)}
-                className="w-full text-left rounded-card border border-border bg-surface p-3.5 flex items-center gap-3 hover:border-fg-muted/40 transition-colors"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-attention shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-fg">Te falta responder</p>
-                  <p className="text-xs text-fg-muted truncate first-letter:uppercase">
-                    {formatMatchDate(r.matches.match_date)} · {formatTime(r.matches.start_time)}
-                  </p>
-                </div>
-                <ChevronRight size={15} className="text-fg-muted shrink-0" />
-              </button>
-            ))}
-
-            {eventInvites.map(inv => (
-              <div key={inv.id} className="rounded-card border border-border bg-surface p-3.5 flex items-center gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-fg truncate">{inv.events.event_name}</p>
-                  <p className="text-xs text-fg-muted">Te invitaron al evento</p>
-                </div>
-                <Button size="sm" variant="ghost" onClick={() => navigate(`/events/${inv.event_id}`)}>Ver</Button>
-                <Button size="sm" disabled={acceptingEvent === inv.id}
-                  onClick={() => handleAcceptEventInvite(inv.id)}>
-                  Unirme
-                </Button>
-              </div>
-            ))}
+            {otherActions.map(a => {
+              const c = pendingCopy(a)
+              if (a.kind === 'event_invite') {
+                return (
+                  <div key={a.id} className="rounded-card border border-border bg-surface p-3.5 flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-fg truncate">{a.event.event_name}</p>
+                      <p className="text-xs text-fg-muted">Te invitaron al evento</p>
+                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => navigate(c.href)}>Ver</Button>
+                    <Button size="sm" disabled={acceptingEvent === a.memberId}
+                      onClick={() => handleAcceptEventInvite(a.memberId)}>
+                      Unirme
+                    </Button>
+                  </div>
+                )
+              }
+              return (
+                <button
+                  key={a.id}
+                  onClick={() => navigate(c.href)}
+                  className="w-full text-left rounded-card border border-border bg-surface p-3.5 flex items-center gap-3 hover:border-fg-muted/40 transition-colors"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-attention shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-fg">{c.title}</p>
+                    {c.detail && (
+                      <p className="text-xs text-fg-muted truncate first-letter:uppercase">{c.detail}</p>
+                    )}
+                  </div>
+                  <ChevronRight size={15} className="text-fg-muted shrink-0" />
+                </button>
+              )
+            })}
           </section>
         )}
 

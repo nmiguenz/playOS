@@ -27,6 +27,17 @@ export function ratingsRevealed(rows: RatingRow[], eligible: number, quorumPct =
 }
 
 /**
+ * Cuántos confirmados hacen falta para que el partido se juegue.
+ *
+ * `min_players` en null significa "el 80% de los cupos", que era la regla fija
+ * de antes. Vive acá porque la fórmula estaba repetida en cuatro lugares y en
+ * uno de ellos sin redondear, así que el mismo partido daba dos mínimos.
+ */
+export function requiredPlayers(match: { min_players: number | null; total_slots: number }): number {
+  return match.min_players ?? Math.ceil(match.total_slots * 0.8)
+}
+
+/**
  * El resultado cargado a mano al finalizar (`matches.final_score`, tipo "11-8").
  *
  * Manda sobre el conteo de goles: si el partido se jugó sin cargar los goles en

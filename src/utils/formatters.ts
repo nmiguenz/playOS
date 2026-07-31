@@ -1,6 +1,23 @@
 import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 
+/**
+ * La fecha de un `Date` en la zona del dispositivo, como "2026-07-31".
+ *
+ * Va siempre que haya que comparar contra `match_date`, que es hora de pared de
+ * donde se juega. `toISOString().slice(0, 10)` devuelve la fecha **UTC**, que en
+ * Argentina se adelanta un día a partir de las 21:00: un partido de hoy a las
+ * 22:00 quedaba con `match_date < today` y la app lo daba por pasado una hora
+ * antes de jugarse — desaparecía de "Próximos" y salía como "¿Se jugó?".
+ *
+ * Ojo: esto es para fechas sueltas. Para instantes (`started_at`, `finished_at`,
+ * `read_at`) va `toISOString()` completo, que es lo correcto: son `timestamptz`
+ * y no dependen de ninguna zona.
+ */
+export function isoDate(d: Date = new Date()): string {
+  return format(d, 'yyyy-MM-dd')
+}
+
 export function formatMatchDate(dateStr: string): string {
   return format(parseISO(dateStr), "EEEE d 'de' MMMM", { locale: es })
 }
@@ -33,13 +50,13 @@ export function formatDuration(totalSeconds: number): string {
 }
 
 export function calcNextEventDate(dayOfWeek: number, fromDateStr?: string): string {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = isoDate()
   // Use the later of fromDate and today so we never suggest a past date
   const anchor = fromDateStr && fromDateStr > today ? fromDateStr : today
   const base = new Date(anchor + 'T12:00:00')
   base.setDate(base.getDate() + 1)
   while (base.getDay() !== dayOfWeek) base.setDate(base.getDate() + 1)
-  return base.toISOString().slice(0, 10)
+  return isoDate(base)
 }
 
 export function formatPosition(position: string): string {

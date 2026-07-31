@@ -1,6 +1,42 @@
 // Manually maintained until replaced by:
 // npx supabase gen types typescript --project-id <your-project-id> > src/types/database.types.ts
 
+/**
+ * Los avisos que puede generar la base. Cada uno tiene su redacción en
+ * `src/utils/notificationCopy.ts`; el texto no viaja en la fila.
+ */
+export type NotificationKind =
+  // Del partido
+  | 'match_invited'
+  | 'promoted_from_waitlist'
+  | 'moved_to_waitlist'
+  | 'teams_confirmed'
+  | 'match_cancelled'
+  | 'match_moved'
+  | 'match_finished'
+  | 'you_are_mvp'
+  // Para los que organizan
+  | 'admin_player_dropped'
+  | 'admin_low_players'
+  | 'admin_unclosed'
+  // Recordatorios (los genera el cron)
+  | 'reminder_today'
+  | 'reminder_cutoff'
+  | 'reminder_voting'
+  // Del evento
+  | 'event_invited'
+  | 'made_admin'
+  | 'event_finished'
+
+/** Lo que no se puede reconstruir después: el horario viejo, el nombre del que se bajó. */
+export interface NotificationData {
+  name?: string
+  from_date?: string
+  from_time?: string
+  from_place?: string | null
+  missing?: number
+}
+
 export type Database = {
   public: {
     Tables: {
@@ -332,6 +368,36 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['event_members']['Insert']>
         Relationships: []
       }
+      // Solo AVISOS (cosas que pasaron). Las alertas ("te falta responder") no
+      // viven acá: se derivan del estado real en usePendingActions.
+      // El texto no se guarda: el cliente lo arma desde `kind` + `data`.
+      notifications: {
+        Row: {
+          id: string
+          user_id: string
+          kind: NotificationKind
+          match_id: string | null
+          event_id: string | null
+          data: NotificationData
+          read_at: string | null
+          created_at: string
+        }
+        // El cliente no inserta: solo escriben los triggers. Se declara igual
+        // para que el tipo de la tabla esté completo.
+        Insert: {
+          id?: string
+          user_id: string
+          kind: NotificationKind
+          match_id?: string | null
+          event_id?: string | null
+          data?: NotificationData
+          read_at?: string | null
+          created_at?: string
+        }
+        // Lo único que el cliente puede escribir es `read_at` (GRANT por columna).
+        Update: { read_at?: string | null }
+        Relationships: []
+      }
     }
     Views: {
       users_with_age: {
@@ -391,6 +457,12 @@ export type Database = {
       set_winner_photo: {
         Args: { p_match_id: string; p_url: string | null; p_pos: number | null }
         Returns: undefined
+      }
+      // Los puntos del aviso "cerró el partido" se piden en vivo en vez de
+      // guardarse: cuando después llegan los votos, el número cambia.
+      my_match_points: {
+        Args: { p_match_ids: string[] }
+        Returns: { match_id: string; points: number }[]
       }
     }
     Enums: Record<string, never>

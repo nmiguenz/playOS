@@ -1,26 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { Bell, MessageSquare, CalendarDays, ChevronRight, ChevronLeft } from 'lucide-react'
+import { MessageSquare, CalendarDays, ChevronRight, ChevronLeft } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
-import { Sheet } from '@/components/ui/Sheet'
+import { Drawer } from '@/components/ui/Drawer'
 import { Z } from '@/components/ui/z'
 import { useCondensedHeader } from '@/hooks/useCondensedHeader'
+import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { userInitials } from '@/utils/participants'
-
-type Pending = null | 'alertas' | 'chat'
 
 // Lo que viene no se anuncia como "en construcción": se cuenta para qué va a
 // servir, que es lo que hace que valga la pena esperarlo.
-const SOON: Record<Exclude<Pending, null>, { title: string; body: string }> = {
-  alertas: {
-    title: 'Alertas',
-    body: 'Te vamos a avisar cuando se abra un partido, cuando falte tu respuesta, cuando confirmen los equipos y cuando se libere un lugar si estás en espera.',
-  },
-  chat: {
-    title: 'Conversaciones',
-    body: 'Vas a poder coordinar con los del partido sin salir de la app.',
-  },
-}
+const CHAT_SOON = 'Vas a poder coordinar con los del partido sin salir de la app.'
 
 interface Props {
   /**
@@ -55,7 +45,7 @@ export function AppBar({ title, showBack = true, collapseTitle = false, greeting
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const userProfile = useAuthStore(s => s.userProfile)
-  const [pending, setPending] = useState<Pending>(null)
+  const [chatOpen, setChatOpen] = useState(false)
   const condensed = useCondensedHeader()
 
   const firstName = userProfile?.display_name || userProfile?.first_name || ''
@@ -97,19 +87,13 @@ export function AppBar({ title, showBack = true, collapseTitle = false, greeting
         <CalendarDays size={19} strokeWidth={1.8} />
       </button>
       <button
-        onClick={() => setPending('chat')}
+        onClick={() => setChatOpen(true)}
         aria-label="Conversaciones"
         className="p-1.5 text-fg-muted hover:text-fg transition-colors"
       >
         <MessageSquare size={19} strokeWidth={1.8} />
       </button>
-      <button
-        onClick={() => setPending('alertas')}
-        aria-label="Alertas"
-        className="p-1.5 text-fg-muted hover:text-fg transition-colors"
-      >
-        <Bell size={19} strokeWidth={1.8} />
-      </button>
+      <NotificationBell />
     </>
   )
 
@@ -173,16 +157,15 @@ export function AppBar({ title, showBack = true, collapseTitle = false, greeting
         {children}
       </header>
 
-      <Sheet
-        open={pending !== null}
-        onClose={() => setPending(null)}
-        title={pending ? SOON[pending].title : undefined}
+      <Drawer
+        open={chatOpen}
+        onClose={() => setChatOpen(false)}
+        title="Conversaciones"
+        icon={<MessageSquare size={18} strokeWidth={1.8} />}
       >
         <p className="text-2xs uppercase tracking-wider font-semibold text-accent">Próximamente</p>
-        <p className="text-sm text-fg-muted leading-relaxed">
-          {pending ? SOON[pending].body : ''}
-        </p>
-      </Sheet>
+        <p className="text-sm text-fg-muted leading-relaxed mt-2">{CHAT_SOON}</p>
+      </Drawer>
     </>
   )
 }
