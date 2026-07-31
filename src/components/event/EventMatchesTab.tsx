@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import type { Database } from '@/types/database.types'
 import { teamName } from '@/utils/formations'
+import { parseFinalScore } from '@/utils/matchStats'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/Card'
 
@@ -30,13 +31,7 @@ const STATE_LABEL: Record<string, string> = {
   cancelled: 'Cancelado',
 }
 
-function parseScore(m: Match): { a: number; b: number } | null {
-  if (m.final_score) {
-    const [a, b] = m.final_score.split('-').map(s => parseInt(s.trim(), 10))
-    if (!isNaN(a) && !isNaN(b)) return { a, b }
-  }
-  return null
-}
+const parseScore = (m: Match) => parseFinalScore(m.final_score)
 
 export function EventMatchesTab({ matches, canCreateMatch, onCreateMatch }: Props) {
   const navigate = useNavigate()

@@ -18,6 +18,7 @@ import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
 import { Spinner } from '@/components/ui/Spinner'
 import {
   rateableParticipants, ratingsRevealed, averageByPlayer, computeMvps, topScorers, votersCount,
+  parseFinalScore,
   type RatingRow,
 } from '@/utils/matchStats'
 import type { Assign } from '@/components/match/FormationBoard'
@@ -769,8 +770,13 @@ export function MatchDetailPage() {
   const avgByPlayer = averageByPlayer(ratingsInWindow)
   const mvps = revealed ? computeMvps(ratingsInWindow, confirmed) : []
   const scorers = topScorers(goals, participants)
-  const finalA = goals.filter(g => g.team === 'A').length
-  const finalB = goals.filter(g => g.team === 'B').length
+  // El resultado escrito al finalizar manda sobre el conteo de goles: si el
+  // partido se jugó sin cargar los goles en vivo, los goles son cero pero el
+  // resultado cargado a mano es el de verdad. La lista del evento ya usaba
+  // final_score, así que el detalle mostraba 0-0 para el mismo partido.
+  const manualScore = parseFinalScore(match.final_score)
+  const finalA = manualScore?.a ?? goals.filter(g => g.team === 'A').length
+  const finalB = manualScore?.b ?? goals.filter(g => g.team === 'B').length
   const iAmEligibleVoter = confirmedRegistered.some(p => p.user_id === session?.user.id)
   const rateableForMe = confirmedRegistered.filter(p => p.user_id !== session?.user.id)
   const iHaveVoted = myVotes != null

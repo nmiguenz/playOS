@@ -26,6 +26,26 @@ export function ratingsRevealed(rows: RatingRow[], eligible: number, quorumPct =
   return votersCount(rows) / eligible > quorumPct / 100
 }
 
+/**
+ * El resultado cargado a mano al finalizar (`matches.final_score`, tipo "11-8").
+ *
+ * Manda sobre el conteo de goles: si el partido se jugó sin cargar los goles en
+ * vivo, los goles son cero pero el resultado escrito es el de verdad.
+ */
+export function parseFinalScore(final: string | null): { a: number; b: number } | null {
+  if (!final) return null
+  const m = final.match(/^\s*(\d+)\s*-\s*(\d+)\s*$/)
+  if (!m) return null
+  return { a: Number(m[1]), b: Number(m[2]) }
+}
+
+/** Quién ganó según el resultado, para no dejarlo desincronizado a mano. */
+export function winnerFromScore(final: string | null): 'A' | 'B' | 'draw' | null {
+  const s = parseFinalScore(final)
+  if (!s) return null
+  return s.a > s.b ? 'A' : s.b > s.a ? 'B' : 'draw'
+}
+
 export function averageByPlayer(rows: RatingRow[]): Record<string, { avg: number; count: number }> {
   const sum: Record<string, number> = {}
   const cnt: Record<string, number> = {}

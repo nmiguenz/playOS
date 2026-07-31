@@ -6,7 +6,7 @@ import { Calendar, Clock, MapPin, Trophy } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
 import { Spinner } from '@/components/ui/Spinner'
-import { rateableParticipants } from '@/utils/matchStats'
+import { rateableParticipants, winnerFromScore } from '@/utils/matchStats'
 import { formatMatchDate } from '@/utils/formatters'
 import type { MatchParticipantWithUser, EventWithDetails } from '@/types/app.types'
 import type { Database } from '@/types/database.types'
@@ -81,6 +81,15 @@ export function FinalizeMatchPage() {
 
     load()
   }, [id])
+
+  // El ganador sigue al resultado escrito. Antes eran dos campos sueltos: se
+  // podía tipear 11-8 y dejar "Empate" seleccionado, y los puntos salían de
+  // empate para todos.
+  function handleScoreChange(value: string) {
+    setFinalScore(value)
+    const derived = winnerFromScore(value)
+    if (derived) setWinningTeam(derived)
+  }
 
   function toggleAbsent(userId: string) {
     setAbsentIds((prev) => {
@@ -168,6 +177,7 @@ export function FinalizeMatchPage() {
   const scoreA = goals.filter((g) => g.team === 'A').length
   const scoreB = goals.filter((g) => g.team === 'B').length
   // Guests have no account, so they aren't rated or tracked for attendance
+  const scoreWinner = winnerFromScore(finalScore)
   const othersToRate = rateableParticipants(confirmed).filter((p) => p.user_id !== session?.user.id)
   const rateableConfirmed = rateableParticipants(confirmed)
 
@@ -267,10 +277,13 @@ export function FinalizeMatchPage() {
           <p className="text-fg-muted text-sm font-medium">Resultado final</p>
           <input
             value={finalScore}
-            onChange={(e) => setFinalScore(e.target.value)}
+            onChange={(e) => handleScoreChange(e.target.value)}
             placeholder="2-1"
             className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent"
           />
+          <p className="text-2xs text-fg-muted">
+            Si lo corregís a mano, el ganador se ajusta solo.
+          </p>
         </div>
 
         {/* Winning team */}
@@ -291,6 +304,19 @@ export function FinalizeMatchPage() {
               </button>
             ))}
           </div>
+
+          {/* Se puede forzar un ganador distinto (un walkover, por ejemplo),
+              pero no en silencio: así se guardó un 11-8 como empate. */}
+          {scoreWinner && winningTeam && scoreWinner !== winningTeam && (
+            <div className="rounded-card border border-attention/30 bg-attention/10 px-3 py-2.5">
+              <p className="text-xs text-attention">
+                El resultado <span className="tabular">{finalScore}</span> dice{' '}
+                {scoreWinner === 'draw' ? 'empate' : `que ganó el equipo ${scoreWinner}`}, y elegiste{' '}
+                {winningTeam === 'draw' ? 'empate' : `equipo ${winningTeam}`}. Los puntos se calculan
+                con lo que elijas acá.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Absent marking — registered players only */}
