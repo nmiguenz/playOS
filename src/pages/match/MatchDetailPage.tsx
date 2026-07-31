@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
-import { ChevronDown, ChevronUp, Settings } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { formatMatchDate, formatTime } from '@/utils/formatters'
 import { teamName, teamSizes, rowsForTeam, fitFormation } from '@/utils/formations'
@@ -20,13 +20,14 @@ import {
   rateableParticipants, ratingsRevealed, averageByPlayer, computeMvps, topScorers, votersCount,
   type RatingRow,
 } from '@/utils/matchStats'
-import { FormationBoard, type Assign } from '@/components/match/FormationBoard'
+import type { Assign } from '@/components/match/FormationBoard'
 import { TeamBalancePanel } from '@/components/match/TeamBalancePanel'
 import { MatchPrevia } from '@/components/match/detail/MatchPrevia'
 import { MatchResult } from '@/components/match/detail/MatchResult'
 import { MatchAdminTools } from '@/components/match/detail/MatchAdminTools'
 import { MatchHero } from '@/components/match/detail/MatchHero'
 import { MatchRoster } from '@/components/match/detail/MatchRoster'
+import { MatchTeams } from '@/components/match/detail/MatchTeams'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
@@ -905,7 +906,7 @@ export function MatchDetailPage() {
             <button
               onClick={() => handleAttendance(myParticipant!.id, 'confirmed')}
               disabled={responding}
-              className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20"
+              className="w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all"
             >
               {responding ? 'Guardando…' : 'Voy'}
             </button>
@@ -948,52 +949,17 @@ export function MatchDetailPage() {
           />
         )}
 
-        {/* Team formation — below the general detail */}
-        {canManage && confirmedCount >= 2 && (
-          <div className="bg-surface rounded-xl p-4 space-y-4">
-            <button
-              onClick={() => setShowTeamFormation(v => !v)}
-              className="w-full flex items-center justify-between"
-            >
-              <h3 className="text-fg font-semibold">Formar equipos</h3>
-              {showTeamFormation
-                ? <ChevronUp size={18} className="text-fg-muted" />
-                : <ChevronDown size={18} className="text-fg-muted" />}
-            </button>
-
-            {showTeamFormation && (
-              <FormationBoard
-                key={`fb-edit-${confirmedCount}`}
-                {...boardProps}
-                canEdit
-                onSaved={() => fetchParticipants()}
-              />
-            )}
-          </div>
-        )}
-
-        {/* Read-only formation for admins once the match is locked (in progress / finished) */}
-        {isMatchAdmin && !canManage && teamsFormed && (
-          <div className="bg-surface rounded-xl p-4 space-y-4">
-            <button
-              onClick={() => setShowTeamFormation(v => !v)}
-              className="w-full flex items-center justify-between"
-            >
-              <h3 className="text-fg font-semibold">Equipos</h3>
-              {showTeamFormation
-                ? <ChevronUp size={18} className="text-fg-muted" />
-                : <ChevronDown size={18} className="text-fg-muted" />}
-            </button>
-
-            {showTeamFormation && (
-              <FormationBoard
-                key={`fb-view-${confirmedCount}`}
-                {...boardProps}
-                canEdit={false}
-                onSaved={() => {}}
-              />
-            )}
-          </div>
+        {/* Equipos para admins: armarlos mientras se puede, mirarlos después */}
+        {((canManage && confirmedCount >= 2) || (isMatchAdmin && !canManage && teamsFormed)) && (
+          <MatchTeams
+            board={boardProps}
+            canEdit={canManage && confirmedCount >= 2}
+            collapsible
+            open={showTeamFormation}
+            onToggle={() => setShowTeamFormation(v => !v)}
+            onSaved={() => fetchParticipants()}
+            confirmedCount={confirmedCount}
+          />
         )}
 
         {/* Tu situación en este partido, en una línea */}
@@ -1026,17 +992,15 @@ export function MatchDetailPage() {
             confirmada, y los equipos definitivos después. Invitados y lista de
             espera siguen viendo la lista de jugadores. */}
         {!isMatchAdmin && (teamsFormed || (myConfirmed && balanced)) ? (
-          <div>
-            <h2 className="text-fg font-semibold mb-3">
-              {teamsLocked || teamsFormed ? 'Equipos' : 'Equipos (previa)'}
-            </h2>
-            <FormationBoard
-              key={`fb-view-${confirmedCount}`}
-              {...boardProps}
-              canEdit={false}
-              onSaved={() => {}}
-            />
-          </div>
+          <MatchTeams
+            board={boardProps}
+            canEdit={false}
+            collapsible={false}
+            open
+            onToggle={() => {}}
+            onSaved={() => {}}
+            confirmedCount={confirmedCount}
+          />
         ) : (
           <MatchRoster
             match={match}

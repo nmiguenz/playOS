@@ -2,6 +2,8 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
+// Con alias: en este archivo `Goal` ya es el tipo de la fila de la tabla goals.
+import { ArrowLeft, Goal as GoalIcon } from 'lucide-react'
 import { LivePitch } from '@/components/match/LivePitch'
 import { WinTrend } from '@/components/match/WinTrend'
 import { Spinner } from '@/components/ui/Spinner'
@@ -191,54 +193,69 @@ export function LiveMatchPage() {
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col pb-8">
-      {/* Header */}
-      <div className="px-4 pt-8 pb-4 flex items-center justify-between">
-        <button onClick={() => navigate(`/matches/${match.id}`)} className="text-fg-muted hover:text-fg transition-colors text-sm">
-          ← Volver
+      <div className="px-4 pt-6 pb-3 flex items-center justify-between">
+        <button
+          onClick={() => navigate(`/matches/${match.id}`)}
+          className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg transition-colors"
+        >
+          <ArrowLeft size={16} /> Volver
         </button>
-        <span className="text-xs font-medium px-2 py-1 rounded-full bg-blue-500/20 text-team-a animate-pulse">EN VIVO</span>
+        <span className="inline-flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-live">
+          <span className="h-1.5 w-1.5 rounded-full bg-live animate-pulse" />
+          En vivo
+        </span>
       </div>
 
-      {/* Timer */}
-      <div className="text-center py-3">
-        <p className={`text-5xl font-mono font-bold transition-colors ${isOvertime ? 'text-amber-400' : 'text-fg'}`}>{mm}:{ss}</p>
+      {/* El reloj es el protagonista de esta pantalla */}
+      <div className="text-center py-2">
+        <p className={`tabular text-[3.25rem] leading-none font-bold ${isOvertime ? 'text-attention' : 'text-fg'}`}>
+          {mm}:{ss}
+        </p>
         {isOvertime ? (
-          <p className="text-amber-400 text-xs mt-1 font-semibold uppercase tracking-wide">Tiempo adicional +{omm}:{oss}</p>
+          <p className="tabular text-2xs mt-1.5 font-semibold uppercase tracking-wider text-attention">
+            Adicional +{omm}:{oss}
+          </p>
         ) : (
-          <p className="text-fg-muted text-xs mt-1">{match.location_name} · {match.estimated_duration_minutes} min</p>
+          <p className="text-2xs text-fg-muted mt-1.5">
+            {match.location_name} · <span className="tabular">{match.estimated_duration_minutes}</span> min
+          </p>
         )}
       </div>
 
-      {/* Score */}
-      <div className="flex items-center justify-center gap-8 pb-4">
-        <div className="text-center">
-          <p className="text-team-a text-sm font-semibold mb-1">{nameA}</p>
-          <p className="text-6xl font-bold text-fg">{scoreA}</p>
+      <div className="flex items-center justify-center gap-6 py-4">
+        <div className="text-center min-w-0 flex-1">
+          <p className="text-xs font-semibold text-team-a truncate mb-1">{nameA}</p>
+          <p className="tabular text-5xl font-bold text-fg leading-none">{scoreA}</p>
         </div>
-        <p className="text-fg-muted text-3xl font-light">–</p>
-        <div className="text-center">
-          <p className="text-team-b text-sm font-semibold mb-1">{nameB}</p>
-          <p className="text-6xl font-bold text-fg">{scoreB}</p>
+        <p className="text-fg-muted text-2xl font-light shrink-0">–</p>
+        <div className="text-center min-w-0 flex-1">
+          <p className="text-xs font-semibold text-team-b truncate mb-1">{nameB}</p>
+          <p className="tabular text-5xl font-bold text-fg leading-none">{scoreB}</p>
         </div>
       </div>
 
-      {/* Goleadores en vivo */}
       {liveScorers.length > 0 && (
         <div className="px-4 pb-4">
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <span className="text-fg-muted text-[10px] uppercase font-semibold shrink-0">⚽ Goleadores</span>
+            <span className="inline-flex items-center gap-1 text-2xs uppercase font-semibold text-fg-muted shrink-0">
+              <GoalIcon size={12} /> Goles
+            </span>
             {liveScorers.map(s => (
               <div
                 key={s.key}
-                className={`shrink-0 flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 border ${s.team === 'A' ? 'border-blue-500/40 bg-blue-500/10' : 'border-orange-500/40 bg-orange-500/10'}`}
+                className={`shrink-0 flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 border ${
+                  s.team === 'A' ? 'border-team-a/40 bg-team-a/10' : 'border-team-b/40 bg-team-b/10'
+                }`}
               >
-                <div className="w-6 h-6 rounded-full overflow-hidden bg-surface-2 flex items-center justify-center">
+                <span className="h-6 w-6 rounded-full overflow-hidden bg-surface-2 grid place-items-center">
                   {s.participant && participantPhoto(s.participant)
                     ? <img src={participantPhoto(s.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                    : <span className="text-fg text-[9px] font-bold">{s.participant ? participantInitials(s.participant) : '⚽'}</span>}
-                </div>
-                <span className="text-fg text-xs font-medium whitespace-nowrap">{s.name}</span>
-                {s.count > 1 && <span className="text-fg text-[10px] font-bold bg-surface-2 rounded-full px-1.5">×{s.count}</span>}
+                    : <span className="text-[9px] font-bold text-fg-muted">{s.participant ? participantInitials(s.participant) : '·'}</span>}
+                </span>
+                <span className="text-xs font-medium text-fg whitespace-nowrap">{s.name}</span>
+                {s.count > 1 && (
+                  <span className="tabular text-2xs font-bold text-fg bg-surface-2 rounded-full px-1.5">×{s.count}</span>
+                )}
               </div>
             ))}
           </div>
@@ -266,14 +283,14 @@ export function LiveMatchPage() {
               <button
                 onClick={() => scoreGoal('A')}
                 disabled={busy}
-                className="bg-blue-500/15 hover:bg-blue-500/25 text-team-a text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+                className="bg-team-a/15 hover:bg-team-a/25 text-team-a text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
               >
                 ⚽ Gol {nameA}
               </button>
               <button
                 onClick={() => scoreGoal('B')}
                 disabled={busy}
-                className="bg-orange-500/15 hover:bg-orange-500/25 text-team-b text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+                className="bg-team-b/15 hover:bg-team-b/25 text-team-b text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
               >
                 ⚽ Gol {nameB}
               </button>

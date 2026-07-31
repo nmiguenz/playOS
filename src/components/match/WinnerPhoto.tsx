@@ -96,13 +96,13 @@ export function WinnerPhoto({ matchId, photoUrl, photoPos, winnerLabel, canUploa
                   <div className="absolute right-0 mt-1 w-44 bg-surface border border-border rounded-xl shadow-2xl overflow-hidden z-10">
                     <button
                       onClick={() => { setEditingPos(true); setMenuOpen(false) }}
-                      className="w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-surface-2 transition-colors"
+                      className="w-full text-left px-4 py-2.5 text-sm text-fg hover:bg-surface-2 transition-colors"
                     >
                       Modificar posición
                     </button>
                     <button
                       onClick={() => fileRef.current?.click()}
-                      className="w-full text-left px-4 py-2.5 text-sm text-gray-200 hover:bg-surface-2 border-t border-border transition-colors"
+                      className="w-full text-left px-4 py-2.5 text-sm text-fg hover:bg-surface-2 border-t border-border transition-colors"
                     >
                       Cambiar foto
                     </button>

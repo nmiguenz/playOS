@@ -144,7 +144,7 @@ export function PlayerVoting({ matchId, raterId, rateablePlayers, existingVotes,
           <button
             onClick={clearVotes}
             disabled={submitting}
-            className="flex-1 border border-border hover:border-gray-500 text-fg-muted text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors"
+            className="flex-1 border border-border hover:border-fg-muted text-fg-muted text-sm font-semibold rounded-lg py-2.5 disabled:opacity-50 transition-colors"
           >
             Limpiar votos
           </button>

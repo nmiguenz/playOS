@@ -66,7 +66,7 @@ export function WinTrend({ goals, scoreA, scoreB, elapsedMin, totalMin, teamANam
       {/* Current 3-way outcome bar */}
       <div className="flex h-2.5 rounded-full overflow-hidden">
         <div className="bg-blue-500" style={{ width: `${pct(cur.pA)}%` }} />
-        <div className="bg-gray-600" style={{ width: `${pct(cur.pD)}%` }} />
+        <div className="bg-fg-muted" style={{ width: `${pct(cur.pD)}%` }} />
         <div className="bg-orange-500" style={{ width: `${pct(cur.pB)}%` }} />
       </div>
       <div className="flex justify-between text-xs">

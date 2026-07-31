@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function ResetPasswordPage() {
   const navigate = useNavigate()
@@ -64,7 +64,7 @@ export function ResetPasswordPage() {
   return (
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-5">
       <div className="mb-10 text-center">
-        <div className="w-14 h-14 bg-accent rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-accent/20">
+        <div className="w-14 h-14 bg-accent rounded-2xl flex items-center justify-center mx-auto mb-4">
           <span className="text-2xl">⚽</span>
         </div>
         <h1 className="text-fg text-2xl font-bold tracking-tight">Nueva contraseña</h1>
@@ -107,7 +107,7 @@ export function ResetPasswordPage() {
           <button
             type="submit"
             disabled={saving || password.length < 6}
-            className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20"
+            className="w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all"
           >
             {saving ? 'Guardando...' : 'Guardar contraseña'}
           </button>

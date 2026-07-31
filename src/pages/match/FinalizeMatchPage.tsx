@@ -269,7 +269,7 @@ export function FinalizeMatchPage() {
             value={finalScore}
             onChange={(e) => setFinalScore(e.target.value)}
             placeholder="2-1"
-            className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-fg placeholder-gray-500 focus:outline-none focus:border-accent"
+            className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent"
           />
         </div>
 

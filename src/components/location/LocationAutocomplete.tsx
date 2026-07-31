@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 
 const GOOGLE_KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY as string
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export interface LocationValue {
   location_name: string

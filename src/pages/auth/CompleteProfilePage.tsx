@@ -7,7 +7,7 @@ import { useAuthStore } from '@/store/authStore'
 import { completeProfileSchema, type CompleteProfileFormData } from '@/utils/validation'
 import type { UserProfile } from '@/types/app.types'
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function CompleteProfilePage() {
   const navigate = useNavigate()
@@ -91,7 +91,7 @@ export function CompleteProfilePage() {
   return (
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-5 py-10">
       <div className="mb-8 text-center">
-        <div className="w-14 h-14 bg-accent rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-accent/20">
+        <div className="w-14 h-14 bg-accent rounded-2xl flex items-center justify-center mx-auto mb-4">
           <span className="text-2xl">⚽</span>
         </div>
         <h1 className="text-fg text-2xl font-bold tracking-tight">Completá tu perfil</h1>
@@ -152,7 +152,7 @@ export function CompleteProfilePage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20 mt-2"
+          className="w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all mt-2"
         >
           {isSubmitting ? 'Guardando...' : 'Empezar a jugar'}
         </button>

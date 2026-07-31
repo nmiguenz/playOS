@@ -324,30 +324,29 @@ export function EventDetailPage() {
         <EventStandingsTab members={activeMembers} standings={standingsData} onPlayer={setSelectedPlayer} />
       )}
 
-      {adminOpen && (
-        <EventAdminPanel
-          event={event}
-          members={members}
-          isAdmin={isAdmin}
-          isOriginalOrganizer={isOriginalOrganizer}
-          sessionUserId={session?.user.id}
-          searchQuery={searchQuery}
-          searchResults={searchResults}
-          searching={searching}
-          inviting={inviting}
-          removingMember={removingMember}
-          leaving={leaving}
-          onSearchChange={handleSearchChange}
-          onInvite={handleInvite}
-          onIncludeMember={handleIncludeMember}
-          onPromote={handlePromote}
-          onDemote={handleDemote}
-          onRemoveMember={handleRemoveMember}
-          onLeave={handleLeaveEvent}
-          onEdit={() => navigate(`/events/${event.id}/edit`)}
-          onClose={() => setAdminOpen(false)}
-        />
-      )}
+      <EventAdminPanel
+        open={adminOpen}
+        event={event}
+        members={members}
+        isAdmin={isAdmin}
+        isOriginalOrganizer={isOriginalOrganizer}
+        sessionUserId={session?.user.id}
+        searchQuery={searchQuery}
+        searchResults={searchResults}
+        searching={searching}
+        inviting={inviting}
+        removingMember={removingMember}
+        leaving={leaving}
+        onSearchChange={handleSearchChange}
+        onInvite={handleInvite}
+        onIncludeMember={handleIncludeMember}
+        onPromote={handlePromote}
+        onDemote={handleDemote}
+        onRemoveMember={handleRemoveMember}
+        onLeave={handleLeaveEvent}
+        onEdit={() => navigate(`/events/${event.id}/edit`)}
+        onClose={() => setAdminOpen(false)}
+      />
 
       {selectedPlayer && (
         <PlayerCardModal

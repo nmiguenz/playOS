@@ -1,13 +1,20 @@
 import { useState } from 'react'
-import { X, MapPin, Pencil } from 'lucide-react'
+import { MapPin, Pencil } from 'lucide-react'
 import type { Database } from '@/types/database.types'
 import type { EventMember } from '@/types/app.types'
 import { PlayerAvatar } from './PlayerAvatar'
+import { Button } from '@/components/ui/Button'
+import { Sheet } from '@/components/ui/Sheet'
+import { SectionLabel } from '@/components/ui/Card'
 import { initialLastName } from '@/utils/participants'
 
 type Event = Database['public']['Tables']['events']['Row']
 
+const inputClass = 'w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent'
+const rowClass = 'flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2'
+
 interface Props {
+  open: boolean
   event: Event
   members: EventMember[]
   isAdmin: boolean
@@ -33,164 +40,140 @@ interface Props {
 
 export function EventAdminPanel(props: Props) {
   const {
-    event, members, isAdmin, isOriginalOrganizer, sessionUserId,
+    open, event, members, isAdmin, isOriginalOrganizer, sessionUserId,
     searchQuery, searchResults, searching, inviting, removingMember, leaving,
-    onSearchChange, onInvite, onIncludeMember, onPromote, onDemote, onRemoveMember, onLeave, onEdit, onClose,
+    onSearchChange, onInvite, onIncludeMember, onPromote, onDemote, onRemoveMember,
+    onLeave, onEdit, onClose,
   } = props
   const [confirmLeave, setConfirmLeave] = useState(false)
 
   const activeMembers = members.filter(m => m.status === 'active')
   const invitedMembers = members.filter(m => m.status === 'invited')
+  const canLeave = !isOriginalOrganizer && activeMembers.some(m => m.user_id === sessionUserId)
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/75 flex items-end sm:items-center justify-center" onClick={onClose}>
-      <div
-        className="w-full sm:max-w-md bg-surface border-t sm:border border-border rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-2xl max-h-[88vh] overflow-y-auto"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <h3 className="text-fg font-semibold">Opciones del evento</h3>
-          <button onClick={onClose} className="text-fg-muted hover:text-fg transition-colors"><X size={18} /></button>
-        </div>
+    <Sheet open={open} onClose={onClose} title="Opciones del evento">
+      {event.location_name && (
+        <p className="flex items-center gap-2 text-sm text-fg">
+          <MapPin size={15} className="text-fg-muted shrink-0" />
+          {event.location_name}
+        </p>
+      )}
 
-        {/* Lugar */}
-        {event.location_name && (
-          <div className="flex items-center gap-2 text-fg text-sm">
-            <MapPin size={15} className="text-fg-muted" />
-            <span>{event.location_name}</span>
-          </div>
-        )}
+      {isAdmin && (
+        <Button variant="secondary" full size="sm" onClick={onEdit}>
+          <Pencil size={14} /> Editar o finalizar evento
+        </Button>
+      )}
 
-        {/* Admin: editar */}
-        {isAdmin && (
-          <button
-            onClick={onEdit}
-            className="w-full flex items-center justify-center gap-2 border border-border hover:border-accent hover:text-accent text-fg text-sm rounded-xl py-2.5 transition-colors"
-          >
-            <Pencil size={15} /> Editar / finalizar evento
-          </button>
-        )}
-
-        {/* Admin: invitar */}
-        {isAdmin && (
-          <div className="space-y-2">
-            <p className="text-fg-muted text-xs font-medium">Invitar jugadores</p>
-            <input
-              value={searchQuery}
-              onChange={e => onSearchChange(e.target.value)}
-              placeholder="Buscar por nombre o usuario"
-              className="w-full bg-surface-2 border border-border rounded-xl px-4 py-2.5 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 text-sm"
-            />
-            {searching && <p className="text-fg-muted text-xs">Buscando…</p>}
-            {searchResults.length > 0 && (
-              <div className="space-y-1.5">
-                {searchResults.map(u => (
-                  <div key={u.id} className="flex items-center justify-between bg-surface-2/60 rounded-lg px-3 py-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <PlayerAvatar user={u} size={28} />
-                      <span className="text-fg text-sm truncate">{u.first_name} {u.last_name} <span className="text-fg-muted">@{u.username}</span></span>
-                    </div>
-                    <button
-                      onClick={() => onInvite(u.id)}
-                      disabled={inviting === u.id}
-                      className="text-xs font-medium px-3 py-1 rounded-lg bg-accent/20 text-accent disabled:opacity-40 hover:bg-accent-hover/30 transition-colors"
-                    >
-                      {inviting === u.id ? '...' : 'Invitar'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Miembros */}
+      {isAdmin && (
         <div className="space-y-2">
-          <p className="text-fg-muted text-xs font-medium">Miembros ({activeMembers.length})</p>
-          <div className="space-y-1.5">
-            {activeMembers.map(m => {
-              const isMe = m.user_id === sessionUserId
-              const isTargetOriginalOrganizer = m.user_id === event.main_organizer_id
-              return (
-                <div key={m.id} className="flex items-center justify-between bg-surface-2/60 rounded-lg px-3 py-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <PlayerAvatar user={m.users} size={28} />
-                    <span className="text-fg text-sm truncate">
-                      {initialLastName(m.users)}
-                      {m.role === 'admin' && <span className="text-accent text-xs"> · Admin</span>}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0 ml-2">
-                    {isAdmin && !isMe && !isTargetOriginalOrganizer && (
-                      <>
-                        {m.role === 'member' ? (
-                          <button onClick={() => onPromote(m.id)} className="text-xs text-fg-muted hover:text-fg transition-colors">Admin</button>
-                        ) : (
-                          <button onClick={() => onDemote(m.id)} className="text-xs text-fg-muted hover:text-fg transition-colors whitespace-nowrap">Quitar admin</button>
-                        )}
-                        <button
-                          onClick={() => onRemoveMember(m)}
-                          disabled={removingMember === m.id}
-                          className="text-xs text-live/70 hover:text-live disabled:opacity-50 transition-colors"
-                        >
-                          Eliminar
-                        </button>
-                      </>
-                    )}
-                  </div>
+          <SectionLabel>Invitar jugadores</SectionLabel>
+          <input
+            value={searchQuery}
+            onChange={e => onSearchChange(e.target.value)}
+            placeholder="Buscar por nombre o usuario"
+            className={inputClass}
+          />
+          {searching && <p className="text-xs text-fg-muted">Buscando…</p>}
+          {searchResults.length > 0 && (
+            <div className="space-y-1.5">
+              {searchResults.map(u => (
+                <div key={u.id} className={rowClass}>
+                  <PlayerAvatar user={u} size={28} />
+                  <span className="text-sm text-fg truncate flex-1 min-w-0">
+                    {u.first_name} {u.last_name}
+                    <span className="text-fg-muted"> @{u.username}</span>
+                  </span>
+                  <Button size="sm" disabled={inviting === u.id} onClick={() => onInvite(u.id)}>
+                    {inviting === u.id ? '…' : 'Invitar'}
+                  </Button>
                 </div>
-              )
-            })}
-          </div>
-
-          {invitedMembers.length > 0 && (
-            <>
-              <p className="text-fg-muted text-xs font-medium mt-3">Invitaciones pendientes</p>
-              <div className="space-y-1.5">
-                {invitedMembers.map(m => (
-                  <div key={m.id} className="flex items-center justify-between bg-surface-2/40 rounded-lg px-3 py-2 opacity-80">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <PlayerAvatar user={m.users} size={28} />
-                      <span className="text-fg text-sm truncate">{initialLastName(m.users)}</span>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      {isAdmin && (
-                        <button onClick={() => onIncludeMember(m.id)} className="text-xs text-accent hover:text-accent transition-colors">Incluir</button>
-                      )}
-                      <span className="bg-attention/20 text-attention text-[10px] font-medium px-2 py-0.5 rounded">Pendiente</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
+              ))}
+            </div>
           )}
         </div>
+      )}
 
-        {/* Salir del evento */}
-        {!isOriginalOrganizer && activeMembers.some(m => m.user_id === sessionUserId) && (
-          <div className="pt-2 border-t border-border">
-            {!confirmLeave ? (
-              <button
-                onClick={() => setConfirmLeave(true)}
-                className="w-full border border-border hover:border-live text-fg-muted hover:text-live text-sm rounded-xl py-2.5 transition-colors"
-              >
-                Salir del evento
-              </button>
-            ) : (
-              <div className="bg-live/10 border border-live/30 rounded-xl p-3 space-y-2">
-                <p className="text-live text-sm font-medium">¿Salir de este evento?</p>
-                <p className="text-fg-muted text-xs">Se te dará de baja del evento y de los partidos activos que tenés confirmados.</p>
-                <div className="flex gap-2">
-                  <button onClick={onLeave} disabled={leaving} className="flex-1 bg-live-solid hover:brightness-110 disabled:opacity-50 text-white text-sm font-semibold rounded-lg py-2 transition-colors">
-                    {leaving ? 'Saliendo…' : 'Sí, salir'}
-                  </button>
-                  <button onClick={() => setConfirmLeave(false)} className="flex-1 bg-surface-2 hover:bg-surface-2 text-fg text-sm font-semibold rounded-lg py-2 transition-colors">Cancelar</button>
-                </div>
+      <div className="space-y-2">
+        <SectionLabel>Miembros · {activeMembers.length}</SectionLabel>
+        <div className="space-y-1.5">
+          {activeMembers.map(m => {
+            const isMe = m.user_id === sessionUserId
+            // Al organizador original no se lo puede degradar ni quitar.
+            const locked = m.user_id === event.main_organizer_id
+            return (
+              <div key={m.id} className={rowClass}>
+                <PlayerAvatar user={m.users} size={28} />
+                <span className="text-sm text-fg truncate flex-1 min-w-0">
+                  {initialLastName(m.users)}
+                  {m.role === 'admin' && <span className="text-2xs text-accent"> · admin</span>}
+                </span>
+                {isAdmin && !isMe && !locked && (
+                  <>
+                    <Button size="sm" variant="ghost" onClick={() => m.role === 'member' ? onPromote(m.id) : onDemote(m.id)}>
+                      {m.role === 'member' ? 'Hacer admin' : 'Quitar admin'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-live hover:text-live"
+                      disabled={removingMember === m.id}
+                      onClick={() => onRemoveMember(m)}
+                    >
+                      Quitar
+                    </Button>
+                  </>
+                )}
               </div>
-            )}
-          </div>
+            )
+          })}
+        </div>
+
+        {invitedMembers.length > 0 && (
+          <>
+            <SectionLabel className="pt-2">Invitaciones pendientes</SectionLabel>
+            <div className="space-y-1.5">
+              {invitedMembers.map(m => (
+                <div key={m.id} className={rowClass}>
+                  <PlayerAvatar user={m.users} size={28} />
+                  <span className="text-sm text-fg truncate flex-1 min-w-0">{initialLastName(m.users)}</span>
+                  {isAdmin ? (
+                    <Button size="sm" variant="ghost" onClick={() => onIncludeMember(m.id)}>Incluir</Button>
+                  ) : (
+                    <span className="text-2xs text-attention">Pendiente</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
-    </div>
+
+      {canLeave && (
+        <div className="pt-3 border-t border-border">
+          {!confirmLeave ? (
+            <Button variant="danger" full size="sm" onClick={() => setConfirmLeave(true)}>
+              Salir del evento
+            </Button>
+          ) : (
+            <div className="rounded-card border border-live/30 bg-live/10 p-3 space-y-2">
+              <p className="text-sm font-medium text-live">¿Salir de este evento?</p>
+              <p className="text-xs text-fg-muted">
+                Te damos de baja del evento y de los partidos activos que tenías confirmados.
+              </p>
+              <div className="flex gap-2">
+                <Button variant="dangerSolid" size="sm" className="flex-1" disabled={leaving} onClick={onLeave}>
+                  {leaving ? 'Saliendo…' : 'Sí, salir'}
+                </Button>
+                <Button variant="secondary" size="sm" className="flex-1" onClick={() => setConfirmLeave(false)}>
+                  Volver
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </Sheet>
   )
 }

@@ -62,7 +62,7 @@ const STATUS_COLOR: Record<string, string> = {
   cancelled:   'text-live',
 }
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-3 py-2.5 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-3 py-2.5 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 transition-all text-sm'
 
 export function ProfilePage() {
   const { username } = useParams<{ username?: string }>()
@@ -537,7 +537,7 @@ export function ProfilePage() {
                     {!uploadingPhoto && (
                       <button
                         onClick={e => { e.stopPropagation(); cameraInputRef.current?.click() }}
-                        className="absolute -bottom-1 -right-1 w-6 h-6 bg-surface-2 hover:bg-gray-600 border border-gray-600 rounded-full flex items-center justify-center transition-colors"
+                        className="absolute -bottom-1 -right-1 w-6 h-6 bg-surface-2 hover:bg-surface border border-border rounded-full flex items-center justify-center transition-colors"
                         title="Sacar foto"
                       >
                         <Camera size={12} className="text-fg" />

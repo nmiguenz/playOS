@@ -59,7 +59,7 @@ export function PWAInstallModal({ onClose, onDismiss }: Props) {
         <div className="flex flex-col gap-2 pt-1">
           <button
             onClick={onClose}
-            className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] text-on-accent font-semibold rounded-xl py-3 transition-all"
+            className="w-full bg-accent hover:bg-accent-hover text-on-accent font-semibold rounded-xl py-3 transition-all"
           >
             Cerrar
           </button>

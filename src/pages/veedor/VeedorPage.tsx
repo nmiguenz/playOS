@@ -256,7 +256,7 @@ export function VeedorPage() {
           value={veedorName}
           onChange={e => saveName(e.target.value)}
           placeholder="Tu nombre (opcional)"
-          className="w-full bg-surface-2 border border-border rounded-xl px-4 py-2.5 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 text-sm"
+          className="w-full bg-surface-2 border border-border rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 text-sm"
         />
       </div>
 

@@ -17,7 +17,7 @@ const DAYS = [
   { value: 6, label: 'Sábado' },
 ]
 
-const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder-gray-600 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
+const inputClass = 'w-full bg-surface-2 border border-border rounded-xl px-4 py-3 text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-all text-sm'
 
 export function EditEventPage() {
   const { id } = useParams<{ id: string }>()
@@ -206,7 +206,7 @@ export function EditEventPage() {
         <button
           onClick={handleSave}
           disabled={saving || !eventName.trim()}
-          className="w-full bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all shadow-lg shadow-accent/20"
+          className="w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-on-accent font-semibold rounded-xl py-3.5 transition-all"
         >
           {saving ? 'Guardando...' : 'Guardar cambios'}
         </button>
