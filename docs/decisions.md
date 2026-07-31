@@ -258,3 +258,42 @@ Este registro documenta decisiones de diseño y arquitectura que ya están imple
 **Contexto**: `inputClass` estaba declarado localmente en 13 archivos, con variantes que ya habían divergido (uno con `placeholder-gray-600` fijo que en tema claro quedaba casi invisible).
 
 **Nota de estructura**: los archivos `.tsx` que exportan componentes **no deben exportar también constantes o helpers** — la regla `react-refresh/only-export-components` lo marca. Por eso `z.ts`, `rating.ts` y `form.ts` son módulos aparte de sus componentes.
+
+---
+
+## D-029: Una sola barra, `AppBar`
+
+**Decisión**: toda la app usa `components/layout/AppBar`. `PageHeader` y `AppHeader` quedan como envoltorios finos (hay 27 usos de `PageHeader` repartidos; no se tocan uno por uno).
+
+**Reglas**:
+
+1. **"Hola," es exclusivo de la Home** y del estado expandido. Al condensarse queda el nombre solo.
+2. En pantallas de detalle, la flecha y el título ocupan el lugar del saludo. **Nunca hay dos barras apiladas.**
+3. **Chat y alertas solo en las pantallas de pestaña.** En detalle la barra ya lleva flecha, título, las acciones propias y el avatar; dos iconos más la vuelven ilegible en un celular.
+4. El avatar **no se muestra en `/profile`**: llevaría a donde ya estás.
+
+**La animación** vive en `hooks/useCondensedHeader`: `requestAnimationFrame` + **histéresis** (condensa a los 48px, expande a los 24). Con un solo umbral, quedarse justo en el borde hace titilar la barra; y sin `rAF`, re-renderiza en cada píxel del scroll.
+
+---
+
+## D-030: Los parámetros del partido salen de la fila, no del código
+
+**Decisión**: el mínimo de jugadores, la cancelación tardía, la ventana de votación y el quórum de la figura son **columnas de `matches`**, con su valor por defecto en `events` (mismo precedente que `confirm_cutoff_hours`: el evento define, el partido hereda, el admin cambia).
+
+`min_players` es **nullable**: `null` significa "el 80% de los cupos", que era la regla fija anterior.
+
+**Los VALORES de los puntos no son configurables** y no deberían serlo: `users.global_points` suma los puntos de todos los eventos de un jugador. Si cada evento definiera su propia escala, ese total sumaría cosas que no son comparables y el ranking global dejaría de significar algo. Lo único que se parametrizó de `match_player_points` es de dónde salen la ventana y el quórum de la votación.
+
+**Regla D-004 sigue en pie**: la ventana y el quórum se leen en el SQL **y** en `utils/matchStats.ts` — si se cambia una, se cambia la otra.
+
+---
+
+## D-031: El formulario se arma con filas
+
+**Decisión**: los formularios largos usan `FormRow` + `FormGroup` (`components/ui/FormRow.tsx`): icono a la izquierda, etiqueta chica arriba, valor abajo, chevron si lleva a algún lado. Los grupos se separan con aire; dentro, hairlines.
+
+**Los pickers de fecha y hora son los nativos** (`<input type="date">` / `type="time">`), sin borde, dentro de la fila. El selector del sistema operativo es mejor que cualquiera que hagamos.
+
+**Cuidado con `watch()` de react-hook-form**: el compilador de React no lo puede memoizar y descarta la optimización de toda la pantalla (`react-hooks/incompatible-library`). Si hace falta el valor de un campo para renderizar, se guarda en estado local y se replica con `setValue`.
+
+**El reparto invitado/espera al crear un partido lo hace la RPC `recompute_invitations`**, no una copia de la regla en el formulario: se insertan todos los miembros como `invited` y la RPC resuelve el corte por prioridad. Antes esta pantalla tenía su propia implementación de la misma regla.

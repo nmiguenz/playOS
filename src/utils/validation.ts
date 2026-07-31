@@ -47,7 +47,12 @@ export const createMatchSchema = z.object({
   location_lat: z.number().optional(),
   location_lng: z.number().optional(),
   place_id: z.string().optional(),
-  total_slots: z.number({ error: 'Requerido' }).min(2, 'Mínimo 2').max(50, 'Máximo 50'),
+  // Pares porque son dos equipos. La regla ya existía en el editor de cupos del
+  // admin, pero faltaba acá.
+  total_slots: z.number({ error: 'Requerido' })
+    .min(2, 'Mínimo 2')
+    .max(50, 'Máximo 50')
+    .refine(n => n % 2 === 0, 'Tiene que ser un número par'),
   confirm_cutoff_hours: z.number().min(0, 'Mínimo 0').max(72, 'Máximo 72').optional(),
   event_id: z.string().check(z.uuid()).optional().or(z.literal('')),
 })

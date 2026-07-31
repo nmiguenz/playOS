@@ -40,7 +40,9 @@ type UserRow = Database['public']['Tables']['users']['Row']
 type EventMemberRow = Database['public']['Tables']['event_members']['Row'] & { users: UserRow }
 type Goal = Database['public']['Tables']['goals']['Row']
 
-const VOTING_WINDOW_HOURS = 24
+// Valores de la app, para partidos que no tienen los suyos definidos.
+const DEFAULT_VOTING_WINDOW_HOURS = 24
+const DEFAULT_LATE_CANCEL_HOURS = 12
 
 // El armado equilibrado necesita historial: por debajo de estos mínimos se usa
 // el reparto aleatorio por posición de siempre.
@@ -314,7 +316,8 @@ export function MatchDetailPage() {
       // penalización (-2) se materializa al finalizar el partido (recálculo).
       const matchStart = new Date(`${match.match_date}T${match.start_time}`)
       const hoursUntilMatch = (matchStart.getTime() - Date.now()) / 3600000
-      const lateCancel = wasConfirmed && hoursUntilMatch < 12
+      const lateCancel = wasConfirmed
+        && hoursUntilMatch < (match.late_cancel_hours ?? DEFAULT_LATE_CANCEL_HOURS)
       await supabase.from('match_participants')
         .update({ attendance_status: 'declined', late_cancel: lateCancel })
         .eq('id', participantId)
@@ -477,7 +480,8 @@ export function MatchDetailPage() {
           const matchStart = new Date(`${matchData.match_date}T${matchData.start_time}`)
           const minutesUntilStart = (matchStart.getTime() - now.getTime()) / 60000
           const confirmedCount = parts.filter(p => p.attendance_status === 'confirmed').length
-          const minRequired = matchData.total_slots * 0.8
+          // null = el 80% de los cupos, que es la regla por defecto.
+          const minRequired = matchData.min_players ?? matchData.total_slots * 0.8
 
           if (minutesUntilStart >= 0 && minutesUntilStart <= 30 && confirmedCount < minRequired) {
             setShowLowAttendanceWarning(true)
@@ -647,7 +651,7 @@ export function MatchDetailPage() {
   const confirmed = participants.filter((p) => p.attendance_status === 'confirmed')
   const confirmedCount = confirmed.length
   const participantUserIds = new Set(participants.map((p) => p.user_id))
-  const minRequired = Math.ceil(match.total_slots * 0.8)
+  const minRequired = match.min_players ?? Math.ceil(match.total_slots * 0.8)
 
   // Orden: por grupo de estado y, dentro de cada grupo, por PRIORIDAD de asistencia
   // (lo que define quién juega) desc; desempate: rating desc, PJ desc, nombre.
@@ -754,13 +758,14 @@ export function MatchDetailPage() {
 
   // Ventana de votación: 24 h desde la finalización. Pasada la ventana la votación
   // cierra y los votos posteriores no cuentan para MVP/puntos.
-  const votingCutoffMs = match.finished_at ? new Date(match.finished_at).getTime() + VOTING_WINDOW_HOURS * 3600_000 : null
+  const votingWindowHours = match.voting_window_hours ?? DEFAULT_VOTING_WINDOW_HOURS
+  const votingCutoffMs = match.finished_at ? new Date(match.finished_at).getTime() + votingWindowHours * 3600_000 : null
   const votingOpen = isFinished && (votingCutoffMs == null || nowTs <= votingCutoffMs)
   const ratingsInWindow = votingCutoffMs == null
     ? matchRatings
     : matchRatings.filter(r => !r.created_at || new Date(r.created_at).getTime() <= votingCutoffMs)
 
-  const revealed = ratingsRevealed(ratingsInWindow, eligible)
+  const revealed = ratingsRevealed(ratingsInWindow, eligible, match.mvp_quorum_pct ?? 50)
   const avgByPlayer = averageByPlayer(ratingsInWindow)
   const mvps = revealed ? computeMvps(ratingsInWindow, confirmed) : []
   const scorers = topScorers(goals, participants)

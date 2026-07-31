@@ -1,20 +1,22 @@
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addMonths,
   isSameMonth, isSameDay, format, parseISO,
 } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useMatchCalendar, dayKey } from '@/hooks/useMatchCalendar'
 import { DayDots } from '@/components/calendar/DayDots'
 import { MatchCard } from '@/components/match/MatchCard'
+import { AppBar } from '@/components/layout/AppBar'
+import { Button } from '@/components/ui/Button'
 import { EmptyState, SectionLabel, Skeleton } from '@/components/ui/Card'
-import { Z } from '@/components/ui/z'
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 
 export function CalendarPage() {
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const initial = params.get('d')
   const [selected, setSelected] = useState<Date>(initial ? parseISO(initial) : new Date())
@@ -32,6 +34,7 @@ export function CalendarPage() {
   }, [month])
 
   const selectedMatches = byDay[dayKey(selected)] ?? []
+  const isPast = dayKey(selected) < dayKey(new Date())
 
   function pick(d: Date) {
     setSelected(d)
@@ -41,14 +44,12 @@ export function CalendarPage() {
 
   return (
     <div>
-      <header
-        className="sticky top-0 bg-canvas/90 backdrop-blur-xl border-b border-border"
-        style={{ zIndex: Z.header }}
-      >
-        <div className="flex items-center justify-between px-4 py-3">
-          <h1 className="text-base font-semibold text-fg first-letter:uppercase">
+      <AppBar>
+        {/* Navegación del mes, pegada abajo de la barra */}
+        <div className="flex items-center justify-between px-4 pb-2.5">
+          <h2 className="text-sm font-semibold text-fg first-letter:uppercase">
             {format(month, 'MMMM yyyy', { locale: es })}
-          </h1>
+          </h2>
           <div className="flex items-center gap-1">
             <button
               onClick={() => setMonth(addMonths(month, -1))}
@@ -72,7 +73,7 @@ export function CalendarPage() {
             </button>
           </div>
         </div>
-      </header>
+      </AppBar>
 
       <div className="px-2 pt-3">
         <div className="grid grid-cols-7 mb-1">
@@ -120,7 +121,15 @@ export function CalendarPage() {
         {loading ? (
           <Skeleton className="h-24" />
         ) : selectedMatches.length === 0 ? (
-          <EmptyState title="No hay partidos este día." />
+          <EmptyState
+            title="No hay partidos este día."
+            // Crear uno solo tiene sentido de hoy en adelante.
+            action={isPast ? undefined : (
+              <Button size="sm" onClick={() => navigate(`/matches/new?match_date=${dayKey(selected)}`)}>
+                <Plus size={15} /> Crear partido acá
+              </Button>
+            )}
+          />
         ) : (
           selectedMatches.map(m => <MatchCard key={m.id} match={m} showDate={false} />)
         )}

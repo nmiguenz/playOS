@@ -1,6 +1,5 @@
-import { ArrowLeft, Star, Settings } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
-import { Z } from '@/components/ui/z'
+import { Star, Settings } from 'lucide-react'
+import { AppBar } from '@/components/layout/AppBar'
 import type { EventTab } from './types'
 
 // La portada no es una pestaña: se llega volviendo con la flecha.
@@ -23,41 +22,44 @@ interface Props {
 export function EventHeader({
   eventName, subtitle, isFavorite, savingFav, onToggleFavorite, onOpenAdmin, tab, onTab,
 }: Props) {
-  const navigate = useNavigate()
   return (
-    <div
-      className="sticky top-0 bg-canvas/90 backdrop-blur-xl border-b border-border"
-      style={{ zIndex: Z.header }}
+    <AppBar
+      title={eventName}
+      // Dentro de una pestaña, volver lleva a la portada del evento.
+      showBack={tab === 'portada'}
+      rightAction={
+        <>
+          <button
+            onClick={onToggleFavorite}
+            disabled={savingFav}
+            aria-label={isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
+            className={`p-1.5 transition-colors ${isFavorite ? 'text-accent' : 'text-fg-muted hover:text-accent'}`}
+          >
+            <Star size={18} fill={isFavorite ? 'currentColor' : 'none'} />
+          </button>
+          <button
+            onClick={onOpenAdmin}
+            aria-label="Opciones del evento"
+            className="p-1.5 text-fg-muted hover:text-fg transition-colors"
+          >
+            <Settings size={18} />
+          </button>
+        </>
+      }
     >
-      <div className="px-4 py-3 flex items-center gap-3">
-        {/* Dentro de una pestaña, la flecha vuelve a la portada del evento */}
-        <button
-          onClick={() => (tab === 'portada' ? navigate(-1) : onTab('portada'))}
-          aria-label={tab === 'portada' ? 'Volver' : 'Volver a la portada'}
-          className="text-fg-muted hover:text-fg transition-colors shrink-0"
-        >
-          <ArrowLeft size={20} />
-        </button>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-base font-semibold text-fg truncate">{eventName}</h1>
-          {subtitle && <p className="text-xs text-fg-muted truncate">{subtitle}</p>}
-        </div>
-        <button
-          onClick={onToggleFavorite}
-          disabled={savingFav}
-          className={`p-1 transition-colors shrink-0 ${isFavorite ? 'text-attention' : 'text-fg-muted hover:text-attention'}`}
-          title={isFavorite ? 'Quitar de favoritos' : 'Marcar como favorito'}
-        >
-          <Star size={20} fill={isFavorite ? 'currentColor' : 'none'} />
-        </button>
-        <button onClick={onOpenAdmin} className="text-fg-muted hover:text-fg transition-colors p-1 shrink-0" title="Opciones">
-          <Settings size={20} />
-        </button>
-      </div>
+      {subtitle && tab === 'portada' && (
+        <p className="px-4 pb-2 -mt-1 text-xs text-fg-muted truncate">{subtitle}</p>
+      )}
 
       {/* Las pestañas aparecen recién cuando se entró a una lista */}
       {tab !== 'portada' && (
         <div className="flex items-center gap-1 px-2">
+          <button
+            onClick={() => onTab('portada')}
+            className="px-3 py-2.5 text-sm font-medium text-fg-muted hover:text-fg transition-colors"
+          >
+            Portada
+          </button>
           {TABS.map(t => (
             <button
               key={t.key}
@@ -72,6 +74,6 @@ export function EventHeader({
           ))}
         </div>
       )}
-    </div>
+    </AppBar>
   )
 }

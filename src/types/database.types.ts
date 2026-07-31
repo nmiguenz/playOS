@@ -87,6 +87,13 @@ export type Database = {
           location_lng: number | null
           place_id: string | null
           confirm_cutoff_hours: number
+          // Valores por defecto que hereda cada partido del evento
+          default_duration_minutes: number | null
+          default_total_slots: number | null
+          min_players: number | null
+          late_cancel_hours: number
+          voting_window_hours: number
+          mvp_quorum_pct: number
         }
         Insert: {
           id?: string
@@ -104,6 +111,12 @@ export type Database = {
           location_lng?: number | null
           place_id?: string | null
           confirm_cutoff_hours?: number
+          default_duration_minutes?: number | null
+          default_total_slots?: number | null
+          min_players?: number | null
+          late_cancel_hours?: number
+          voting_window_hours?: number
+          mvp_quorum_pct?: number
         }
         Update: Partial<Database['public']['Tables']['events']['Insert']>
         Relationships: []
@@ -141,6 +154,11 @@ export type Database = {
           confirm_cutoff_hours: number
           teams_confirmed_at: string | null
           teams_confirmed_by: string | null
+          // null = el 80% de los cupos, que era la regla fija de antes
+          min_players: number | null
+          late_cancel_hours: number
+          voting_window_hours: number
+          mvp_quorum_pct: number
         }
         Insert: {
           id?: string
@@ -174,6 +192,10 @@ export type Database = {
           confirm_cutoff_hours?: number
           teams_confirmed_at?: string | null
           teams_confirmed_by?: string | null
+          min_players?: number | null
+          late_cancel_hours?: number
+          voting_window_hours?: number
+          mvp_quorum_pct?: number
         }
         Update: Partial<Database['public']['Tables']['matches']['Insert']>
         Relationships: []

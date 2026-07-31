@@ -7,6 +7,14 @@ import { LocationAutocomplete, type LocationValue } from '@/components/location/
 import { Spinner } from '@/components/ui/Spinner'
 import type { EventWithDetails } from '@/types/app.types'
 import { inputClass, labelClass } from '@/components/ui/form'
+import { SectionLabel } from '@/components/ui/Card'
+
+type DefaultKey =
+  | 'default_duration_minutes' | 'default_total_slots' | 'min_players'
+  | 'late_cancel_hours' | 'voting_window_hours' | 'mvp_quorum_pct'
+
+/** '' → null, para que la columna quede en "usá el valor de la app". */
+const num = (v: number | '') => (v === '' ? null : v)
 
 const DAYS = [
   { value: 0, label: 'Domingo' },
@@ -37,6 +45,17 @@ export function EditEventPage() {
   const [dayOfWeek, setDayOfWeek] = useState<number | ''>('')
   const [startTime, setStartTime] = useState('')
   const [cutoffHours, setCutoffHours] = useState<number | ''>(6)
+  // Vacío significa "el valor por defecto de la app".
+  const [defaults, setDefaults] = useState<Record<DefaultKey, number | ''>>({
+    default_duration_minutes: '',
+    default_total_slots: '',
+    min_players: '',
+    late_cancel_hours: '',
+    voting_window_hours: '',
+    mvp_quorum_pct: '',
+  })
+  const setDefault = (k: DefaultKey, v: string) =>
+    setDefaults(prev => ({ ...prev, [k]: v === '' ? '' : Number(v) }))
 
   const [location, setLocation] = useState<LocationValue>({
     location_name: '', location_address: '', location_lat: null, location_lng: null, place_id: null,
@@ -54,6 +73,14 @@ export function EditEventPage() {
       setDayOfWeek(ev.day_of_week ?? '')
       setStartTime(ev.start_time ?? '')
       setCutoffHours(ev.confirm_cutoff_hours ?? 6)
+      setDefaults({
+        default_duration_minutes: ev.default_duration_minutes ?? '',
+        default_total_slots: ev.default_total_slots ?? '',
+        min_players: ev.min_players ?? '',
+        late_cancel_hours: ev.late_cancel_hours ?? '',
+        voting_window_hours: ev.voting_window_hours ?? '',
+        mvp_quorum_pct: ev.mvp_quorum_pct ?? '',
+      })
       setLocation({
         location_name: ev.location_name ?? '',
         location_address: ev.location_address ?? '',
@@ -102,6 +129,13 @@ export function EditEventPage() {
       location_lng: location.location_lng,
       place_id: location.place_id,
       confirm_cutoff_hours: typeof cutoffHours === 'number' ? cutoffHours : 6,
+      // Vacío = "usá el valor de la app"
+      default_duration_minutes: num(defaults.default_duration_minutes),
+      default_total_slots: num(defaults.default_total_slots),
+      min_players: num(defaults.min_players),
+      late_cancel_hours: num(defaults.late_cancel_hours) ?? 12,
+      voting_window_hours: num(defaults.voting_window_hours) ?? 24,
+      mvp_quorum_pct: num(defaults.mvp_quorum_pct) ?? 50,
     }).eq('id', id)
 
     if (error) {
@@ -186,15 +220,93 @@ export function EditEventPage() {
           />
         </div>
 
-        <div>
-          <label className={labelClass}>Horas de espera para invitados</label>
-          <input
-            type="number" min={0} max={72}
-            value={cutoffHours}
-            onChange={e => setCutoffHours(e.target.value === '' ? '' : Number(e.target.value))}
-            className={inputClass}
-          />
-          <p className="text-fg-muted text-[11px] mt-1 px-1">Cada partido del evento se crea con este valor (se puede cambiar por partido).</p>
+        {/* Lo que hereda cada partido del evento. Todo se puede cambiar después,
+            partido por partido. */}
+        <div className="pt-2">
+          <SectionLabel className="mb-1">Valores por defecto de los partidos</SectionLabel>
+          <p className="text-2xs text-fg-muted mb-3">
+            Cada partido nuevo del evento arranca con estos valores, y el admin cambia lo que quiera.
+          </p>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelClass}>Duración</label>
+                <input
+                  type="number" min={15} max={300} step={5} placeholder="60"
+                  value={defaults.default_duration_minutes}
+                  onChange={e => setDefault('default_duration_minutes', e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Jugadores</label>
+                <input
+                  type="number" min={2} max={50} step={2} placeholder="14"
+                  value={defaults.default_total_slots}
+                  onChange={e => setDefault('default_total_slots', e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={labelClass}>Plazo de confirmación</label>
+              <input
+                type="number" min={0} max={72}
+                value={cutoffHours}
+                onChange={e => setCutoffHours(e.target.value === '' ? '' : Number(e.target.value))}
+                className={inputClass}
+              />
+              <p className="text-2xs text-fg-muted mt-1">
+                Horas antes del partido en las que cierra la confirmación y entran los de la lista de espera.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelClass}>Mínimo de jugadores</label>
+                <input
+                  type="number" min={2} max={50} placeholder="80% de los cupos"
+                  value={defaults.min_players}
+                  onChange={e => setDefault('min_players', e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Cancelación tardía</label>
+                <input
+                  type="number" min={0} max={72} placeholder="12"
+                  value={defaults.late_cancel_hours}
+                  onChange={e => setDefault('late_cancel_hours', e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelClass}>Ventana de votación</label>
+                <input
+                  type="number" min={1} max={168} placeholder="24"
+                  value={defaults.voting_window_hours}
+                  onChange={e => setDefault('voting_window_hours', e.target.value)}
+                  className={inputClass}
+                />
+                <p className="text-2xs text-fg-muted mt-1">horas</p>
+              </div>
+              <div>
+                <label className={labelClass}>Quórum de la figura</label>
+                <input
+                  type="number" min={1} max={100} placeholder="50"
+                  value={defaults.mvp_quorum_pct}
+                  onChange={e => setDefault('mvp_quorum_pct', e.target.value)}
+                  className={inputClass}
+                />
+                <p className="text-2xs text-fg-muted mt-1">% que tiene que votar</p>
+              </div>
+            </div>
+          </div>
         </div>
 
         {serverError && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
-import { Home, CalendarDays, Plus, Users, User } from 'lucide-react'
+import { Home, CalendarDays, Plus, Users } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { Z } from '@/components/ui/z'
@@ -109,14 +109,8 @@ export function BottomNav() {
         )}
       </NavLink>
 
-      <NavLink to="/profile" className={({ isActive }) => item(isActive)}>
-        {({ isActive }) => (
-          <>
-            <User size={21} strokeWidth={isActive ? 2.2 : 1.8} />
-            <span className="text-2xs font-medium">Perfil</span>
-          </>
-        )}
-      </NavLink>
+      {/* Al perfil se llega por el avatar de la barra, que está en todas las
+          pantallas: no hace falta gastar una pestaña acá. */}
     </nav>
   )
 }

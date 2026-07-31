@@ -18,10 +18,12 @@ export function votersCount(rows: RatingRow[]): number {
   return new Set(rows.map(r => r.rater_id)).size
 }
 
-// Reveal MVP + per-player ratings only when strictly more than 50% of eligible voters have voted.
-export function ratingsRevealed(rows: RatingRow[], eligible: number): boolean {
+// La figura y las notas por jugador se revelan cuando votó MÁS del quórum de
+// los habilitados. El quórum sale del partido (`mvp_quorum_pct`); por defecto,
+// la mitad. Mismo criterio que match_player_points() en el SQL.
+export function ratingsRevealed(rows: RatingRow[], eligible: number, quorumPct = 50): boolean {
   if (eligible <= 0) return false
-  return votersCount(rows) / eligible > 0.5
+  return votersCount(rows) / eligible > quorumPct / 100
 }
 
 export function averageByPlayer(rows: RatingRow[]): Record<string, { avg: number; count: number }> {

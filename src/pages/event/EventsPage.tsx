@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, SectionLabel, Skeleton } from '@/components/ui/Card'
-import { Z } from '@/components/ui/z'
+import { AppBar } from '@/components/layout/AppBar'
 import { formatTime } from '@/utils/formatters'
 import type { Database } from '@/types/database.types'
 
@@ -67,17 +67,13 @@ export function EventsPage() {
 
   return (
     <div>
-      <header
-        className="sticky top-0 bg-canvas/90 backdrop-blur-xl border-b border-border"
-        style={{ zIndex: Z.header }}
-      >
-        <div className="flex items-center justify-between px-4 py-3">
-          <h1 className="text-base font-semibold text-fg">Eventos</h1>
-          <Button size="sm" onClick={() => navigate('/events/new')}>
+      <AppBar
+        rightAction={
+          <Button size="sm" onClick={() => navigate('/events/new')} className="mr-1">
             <Plus size={15} /> Nuevo
           </Button>
-        </div>
-      </header>
+        }
+      />
 
       <div className="px-4 py-5 space-y-6">
         {invites.length > 0 && (

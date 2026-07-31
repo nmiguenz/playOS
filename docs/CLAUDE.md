@@ -206,3 +206,6 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 13. **Confirmar asistencia se hace con `utils/attendanceActions`**, no reimplementando las reglas. Decisión D-023.
 14. **Iconos de lucide, nunca emoji** para datos. Decisión D-025.
 15. **El evento abre en portada**, no en pestañas. Decisión D-026.
+16. **Una sola barra en toda la app**: `AppBar`. `PageHeader` y `AppHeader` son envoltorios. Decisión D-029.
+17. **Los valores de los puntos NO son configurables** por evento: rompería `users.global_points`. Decisión D-030.
+18. **Nada de `watch()` de react-hook-form**: rompe la memoización del compilador. Decisión D-031.

@@ -34,7 +34,9 @@
       "PowerShell(npx tsc -b 2>&1 | Select-Object -First 8; npm run build 2>&1 | Select-Object -Last 3; Write-Output \"lineas:\"; \\(Get-Content src\\\\pages\\\\match\\\\MatchDetailPage.tsx | Measure-Object -Line\\).Lines; npx eslint src 2>&1 | Select-String -Pattern 'problems')",
       "PowerShell(git rm -q src/components/event/EventSummaryTab.tsx)",
       "PowerShell(git commit -q -m \"Evento: portada con el proximo partido primero, y las listas en dos pestanas\")",
-      "PowerShell($sp=\"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\"; node \"$sp\\\\shot.mjs\" /invite/test-token claro \"$sp\\\\invite-light.png\")"
+      "PowerShell($sp=\"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\"; node \"$sp\\\\shot.mjs\" /invite/test-token claro \"$sp\\\\invite-light.png\")",
+      "PowerShell(npx eslint src/pages/match/CreateMatchPage.tsx 2>&1)",
+      "PowerShell($sp=\"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\"; node \"$sp\\\\shot.mjs\" /login claro \"$sp\\\\check.png\")"
     ]
   },
   "enabledPlugins": {

@@ -69,6 +69,10 @@ export interface MatchWithDetails {
   confirm_cutoff_hours: number
   teams_confirmed_at: string | null
   teams_confirmed_by: string | null
+  min_players: number | null
+  late_cancel_hours: number
+  voting_window_hours: number
+  mvp_quorum_pct: number
 }
 
 export interface EventMember {
@@ -98,6 +102,13 @@ export interface EventWithDetails {
   location_lng: number | null
   place_id: string | null
   confirm_cutoff_hours: number
+  // Valores que hereda cada partido del evento
+  default_duration_minutes: number | null
+  default_total_slots: number | null
+  min_players: number | null
+  late_cancel_hours: number
+  voting_window_hours: number
+  mvp_quorum_pct: number
 }
 
 export interface MatchParticipantWithUser {
