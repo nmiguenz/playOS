@@ -71,7 +71,7 @@ function Chart({ points, avg, min, max }: { points: RatingPoint[]; avg: number; 
           return (
             <div key={i} className="absolute" style={{ left, top: 0, height: H, transform: 'translateX(-50%)' }}>
               {/* Fecha arriba */}
-              <span className="absolute -translate-x-1/2 top-0 text-fg-muted text-[9px] whitespace-nowrap" style={{ left: 0 }}>
+              <span className="tabular absolute -translate-x-1/2 top-0 text-fg-muted text-[9px] whitespace-nowrap" style={{ left: 0 }}>
                 {ddmm(p.date)}
               </span>
               {/* Conector badge ↔ línea de promedio */}
@@ -83,7 +83,7 @@ function Chart({ points, avg, min, max }: { points: RatingPoint[]; avg: number; 
               <span className="absolute w-1.5 h-1.5 rounded-full bg-surface-2 -translate-x-1/2 -translate-y-1/2" style={{ left: 0, top: avgY }} />
               {/* Badge de la nota (arriba o abajo de la línea) */}
               <span
-                className={`absolute -translate-x-1/2 text-[11px] font-bold text-fg rounded px-1.5 py-0.5 ${ratingColor(p.rating)}`}
+                className={`tabular absolute -translate-x-1/2 text-2xs font-bold text-white rounded px-1.5 py-0.5 ${ratingColor(p.rating)}`}
                 style={{ left: 0, top: above ? py - 22 : py + 6 }}
               >
                 {p.rating.toFixed(1)}

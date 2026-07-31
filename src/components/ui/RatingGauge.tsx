@@ -1,4 +1,4 @@
-import { ratingColor } from '@/components/ui/RatingBadge'
+import { ratingVar } from '@/components/ui/RatingBadge'
 
 // Medidor semicircular de la nota promedio (escala 1–5).
 export function RatingGauge({ value, label = 'Rating' }: { value: number | null; label?: string }) {
@@ -15,23 +15,22 @@ export function RatingGauge({ value, label = 'Rating' }: { value: number | null;
     const sweep = to < from ? 1 : 0
     return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${R} ${R} 0 ${large} ${sweep} ${x2.toFixed(1)} ${y2.toFixed(1)}`
   }
-  const color = value != null ? ratingColor(value).replace('bg-', '') : 'gray-600'
-  // Mapear clases tailwind a hex para el stroke
-  const hex: Record<string, string> = {
-    'emerald-500': '#10b981', 'green-600': '#16a34a', 'yellow-600': '#ca8a04', 'orange-600': '#ea580c', 'gray-600': '#4b5563',
-  }
-  const stroke = hex[color] ?? '#4b5563'
-
   return (
     <div className="flex flex-col items-center">
       <svg viewBox="0 0 112 70" className="w-28">
-        <path d={arc(a0, 0)} fill="none" stroke="#1f2937" strokeWidth="9" strokeLinecap="round" />
-        {value != null && <path d={arc(a0, a1)} fill="none" stroke={stroke} strokeWidth="9" strokeLinecap="round" />}
-        <text x="56" y="52" textAnchor="middle" className="fill-white" style={{ fontSize: 20, fontWeight: 700 }}>
+        <path d={arc(a0, 0)} fill="none" stroke="var(--pos-track)" strokeWidth="9" strokeLinecap="round" />
+        {value != null && (
+          <path d={arc(a0, a1)} fill="none" stroke={ratingVar(value)} strokeWidth="9" strokeLinecap="round" />
+        )}
+        <text
+          x="56" y="52" textAnchor="middle"
+          fill="var(--pos-fg)"
+          style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--font-mono)' }}
+        >
           {value != null ? value.toFixed(1) : '—'}
         </text>
       </svg>
-      <span className="text-fg-muted text-xs -mt-1">{label}</span>
+      <span className="text-xs text-fg-muted -mt-1">{label}</span>
     </div>
   )
 }

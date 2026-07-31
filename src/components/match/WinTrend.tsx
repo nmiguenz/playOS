@@ -46,28 +46,30 @@ export function WinTrend({ goals, scoreA, scoreB, elapsedMin, totalMin, teamANam
   const pct = (v: number) => Math.round(v * 100)
 
   return (
-    <div className="bg-surface rounded-xl p-4 space-y-3">
-      <p className="text-fg-muted text-xs font-medium">Probabilidad de ganar · según el tiempo restante</p>
+    <div className="rounded-card border border-border bg-surface p-4 space-y-3">
+      <p className="text-2xs uppercase tracking-wider font-semibold text-fg-muted">
+        Probabilidad de ganar · según el tiempo restante
+      </p>
 
       {/* Trajectory of A's win probability */}
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-16">
         <defs>
           <linearGradient id="wt-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35" />
-            <stop offset="50%" stopColor="#6b7280" stopOpacity="0.05" />
-            <stop offset="100%" stopColor="#f97316" stopOpacity="0.35" />
+            <stop offset="0%" stopColor="var(--pos-team-a)" stopOpacity="0.35" />
+            <stop offset="50%" stopColor="var(--pos-fg-muted)" stopOpacity="0.05" />
+            <stop offset="100%" stopColor="var(--pos-team-b)" stopOpacity="0.35" />
           </linearGradient>
         </defs>
-        <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="#4b5563" strokeWidth="0.4" strokeDasharray="2 2" />
+        <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="var(--pos-fg-muted)" strokeWidth="0.4" strokeDasharray="2 2" />
         <path d={`${line} L ${x(now).toFixed(1)} ${H} L 0 ${H} Z`} fill="url(#wt-fill)" />
-        <path d={line} fill="none" stroke="#e5e7eb" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <path d={line} fill="none" stroke="var(--pos-fg)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       </svg>
 
       {/* Current 3-way outcome bar */}
       <div className="flex h-2.5 rounded-full overflow-hidden">
-        <div className="bg-blue-500" style={{ width: `${pct(cur.pA)}%` }} />
+        <div className="bg-team-a" style={{ width: `${pct(cur.pA)}%` }} />
         <div className="bg-fg-muted" style={{ width: `${pct(cur.pD)}%` }} />
-        <div className="bg-orange-500" style={{ width: `${pct(cur.pB)}%` }} />
+        <div className="bg-team-b" style={{ width: `${pct(cur.pB)}%` }} />
       </div>
       <div className="flex justify-between text-xs">
         <span className="text-team-a font-medium">{teamAName} {pct(cur.pA)}%</span>

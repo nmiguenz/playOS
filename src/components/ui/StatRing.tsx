@@ -2,11 +2,12 @@
 export function StatRing({
   pct,
   label,
-  color = '#10b981',
+  color = 'var(--pos-accent)',
   size = 92,
 }: {
   pct: number | null
   label: string
+  /** Color del arco: una variable CSS, para que siga al tema. */
   color?: string
   size?: number
 }) {
@@ -17,18 +18,23 @@ export function StatRing({
   return (
     <div className="flex flex-col items-center">
       <svg viewBox="0 0 100 100" style={{ width: size, height: size }} className="-rotate-90">
-        <circle cx="50" cy="50" r={r} fill="none" stroke="#1f2937" strokeWidth="9" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--pos-track)" strokeWidth="9" />
         {pct != null && (
           <circle
             cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth="9" strokeLinecap="round"
             strokeDasharray={c} strokeDashoffset={off}
           />
         )}
-        <text x="50" y="50" textAnchor="middle" dominantBaseline="central" className="rotate-90 fill-white" style={{ fontSize: 20, fontWeight: 700, transformOrigin: 'center' }}>
+        <text
+          x="50" y="50" textAnchor="middle" dominantBaseline="central"
+          className="rotate-90"
+          fill="var(--pos-fg)"
+          style={{ fontSize: 20, fontWeight: 700, transformOrigin: 'center', fontFamily: 'var(--font-mono)' }}
+        >
           {pct != null ? `${Math.round(pct)}%` : '—'}
         </text>
       </svg>
-      <span className="text-fg-muted text-xs -mt-1">{label}</span>
+      <span className="text-xs text-fg-muted -mt-1">{label}</span>
     </div>
   )
 }

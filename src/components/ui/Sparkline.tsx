@@ -5,12 +5,13 @@ interface Props {
   values: number[]
   min?: number
   max?: number
+  /** Color de la línea: una variable CSS, para que siga al tema. */
   color?: string
 }
 
 // Mini gráfico de línea (SVG) para mostrar la evolución de un valor.
 // Si hay menos de 2 puntos, el componente que lo usa debe mostrar otra cosa.
-export function Sparkline({ values, min = 1, max = 5, color = '#10b981' }: Props) {
+export function Sparkline({ values, min = 1, max = 5, color = 'var(--pos-accent)' }: Props) {
   if (values.length < 2) return null
   const W = 100, H = 32
   const range = Math.max(0.001, max - min)
@@ -35,7 +36,7 @@ export function RatingRibbon({ values }: { values: number[] }) {
       {values.map((v, i) => (
         <span
           key={i}
-          className={`text-[10px] font-bold text-fg rounded px-1.5 py-0.5 ${ratingColor(v)}`}
+          className={`tabular text-2xs font-bold text-white rounded px-1.5 py-0.5 ${ratingColor(v)}`}
         >
           {v.toFixed(1)}
         </span>

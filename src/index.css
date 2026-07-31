@@ -34,6 +34,14 @@
   --pos-team-a: #2563eb;
   --pos-team-b: #ea580c;
   --pos-track: #e3e0d9;
+
+  /* Escala de valoración (1 a 5). Antes se resolvía con un round-trip
+     clase-Tailwind → hex que se rompía apenas cambiaba una clase. */
+  --pos-rating-high: #0a7a50;
+  --pos-rating-good: #4d8c2a;
+  --pos-rating-mid: #a35c08;
+  --pos-rating-low: #c2410c;
+  --pos-rating-none: #8a857c;
 }
 
 .dark {
@@ -53,6 +61,12 @@
   --pos-team-a: #60a5fa;
   --pos-team-b: #fb923c;
   --pos-track: #35342f;
+
+  --pos-rating-high: #3dbe8b;
+  --pos-rating-good: #86c34e;
+  --pos-rating-mid: #e9a23b;
+  --pos-rating-low: #f0784a;
+  --pos-rating-none: #6f6f6d;
 }
 
 @theme inline {
@@ -71,6 +85,11 @@
   --color-team-a: var(--pos-team-a);
   --color-team-b: var(--pos-team-b);
   --color-track: var(--pos-track);
+  --color-rating-high: var(--pos-rating-high);
+  --color-rating-good: var(--pos-rating-good);
+  --color-rating-mid: var(--pos-rating-mid);
+  --color-rating-low: var(--pos-rating-low);
+  --color-rating-none: var(--pos-rating-none);
 
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
