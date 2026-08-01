@@ -381,3 +381,5 @@ Se oculta solo porque el componente ya se re-renderiza cada segundo: **no hay ni
 **El destello se decide en el callback del canal, no en el render**, y recordando **todos** los goles vistos, no solo el último: el organizador puede deshacer un gol, y con "el último" alcanzaba para que al borrar uno el anterior volviera a ser el último y destellara de nuevo, como si acabaran de convertirlo.
 
 **Sin partido en vivo la Home no cambia**: `useLiveGoals(null)` no abre canal ni consulta nada, y los cupos del hero tampoco se piden cuando el partido ya arrancó, porque no se muestran.
+
+**`final_score` recién se escribe al cerrar el partido.** Cualquier lista que muestre el marcador de uno en juego tiene que contar los goles, no leer ese campo: la de partidos del evento mostraba un guion donde iba cómo iba (`hooks/useLiveScores.ts`). Las de historial —perfil, historial del evento— leen `final_score` y está bien, porque solo listan partidos terminados.

@@ -1,8 +1,10 @@
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import type { Database } from '@/types/database.types'
 import { teamName } from '@/utils/formations'
 import { parseFinalScore } from '@/utils/matchStats'
+import { useLiveScores } from '@/hooks/useLiveScores'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/Card'
 
@@ -31,10 +33,16 @@ const STATE_LABEL: Record<string, string> = {
   cancelled: 'Cancelado',
 }
 
-const parseScore = (m: Match) => parseFinalScore(m.final_score)
-
 export function EventMatchesTab({ matches, canCreateMatch, onCreateMatch }: Props) {
   const navigate = useNavigate()
+
+  // `final_score` recién se escribe al cerrar el partido. Para uno en juego el
+  // marcador sale de contar los goles, y se actualiza solo.
+  const liveIds = useMemo(
+    () => matches.filter(m => m.status === 'in_progress').map(m => m.id),
+    [matches],
+  )
+  const liveScores = useLiveScores(liveIds)
 
   return (
     <div className="px-4 py-4 space-y-3">
@@ -49,7 +57,8 @@ export function EventMatchesTab({ matches, canCreateMatch, onCreateMatch }: Prop
       ) : (
         <div className="rounded-card border border-border bg-surface overflow-hidden">
           {matches.map(m => {
-            const score = parseScore(m)
+            const score = parseFinalScore(m.final_score) ?? liveScores[m.id] ?? null
+            const isLive = m.status === 'in_progress'
             const nameA = teamName('A', m.team_a_name, m.team_b_name)
             const nameB = teamName('B', m.team_a_name, m.team_b_name)
             const aWon = m.winning_team === 'A'
@@ -72,9 +81,10 @@ export function EventMatchesTab({ matches, canCreateMatch, onCreateMatch }: Prop
                 </div>
                 <div className="flex flex-col items-center justify-center w-8 shrink-0">
                   {score ? (
+                    // En juego el marcador va en el color de en vivo, como en la Home.
                     <>
-                      <span className={`tabular text-sm font-bold ${aWon ? 'text-fg' : 'text-fg-muted'}`}>{score.a}</span>
-                      <span className={`tabular text-sm font-bold ${bWon ? 'text-fg' : 'text-fg-muted'}`}>{score.b}</span>
+                      <span className={`tabular text-sm font-bold ${isLive ? 'text-live' : aWon ? 'text-fg' : 'text-fg-muted'}`}>{score.a}</span>
+                      <span className={`tabular text-sm font-bold ${isLive ? 'text-live' : bWon ? 'text-fg' : 'text-fg-muted'}`}>{score.b}</span>
                     </>
                   ) : (
                     <span className="text-xs text-fg-muted">–</span>
