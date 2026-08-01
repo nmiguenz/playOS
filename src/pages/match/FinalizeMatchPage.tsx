@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
 import { Spinner } from '@/components/ui/Spinner'
 import { rateableParticipants, winnerFromScore } from '@/utils/matchStats'
+import { teamName } from '@/utils/formations'
 import { formatMatchDate, isoDate } from '@/utils/formatters'
 import type { MatchParticipantWithUser, EventWithDetails } from '@/types/app.types'
 import type { Database } from '@/types/database.types'
@@ -176,6 +177,9 @@ export function FinalizeMatchPage() {
 
   const scoreA = goals.filter((g) => g.team === 'A').length
   const scoreB = goals.filter((g) => g.team === 'B').length
+  // Los equipos se llaman como los llamó el organizador, acá y en todos lados.
+  const nameA = teamName('A', match.team_a_name, match.team_b_name)
+  const nameB = teamName('B', match.team_a_name, match.team_b_name)
   // Guests have no account, so they aren't rated or tracked for attendance
   const scoreWinner = winnerFromScore(finalScore)
   const othersToRate = rateableParticipants(confirmed).filter((p) => p.user_id !== session?.user.id)
@@ -269,7 +273,7 @@ export function FinalizeMatchPage() {
           <p className="text-fg text-4xl font-bold">
             {scoreA} – {scoreB}
           </p>
-          <p className="text-fg-muted text-xs mt-1">A – B</p>
+          <p className="text-fg-muted text-xs mt-1">{nameA} – {nameB}</p>
         </div>
 
         {/* Manual override */}
@@ -300,7 +304,7 @@ export function FinalizeMatchPage() {
                     : 'bg-surface-2 text-fg-muted hover:text-fg'
                 }`}
               >
-                {opt === 'A' ? 'Equipo A' : opt === 'B' ? 'Equipo B' : 'Empate'}
+                {opt === 'A' ? nameA : opt === 'B' ? nameB : 'Empate'}
               </button>
             ))}
           </div>
@@ -311,9 +315,9 @@ export function FinalizeMatchPage() {
             <div className="rounded-card border border-attention/30 bg-attention/10 px-3 py-2.5">
               <p className="text-xs text-attention">
                 El resultado <span className="tabular">{finalScore}</span> dice{' '}
-                {scoreWinner === 'draw' ? 'empate' : `que ganó el equipo ${scoreWinner}`}, y elegiste{' '}
-                {winningTeam === 'draw' ? 'empate' : `equipo ${winningTeam}`}. Los puntos se calculan
-                con lo que elijas acá.
+                {scoreWinner === 'draw' ? 'empate' : `que ganó ${scoreWinner === 'A' ? nameA : nameB}`}, y elegiste{' '}
+                {winningTeam === 'draw' ? 'empate' : winningTeam === 'A' ? nameA : nameB}. Los puntos se
+                calculan con lo que elijas acá.
               </p>
             </div>
           )}
