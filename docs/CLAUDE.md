@@ -212,3 +212,4 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 18. **Nada de `watch()` de react-hook-form**: rompe la memoización del compilador. Decisión D-031.
 19. **Alerta ≠ aviso**: lo que te espera se DERIVA (`usePendingActions`), lo que pasó se GUARDA (`notifications`). Nunca guardar un pendiente como fila. Decisión D-032.
 20. **Fecha suelta con `isoDate()`**, nunca `toISOString().slice(0, 10)` — esa es la fecha UTC y en Argentina se adelanta un día a partir de las 21:00. Para instantes sí va `toISOString()`. Decisión D-033.
+21. **El reloj en vivo (`useElapsed`) va en el componente más chico que lo muestre**, nunca en una pantalla: cambia estado una vez por segundo. Decisión D-034.

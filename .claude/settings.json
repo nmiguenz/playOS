@@ -42,7 +42,9 @@
       "PowerShell(npx eslint src/hooks/useNotifications.ts src/hooks/usePendingActions.ts src/pages/home/HomePage.tsx src/components/notifications src/components/layout/AppBar.tsx src/utils/notificationCopy.ts 2>&1)",
       "PowerShell(npx eslint src/hooks/useNotifications.ts src/hooks/usePendingActions.ts src/components/notifications src/components/layout/AppBar.tsx src/utils/notificationCopy.ts 2>&1)",
       "PowerShell(\\(Get-Content docs/decisions.md | Measure-Object -Line\\).Lines)",
-      "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS|Error:\" | Select-Object -First 10; \"build=$LASTEXITCODE\")"
+      "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS|Error:\" | Select-Object -First 10; \"build=$LASTEXITCODE\")",
+      "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS\" | Select-Object -First 10; \"build=$LASTEXITCODE\")",
+      "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS\" | Select-Object -First 10; \"build=$LASTEXITCODE\"; npx eslint src 2>&1 | Select-String -Pattern \"problems|LiveScore|useElapsed|useLiveGoals\")"
     ]
   },
   "enabledPlugins": {

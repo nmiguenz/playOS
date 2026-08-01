@@ -10,6 +10,8 @@ import { confirmAttendance } from '@/utils/attendanceActions'
 import { pendingCopy } from '@/utils/notificationCopy'
 import { useMatchCalendar } from '@/hooks/useMatchCalendar'
 import { usePendingActions } from '@/hooks/usePendingActions'
+import { useLiveGoals } from '@/hooks/useLiveGoals'
+import { LiveScore } from '@/components/match/LiveScore'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { WeekStrip } from '@/components/calendar/WeekStrip'
 import { Button } from '@/components/ui/Button'
@@ -106,9 +108,13 @@ export function HomePage() {
   const hero = live ?? upcoming[0] ?? null
   const heroId = hero?.matches.id ?? null
 
-  // Cupos del partido protagonista, para el marcador.
+  // Goles en vivo. Sin partido jugándose no abre canal ni consulta nada.
+  const liveGoals = useLiveGoals(live?.matches.id ?? null)
+
+  // Cupos del partido protagonista, para el marcador. En un partido que ya
+  // arrancó no se muestran, así que tampoco se piden.
   useEffect(() => {
-    if (!heroId) return
+    if (!heroId || live) return
     supabase
       .from('match_participants')
       .select('attendance_status')
@@ -121,7 +127,7 @@ export function HomePage() {
         }
         setHeroCounts({ matchId: heroId, confirmed, waitlist })
       })
-  }, [heroId])
+  }, [heroId, live])
   const counts = heroCounts?.matchId === heroId ? heroCounts : null
 
   async function handleVoy() {
@@ -182,11 +188,16 @@ export function HomePage() {
           <Skeleton className="h-40" />
         ) : hero ? (
           <section>
-            <p className="tabular text-2xs uppercase tracking-wider text-fg-muted">
-              {live
-                ? 'Ahora'
-                : `${format(parseISO(hero.matches.match_date), "EEE d MMM", { locale: es })} · ${formatTime(hero.matches.start_time)}`}
-            </p>
+            {live ? (
+              <p className="inline-flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-live">
+                <span className="h-1.5 w-1.5 rounded-full bg-live animate-pulse" />
+                En vivo
+              </p>
+            ) : (
+              <p className="tabular text-2xs uppercase tracking-wider text-fg-muted">
+                {format(parseISO(hero.matches.match_date), "EEE d MMM", { locale: es })} · {formatTime(hero.matches.start_time)}
+              </p>
+            )}
             <h1 className="text-xl font-bold text-fg leading-tight mt-1">
               {favorite && hero.matches.event_id === favorite.id
                 ? favorite.event_name
@@ -196,7 +207,16 @@ export function HomePage() {
               {hero.matches.location_name ?? hero.matches.location_address ?? ''}
             </p>
 
-            {counts && hero.matches.total_slots > 0 && (
+            {/* Con el partido en juego el marcador de cupos ya no dice nada:
+                lo que importa es cómo va. */}
+            {live ? (
+              <LiveScore
+                match={live.matches}
+                goals={liveGoals.goals}
+                participants={liveGoals.participants}
+                flash={liveGoals.flash}
+              />
+            ) : counts && hero.matches.total_slots > 0 && (
               <SlotMeter
                 className="mt-4"
                 confirmed={counts.confirmed}

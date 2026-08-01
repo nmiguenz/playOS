@@ -356,3 +356,28 @@ Del lado del cliente pasaba lo mismo por otro camino: `new Date().toISOString().
 1. **Fecha suelta → `isoDate()`** de `utils/formatters.ts`. Nunca `toISOString().slice(0, 10)`, que es la fecha UTC.
 2. **Instante → `toISOString()` completo**, y esto está bien: `started_at`, `finished_at`, `read_at`, `teams_confirmed_at` son `timestamptz` y no dependen de ninguna zona.
 3. En el SQL, `localtimestamp` y `current_date` solo se comparan contra hora de pared. La zona se fija en la base **y además en cada función que lo hace** (`alter function … set timezone`, ver `timezone.sql`), para que sigan siendo correctas si el ajuste de la base se pierde en un restore.
+
+---
+
+## D-034: El reloj en vivo va en su propio componente
+
+**Decisión**: el partido que se está jugando se ve en la Home con reloj, marcador y el gol recién convertido (`components/match/LiveScore.tsx`), leyendo los goles por realtime (`hooks/useLiveGoals.ts`).
+
+**La fila es la misma que la de `EventMatchesTab`**: rail con el horario a la izquierda separado por un hairline, los equipos apilados en el medio, el marcador a la derecha. Es el formato de SofaScore y ya estaba en la app; acá el rail muestra el **minuto del partido** en lugar de la fecha y el marcador va en `text-live`. El punto de color hace de escudo, que PlayOS no tiene.
+
+El minuto sale de `useElapsed`, que es el mismo número que se le estampa a un gol: si el rail dice `32'`, un gol cargado en ese momento queda en `32'`. Antes ese `Math.floor(seconds / 60)` estaba escrito tres veces.
+
+**Por qué es un componente aparte y no un pedazo de `HomePage`**: el reloj cambia estado **una vez por segundo**. Metido en la Home, la pantalla entera —la tira de la semana, los pendientes, tus números, el FAQ— se repintaría 60 veces por minuto durante todo el partido. Aislado, el que se repinta es el reloj y nada más. Es la misma razón por la que `useCondensedHeader` usa `rAF` en vez de `setState` por píxel (D-029).
+
+**`hooks/useElapsed.ts` es la única definición del reloj**, y la usan la Home y `LiveMatchPage`. Con una copia en cada una, el mismo partido podía verse en tiempo de un lado y en adicional del otro. Devuelve además `now` —el "ahora" de cada tick— para que quien lo use pueda vencer cosas sin montar su propio timer y sin llamar a `Date.now()` en el render, que `react-hooks/purity` marca como impuro.
+
+**El gol se muestra por dos motivos, y con uno solo no alcanza**:
+
+1. **Llegó por el canal mientras mirabas.** Es el caso principal y no depende de ningún reloj: anda aunque el teléfono tenga la hora corrida (ver D-033).
+2. **Se convirtió hace menos de un minuto** (`created_at`). Cubre al que abre la app justo después: lo agarra por lo que le queda.
+
+Se oculta solo porque el componente ya se re-renderiza cada segundo: **no hay ningún `setTimeout`**.
+
+**El destello se decide en el callback del canal, no en el render**, y recordando **todos** los goles vistos, no solo el último: el organizador puede deshacer un gol, y con "el último" alcanzaba para que al borrar uno el anterior volviera a ser el último y destellara de nuevo, como si acabaran de convertirlo.
+
+**Sin partido en vivo la Home no cambia**: `useLiveGoals(null)` no abre canal ni consulta nada, y los cupos del hero tampoco se piden cuando el partido ya arrancó, porque no se muestran.

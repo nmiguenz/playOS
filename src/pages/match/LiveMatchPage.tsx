@@ -7,6 +7,7 @@ import { ArrowLeft, Goal as GoalIcon } from 'lucide-react'
 import { LivePitch } from '@/components/match/LivePitch'
 import { WinTrend } from '@/components/match/WinTrend'
 import { Spinner } from '@/components/ui/Spinner'
+import { useElapsed } from '@/hooks/useElapsed'
 import { teamName } from '@/utils/formations'
 import { participantShortName, participantInitials, participantPhoto } from '@/utils/participants'
 import { topScorers } from '@/utils/matchStats'
@@ -26,12 +27,15 @@ export function LiveMatchPage() {
   const [participants, setParticipants] = useState<MatchParticipantWithUser[]>([])
   const [loading, setLoading] = useState(true)
   const [isOrganizer, setIsOrganizer] = useState(false)
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<{ text: string; goalId: string } | null>(null)
 
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const toastRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // El reloj y la regla del alargue salen del hook, que es el mismo que usa la
+  // Home: si estuvieran acá, las dos pantallas podrían discrepar.
+  const { minutes: elapsedMin, mmss, isOvertime, overMmss } =
+    useElapsed(match?.started_at ?? null, match?.estimated_duration_minutes ?? 0)
 
   useEffect(() => {
     if (!id) return
@@ -64,12 +68,6 @@ export function LiveMatchPage() {
 
         setMatch(matchData)
         setIsOrganizer(isOrg)
-        if (matchData.started_at) {
-          const startMs = new Date(matchData.started_at).getTime()
-          const tick = () => setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startMs) / 1000)))
-          tick()
-          timerRef.current = setInterval(tick, 1000)
-        }
       }
       setParticipants((partData as unknown as MatchParticipantWithUser[]) ?? [])
       setGoals(goalData ?? [])
@@ -92,7 +90,6 @@ export function LiveMatchPage() {
 
     return () => {
       supabase.removeChannel(channel)
-      if (timerRef.current) clearInterval(timerRef.current)
       if (toastRef.current) clearTimeout(toastRef.current)
     }
   }, [id, session?.user.id])
@@ -106,7 +103,7 @@ export function LiveMatchPage() {
   async function scoreGoal(team: 'A' | 'B', scorer?: MatchParticipantWithUser) {
     if (!id || busy) return
     setBusy(true)
-    const minute = Math.floor(elapsedSeconds / 60)
+    const minute = elapsedMin
     // Registered scorer → scorer_id; guest scorer → scorer_name
     const scorerName = scorer && !scorer.users ? (scorer.guest_name ?? null) : null
     const { data, error } = await supabase
@@ -168,14 +165,6 @@ export function LiveMatchPage() {
   const nameB = teamName('B', match.team_a_name, match.team_b_name)
   const liveScorers = topScorers(goals, participants)
 
-  const targetSeconds = match.estimated_duration_minutes * 60
-  const isOvertime = elapsedSeconds > targetSeconds
-  const mm = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')
-  const ss = String(elapsedSeconds % 60).padStart(2, '0')
-  const over = Math.max(0, elapsedSeconds - targetSeconds)
-  const omm = String(Math.floor(over / 60)).padStart(2, '0')
-  const oss = String(over % 60).padStart(2, '0')
-
   // Goals per participant row id (registered: match by user_id; guest: match by scorer_name)
   const goalsByParticipant: Record<string, number> = {}
   for (const g of goals) {
@@ -209,11 +198,11 @@ export function LiveMatchPage() {
       {/* El reloj es el protagonista de esta pantalla */}
       <div className="text-center py-2">
         <p className={`tabular text-[3.25rem] leading-none font-bold ${isOvertime ? 'text-attention' : 'text-fg'}`}>
-          {mm}:{ss}
+          {mmss ?? '--:--'}
         </p>
-        {isOvertime ? (
+        {isOvertime && overMmss ? (
           <p className="tabular text-2xs mt-1.5 font-semibold uppercase tracking-wider text-attention">
-            Adicional +{omm}:{oss}
+            Adicional +{overMmss}
           </p>
         ) : (
           <p className="text-2xs text-fg-muted mt-1.5">
@@ -304,7 +293,7 @@ export function LiveMatchPage() {
             goals={goals.map(g => ({ team: g.team, minute: g.minute }))}
             scoreA={scoreA}
             scoreB={scoreB}
-            elapsedMin={Math.floor(elapsedSeconds / 60)}
+            elapsedMin={elapsedMin}
             totalMin={match.estimated_duration_minutes}
             teamAName={nameA}
             teamBName={nameB}
