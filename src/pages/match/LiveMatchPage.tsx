@@ -92,7 +92,9 @@ export function LiveMatchPage() {
     }
   }, [id, session?.user.id])
 
-  function showToast(text: string, goalId: string, ms = 4500) {
+  // El aviso del gol queda un rato largo: es la única ventana para deshacerlo
+  // sin tener que buscar el botón de "deshacer último gol".
+  function showToast(text: string, goalId: string, ms = 30_000) {
     setToast({ text, goalId })
     if (toastRef.current) clearTimeout(toastRef.current)
     toastRef.current = setTimeout(() => setToast(null), ms)
@@ -123,22 +125,30 @@ export function LiveMatchPage() {
     }
   }
 
+  /**
+   * Borrar un gol, con la recarga incluida.
+   *
+   * La recarga no es opcional y no alcanza con esperar el realtime: en un
+   * DELETE, Postgres solo manda la clave primaria salvo que la tabla tenga
+   * REPLICA IDENTITY FULL, así que el filtro `match_id=eq...` del canal no
+   * puede evaluarse y el evento nunca llega. Por eso el marcador no se movía
+   * hasta salir y volver a entrar a la pantalla.
+   */
   async function undoGoal(goalId: string) {
-    await supabase.from('goals').delete().eq('id', goalId)
-    setToast(null)
-  }
-
-  // Botón persistente para el organizador: borra el gol más reciente del partido.
-  async function undoLastGoal() {
-    if (!id || busy || goals.length === 0) return
+    if (!id || busy) return
     setBusy(true)
-    const last = goals[goals.length - 1]
-    await supabase.from('goals').delete().eq('id', last.id)
+    await supabase.from('goals').delete().eq('id', goalId)
     const { data: gd } = await supabase.from('goals').select('*').eq('match_id', id)
       .order('created_at', { ascending: true })
     if (gd) setGoals(gd)
     setToast(null)
     setBusy(false)
+  }
+
+  // Botón persistente para el organizador: borra el gol más reciente del partido.
+  function undoLastGoal() {
+    if (goals.length === 0) return
+    undoGoal(goals[goals.length - 1].id)
   }
 
   if (loading) {

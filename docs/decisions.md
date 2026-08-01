@@ -304,12 +304,12 @@ Este registro documenta decisiones de diseño y arquitectura que ya están imple
 
 **Decisión**: son dos cosas distintas y por eso se construyen distinto.
 
-| | Aviso (`notifications`) | Alerta (`usePendingActions`) |
-|---|---|---|
-| Qué es | Algo que **pasó** | Algo que **te espera** |
+|            | Aviso (`notifications`)        | Alerta (`usePendingActions`)              |
+| ---------- | ------------------------------ | ----------------------------------------- |
+| Qué es     | Algo que **pasó**              | Algo que **te espera**                    |
 | Dónde vive | Fila en la base, con `read_at` | En ningún lado: se deriva del estado real |
-| Se va | Cuando lo leés | Cuando lo resolvés |
-| Ejemplo | "Se confirmaron los equipos" | "Te falta responder al martes" |
+| Se va      | Cuando lo leés                 | Cuando lo resolvés                        |
+| Ejemplo    | "Se confirmaron los equipos"   | "Te falta responder al martes"            |
 
 **Por qué las alertas no se guardan**: si "te falta responder" fuera una fila, todos los caminos que cambian la asistencia —el botón "Voy" de la Home, el detalle del partido, el panel del admin, `recompute_invitations`, la promoción desde la espera— tendrían que acordarse de resolverla. Alcanza con que uno se olvide para que la campana mienta. Es la forma exacta de dos bugs que ya tuvimos: el `upsert` que degradaba admins y el resultado que contradecía al ganador. **Dos fuentes de verdad para un mismo hecho.**
 
@@ -347,7 +347,7 @@ Queda **montado siempre** y se corre fuera de pantalla cuando está cerrado: es 
 
 **El bug**: Supabase arranca en **UTC** y Argentina es UTC−3, así que el reloj de la base iba tres horas adelantado. `recompute_invitations` daba por pasado el cierre de confirmación 3 h antes (en un partido de 21:00 con plazo de 6 h, el corte caía a las 12:00 en vez de las 15:00) y `veedor_start_match` dejaba arrancar el partido 3 h antes de tiempo.
 
-Del lado del cliente pasaba lo mismo por otro camino: `new Date().toISOString().slice(0, 10)` devuelve la fecha **UTC**, así que **a partir de las 21:00 el "hoy" se pasaba al día siguiente**. Un partido de esta noche a las 22:00 quedaba con `match_date < today`: desaparecía de "Próximos" y salía como *"¿Se jugó este partido?"* una hora antes de jugarse. En fútbol amateur argentino, donde casi todo arranca 21:00 o más tarde, pasaba seguido.
+Del lado del cliente pasaba lo mismo por otro camino: `new Date().toISOString().slice(0, 10)` devuelve la fecha **UTC**, así que **a partir de las 21:00 el "hoy" se pasaba al día siguiente**. Un partido de esta noche a las 22:00 quedaba con `match_date < today`: desaparecía de "Próximos" y salía como _"¿Se jugó este partido?"_ una hora antes de jugarse. En fútbol amateur argentino, donde casi todo arranca 21:00 o más tarde, pasaba seguido.
 
 **Las dos mitades van juntas.** Estaban las dos mal en la misma dirección, o sea que estaban de acuerdo entre sí. Arreglar solo una las desincroniza y queda peor.
 
@@ -381,5 +381,7 @@ Se oculta solo porque el componente ya se re-renderiza cada segundo: **no hay ni
 **El destello se decide en el callback del canal, no en el render**, y recordando **todos** los goles vistos, no solo el último: el organizador puede deshacer un gol, y con "el último" alcanzaba para que al borrar uno el anterior volviera a ser el último y destellara de nuevo, como si acabaran de convertirlo.
 
 **Sin partido en vivo la Home no cambia**: `useLiveGoals(null)` no abre canal ni consulta nada, y los cupos del hero tampoco se piden cuando el partido ya arrancó, porque no se muestran.
+
+**Un DELETE no llega por realtime si el canal filtra por una columna que no es la clave.** Postgres manda al WAL solo la clave primaria de la fila borrada, así que Realtime no puede evaluar `match_id=eq...` y descarta el evento. Por eso deshacer un gol no se veía en ningún otro lado. Se arregla con `alter table goals replica identity full` (`goals_replica_identity.sql`), que hace que el WAL lleve la fila vieja completa. **Y del lado del cliente, el que borra recarga**: confiar en el eco del propio canal es lo que hacía que el marcador no se moviera hasta salir y volver a entrar.
 
 **`final_score` recién se escribe al cerrar el partido.** Cualquier lista que muestre el marcador de uno en juego tiene que contar los goles, no leer ese campo: la de partidos del evento mostraba un guion donde iba cómo iba (`hooks/useLiveScores.ts`). Las de historial —perfil, historial del evento— leen `final_score` y está bien, porque solo listan partidos terminados.
