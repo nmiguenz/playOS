@@ -70,12 +70,19 @@ export function EventOverview({
   // Los goles del que se está jugando. Sin partido en curso no consulta nada.
   const liveData = useLiveGoals(live ? upcomingMatch!.id : null)
 
-  // Los primeros de la tabla y los últimos partidos, asomados en la portada.
-  const topPlayers = [...members]
-    .sort((a, b) => b.points - a.points)
-    .slice(0, 4)
-    .map(member => ({ member }))
-  const recentMatches = matches.filter(m => m.status === 'finished').slice(0, 3)
+  // Los primeros de la tabla, asomados en la portada.
+  const topPlayers = [...members].sort((a, b) => b.points - a.points).slice(0, 4)
+
+  // El último resultado, que es la tarjeta de arriba a la izquierda.
+  const lastMatch = matches.find(m => m.status === 'finished')
+  const lastScore = lastMatch ? parseFinalScore(lastMatch.final_score) : null
+
+  // Los que vienen después del que ya está arriba. Si no hay ninguno jugándose,
+  // el de arriba ES el próximo, así que acá van los siguientes.
+  const nextMatches = matches
+    .filter(m => (m.status === 'created' || m.status === 'full') && m.id !== upcomingMatch?.id)
+    .slice(0, 2)
+    .reverse()
 
   return (
     <div className="px-4 py-5 space-y-7">
@@ -89,50 +96,66 @@ export function EventOverview({
         </div>
       )}
 
-      {/* Los que se destacan */}
-      {(figura || goleador) && (
-        <section className="grid grid-cols-2 gap-2">
-          {figura && (
+      {/* Arriba, el par de la referencia: el último resultado y el goleador. */}
+      {(lastMatch || goleador) && (
+        <section className="grid grid-cols-2 gap-2 items-stretch">
+          {lastMatch ? (
             <button
-              onClick={() => onPlayer(figura!.member.users)}
-              className="rounded-card border border-border bg-surface p-3 text-left hover:border-fg-muted/40 transition-colors"
+              onClick={() => navigate(`/matches/${lastMatch.id}`)}
+              className="rounded-card border border-border bg-surface p-3 text-left hover:border-fg-muted/40 transition-colors flex flex-col gap-2"
             >
-              <div className="flex items-center gap-1 text-fg-muted mb-2">
-                <Star size={12} />
-                <SectionLabel>Figura</SectionLabel>
-              </div>
-              <div className="flex items-center gap-2">
-                <PlayerAvatar user={figura.member.users} size={34} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-fg truncate">
-                    {initialLastName(figura.member.users)}
-                  </p>
-                </div>
-                <RatingBadge value={figura.avg} size="sm" />
-              </div>
+              <SectionLabel>Último partido</SectionLabel>
+              {([['A', lastScore?.a], ['B', lastScore?.b]] as const).map(([side, n]) => (
+                <span key={side} className="flex items-center gap-1.5 min-w-0">
+                  <Bib bib={side === 'A' ? bibPair(lastMatch).a : bibPair(lastMatch).b} size="xs" />
+                  <span className={`text-xs truncate flex-1 ${
+                    lastMatch.winning_team === side ? 'text-fg font-semibold' : 'text-fg-muted'
+                  }`}>
+                    {teamName(side, lastMatch)}
+                  </span>
+                  <span className={`tabular text-sm font-bold ${
+                    lastMatch.winning_team === side ? 'text-fg' : 'text-fg-muted'
+                  }`}>
+                    {n ?? '–'}
+                  </span>
+                </span>
+              ))}
             </button>
-          )}
+          ) : <span />}
+
           {goleador && topScorer && (
             <button
               onClick={() => onPlayer(goleador.users)}
-              className="rounded-card border border-border bg-surface p-3 text-left hover:border-fg-muted/40 transition-colors"
+              className="rounded-card bg-slab text-on-slab p-3 text-left flex flex-col gap-1.5"
             >
-              <div className="flex items-center gap-1 text-fg-muted mb-2">
+              <span className="flex items-center gap-1 text-on-slab/70">
                 <Goal size={12} />
-                <SectionLabel>Goleador</SectionLabel>
-              </div>
-              <div className="flex items-center gap-2">
-                <PlayerAvatar user={goleador.users} size={34} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-fg truncate">
-                    {initialLastName(goleador.users)}
-                  </p>
-                </div>
-                <span className="tabular text-sm font-bold text-fg shrink-0">{topScorer.goals}</span>
-              </div>
+                <span className="text-2xs uppercase tracking-wider font-semibold">Goleador</span>
+              </span>
+              <PlayerAvatar user={goleador.users} size={30} />
+              <span className="tabular text-2xl font-bold leading-none">{topScorer.goals}</span>
+              <span className="text-2xs text-on-slab/70 truncate">
+                goles · {initialLastName(goleador.users)}
+              </span>
             </button>
           )}
         </section>
+      )}
+
+      {/* La figura no está en la referencia, pero tampoco la queríamos perder. */}
+      {figura && (
+        <button
+          onClick={() => onPlayer(figura!.member.users)}
+          className="w-full rounded-card border border-border bg-surface px-3 py-2.5 flex items-center gap-2.5 hover:border-fg-muted/40 transition-colors"
+        >
+          <Star size={13} className="text-fg-muted shrink-0" />
+          <SectionLabel>Figura</SectionLabel>
+          <PlayerAvatar user={figura.member.users} size={24} />
+          <span className="text-xs font-semibold text-fg truncate flex-1 text-left">
+            {initialLastName(figura.member.users)}
+          </span>
+          <RatingBadge value={figura.avg} size="sm" />
+        </button>
       )}
 
       {/* Lo que se está jugando, o lo que se viene. Mismo lugar, misma pieza:
@@ -166,57 +189,67 @@ export function EventOverview({
         )}
       </section>
 
-      {/* La tabla, asomada: los primeros y el atajo al resto */}
+      {/* La tabla, con las columnas de la referencia: ganados, empatados,
+          perdidos y los puntos en negrita. */}
       {topPlayers.length > 0 && (
         <section className="space-y-2">
           <SectionHeader title="Tabla" action={{ label: 'Ver todos', onClick: () => onTab('posiciones') }} />
           <div className="rounded-card border border-border bg-surface overflow-hidden">
-            {topPlayers.map((p, i) => (
-              <button
-                key={p.member.id}
-                onClick={() => onPlayer(p.member.users)}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 border-b border-border last:border-0 hover:bg-surface-2 transition-colors"
-              >
-                <span className="tabular text-2xs text-fg-muted w-4">{i + 1}</span>
-                <PlayerAvatar user={p.member.users} size={26} />
-                <span className="text-sm text-fg truncate flex-1 text-left">
-                  {initialLastName(p.member.users)}
-                </span>
-                <span className="tabular text-sm font-bold text-fg">{p.member.points}</span>
-              </button>
-            ))}
+            <div className="grid grid-cols-[1rem_1fr_1.5rem_1.5rem_1.5rem_2rem] gap-x-1.5 px-3 py-1.5 border-b border-border">
+              {['', 'Jugador', 'G', 'E', 'P', 'PTS'].map((h, i) => (
+                <span key={h + i} className={`text-2xs font-semibold text-fg-muted ${i > 1 ? 'text-right' : ''}`}>{h}</span>
+              ))}
+            </div>
+            {topPlayers.map((m, i) => {
+              const r = standings?.resultsMap[m.user_id] ?? { g: 0, e: 0, p: 0 }
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => onPlayer(m.users)}
+                  className="w-full grid grid-cols-[1rem_1fr_1.5rem_1.5rem_1.5rem_2rem] gap-x-1.5 items-center px-3 py-2.5 border-b border-border last:border-0 hover:bg-surface-2 transition-colors"
+                >
+                  <span className="tabular text-2xs text-fg-muted">{i + 1}</span>
+                  <span className="flex items-center gap-2 min-w-0">
+                    <PlayerAvatar user={m.users} size={24} />
+                    <span className="text-sm text-fg truncate">{initialLastName(m.users)}</span>
+                  </span>
+                  <span className="tabular text-xs text-fg-muted text-right">{r.g}</span>
+                  <span className="tabular text-xs text-fg-muted text-right">{r.e}</span>
+                  <span className="tabular text-xs text-fg-muted text-right">{r.p}</span>
+                  <span className="tabular text-sm font-bold text-fg text-right">{m.points}</span>
+                </button>
+              )
+            })}
           </div>
         </section>
       )}
 
-      {/* Los últimos partidos, con el atajo a la lista completa */}
-      {recentMatches.length > 0 && (
+      {/* Los que vienen después del de arriba */}
+      {nextMatches.length > 0 && (
         <section className="space-y-2">
-          <SectionHeader title="Últimos partidos" action={{ label: 'Ver todos', onClick: () => onTab('partidos') }} />
+          <SectionHeader title="Próximos partidos" action={{ label: 'Ver todos', onClick: () => onTab('partidos') }} />
           <div className="rounded-card border border-border bg-surface overflow-hidden">
-            {recentMatches.map(m => {
-              const score = parseFinalScore(m.final_score)
+            {nextMatches.map(m => {
               const bibs = bibPair(m)
               return (
                 <button
                   key={m.id}
                   onClick={() => navigate(`/matches/${m.id}`)}
-                  className="w-full flex items-stretch gap-3 px-3 py-2.5 border-b border-border last:border-0 hover:bg-surface-2 transition-colors"
+                  className="w-full flex items-center gap-2 px-3 py-3 border-b border-border last:border-0 hover:bg-surface-2 transition-colors"
                 >
-                  <span className="tabular flex flex-col items-center justify-center w-12 shrink-0 border-r border-border pr-2 text-2xs text-fg-muted">
-                    {format(parseISO(m.match_date), 'd MMM', { locale: es })}
+                  <span className="flex items-center gap-1.5 flex-1 min-w-0 justify-end">
+                    <span className="text-xs text-fg truncate">{teamName('A', m)}</span>
+                    <Bib bib={bibs.a} size="xs" />
                   </span>
-                  <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <span className={`flex items-center gap-1.5 text-xs ${m.winning_team === 'A' ? 'text-fg font-semibold' : 'text-fg-muted'}`}>
-                      <Bib bib={bibs.a} size="xs" /><span className="truncate">{teamName('A', m)}</span>
-                    </span>
-                    <span className={`flex items-center gap-1.5 text-xs ${m.winning_team === 'B' ? 'text-fg font-semibold' : 'text-fg-muted'}`}>
-                      <Bib bib={bibs.b} size="xs" /><span className="truncate">{teamName('B', m)}</span>
+                  <span className="tabular text-2xs text-fg-muted shrink-0 text-center leading-tight">
+                    {formatTime(m.start_time)}
+                    <span className="block text-fg-muted/70">
+                      {format(parseISO(m.match_date), 'd MMM', { locale: es })}
                     </span>
                   </span>
-                  <span className="tabular flex flex-col items-center justify-center w-5 shrink-0 text-xs font-bold gap-0.5">
-                    <span className={m.winning_team === 'A' ? 'text-fg' : 'text-fg-muted'}>{score?.a ?? '–'}</span>
-                    <span className={m.winning_team === 'B' ? 'text-fg' : 'text-fg-muted'}>{score?.b ?? '–'}</span>
+                  <span className="flex items-center gap-1.5 flex-1 min-w-0">
+                    <Bib bib={bibs.b} size="xs" />
+                    <span className="text-xs text-fg truncate">{teamName('B', m)}</span>
                   </span>
                 </button>
               )
