@@ -10,6 +10,8 @@ import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Spinner } from '@/components/ui/Spinner'
 import { useElapsed } from '@/hooks/useElapsed'
 import { teamName } from '@/utils/formations'
+import { bibPair } from '@/utils/bibs'
+import { Bib } from '@/components/ui/Bib'
 import { participantShortName } from '@/utils/participants'
 import type { Database } from '@/types/database.types'
 import type { MatchParticipantWithUser } from '@/types/app.types'
@@ -173,6 +175,7 @@ export function LiveMatchPage() {
   const scoreB = goals.filter(g => g.team === 'B').length
   const nameA = teamName('A', match)
   const nameB = teamName('B', match)
+  const bibs = bibPair(match)
 
   // Goals per participant row id (registered: match by user_id; guest: match by scorer_name)
   const goalsByParticipant: Record<string, number> = {}
@@ -220,13 +223,15 @@ export function LiveMatchPage() {
       </div>
 
       <div className="flex items-center justify-center gap-6 py-4">
-        <div className="text-center min-w-0 flex-1">
-          <p className="text-xs font-semibold text-team-a truncate mb-1">{nameA}</p>
+        <div className="text-center min-w-0 flex-1 flex flex-col items-center gap-1">
+          <Bib bib={bibs.a} size="md" />
+          <p className="text-xs font-semibold text-fg truncate max-w-full">{nameA}</p>
           <p className="tabular text-5xl font-bold text-fg leading-none">{scoreA}</p>
         </div>
         <p className="text-fg-muted text-2xl font-light shrink-0">–</p>
-        <div className="text-center min-w-0 flex-1">
-          <p className="text-xs font-semibold text-team-b truncate mb-1">{nameB}</p>
+        <div className="text-center min-w-0 flex-1 flex flex-col items-center gap-1">
+          <Bib bib={bibs.b} size="md" />
+          <p className="text-xs font-semibold text-fg truncate max-w-full">{nameB}</p>
           <p className="tabular text-5xl font-bold text-fg leading-none">{scoreB}</p>
         </div>
       </div>
@@ -249,19 +254,23 @@ export function LiveMatchPage() {
           <div className="space-y-1.5">
             <p className="text-fg-muted text-[11px] px-1">Gol a favor sin asignar quién lo hizo</p>
             <div className="grid grid-cols-2 gap-3">
+              {/* El color de la pechera va en el borde y en el escudo, no en el
+                  texto: un amarillo flúor como texto no se lee. */}
               <button
                 onClick={() => scoreGoal('A')}
                 disabled={busy}
-                className="bg-team-a/15 hover:bg-team-a/25 text-team-a text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+                style={{ borderColor: bibs.a.color }}
+                className="flex items-center justify-center gap-1.5 border bg-surface hover:bg-surface-2 text-fg text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
               >
-                ⚽ Gol {nameA}
+                <Bib bib={bibs.a} size="xs" /> Gol {nameA}
               </button>
               <button
                 onClick={() => scoreGoal('B')}
                 disabled={busy}
-                className="bg-team-b/15 hover:bg-team-b/25 text-team-b text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+                style={{ borderColor: bibs.b.color }}
+                className="flex items-center justify-center gap-1.5 border bg-surface hover:bg-surface-2 text-fg text-sm font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
               >
-                ⚽ Gol {nameB}
+                <Bib bib={bibs.b} size="xs" /> Gol {nameB}
               </button>
             </div>
           </div>
@@ -277,6 +286,7 @@ export function LiveMatchPage() {
             totalMin={match.estimated_duration_minutes}
             teamAName={nameA}
             teamBName={nameB}
+            bibs={bibs}
           />
         )}
 

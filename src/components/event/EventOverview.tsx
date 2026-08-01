@@ -1,16 +1,21 @@
 import { useNavigate } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { Goal, Star, ChevronRight } from 'lucide-react'
+import { Goal, Star } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { SectionLabel, EmptyState } from '@/components/ui/Card'
+import { SectionHeader } from '@/components/ui/SectionHeader'
 import { SlabButton } from '@/components/ui/Slab'
+import { Bib } from '@/components/ui/Bib'
 import { MatchSlab } from '@/components/match/MatchSlab'
 import { useLiveGoals } from '@/hooks/useLiveGoals'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RatingBadge } from '@/components/ui/RatingBadge'
 import { initialLastName } from '@/utils/participants'
 import { formatTime } from '@/utils/formatters'
+import { teamName } from '@/utils/formations'
+import { bibPair } from '@/utils/bibs'
+import { parseFinalScore } from '@/utils/matchStats'
 import type { EventMember } from '@/types/app.types'
 import type { EventStandings, EventSummary, EventTab } from './types'
 import type { Database } from '@/types/database.types'
@@ -24,6 +29,8 @@ interface Props {
   standings: EventStandings | null
   summary: EventSummary | null
   upcomingMatch: Match | undefined
+  /** Los partidos del evento, del más nuevo al más viejo. */
+  matches: Match[]
   /** Cupos del próximo partido, para el marcador. */
   upcomingSlots: { confirmed: number; waitlist: number } | null
   /** Un evento finalizado está archivado: no acepta partidos nuevos. */
@@ -39,7 +46,7 @@ interface Props {
  * números. Las listas largas viven en sus pestañas.
  */
 export function EventOverview({
-  members, standings, summary, upcomingMatch, upcomingSlots,
+  members, standings, summary, upcomingMatch, matches, upcomingSlots,
   canCreateMatch, isFinished, onCreateMatch, onPlayer, onTab,
 }: Props) {
   const navigate = useNavigate()
@@ -63,6 +70,13 @@ export function EventOverview({
   // Los goles del que se está jugando. Sin partido en curso no consulta nada.
   const liveData = useLiveGoals(live ? upcomingMatch!.id : null)
 
+  // Los primeros de la tabla y los últimos partidos, asomados en la portada.
+  const topPlayers = [...members]
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 4)
+    .map(member => ({ member }))
+  const recentMatches = matches.filter(m => m.status === 'finished').slice(0, 3)
+
   return (
     <div className="px-4 py-5 space-y-7">
 
@@ -74,36 +88,6 @@ export function EventOverview({
           </p>
         </div>
       )}
-
-      {/* Lo que se viene, o lo que se está jugando */}
-      <section>
-        {upcomingMatch ? (
-          <MatchSlab
-            match={upcomingMatch}
-            eyebrow={`${format(parseISO(upcomingMatch.match_date), 'EEE d MMM', { locale: es })} · ${formatTime(upcomingMatch.start_time)}`}
-            foot={upcomingMatch.location_name ?? upcomingMatch.location_address ?? 'Cancha a confirmar'}
-            live={live ? liveData : null}
-            slots={upcomingSlots ? { ...upcomingSlots, total: upcomingMatch.total_slots } : null}
-          >
-            <SlabButton
-              onClick={() => navigate(live ? `/matches/${upcomingMatch.id}/live` : `/matches/${upcomingMatch.id}`)}
-            >
-              {live ? 'Ver el partido en vivo' : 'Ver partido'}
-            </SlabButton>
-          </MatchSlab>
-        ) : (
-          <div className="mt-2">
-            <EmptyState
-              title={isFinished
-                ? 'Este evento ya no juega más partidos.'
-                : 'No hay ningún partido programado.'}
-              action={canCreateMatch
-                ? <Button size="sm" onClick={onCreateMatch}>Crear el próximo</Button>
-                : undefined}
-            />
-          </div>
-        )}
-      </section>
 
       {/* Los que se destacan */}
       {(figura || goleador) && (
@@ -151,6 +135,96 @@ export function EventOverview({
         </section>
       )}
 
+      {/* Lo que se está jugando, o lo que se viene. Mismo lugar, misma pieza:
+          mientras no haya nadie en cancha, muestra el próximo. */}
+      <section className="space-y-2">
+        <SectionHeader title={live ? 'En vivo' : 'Próximo partido'} />
+        {upcomingMatch ? (
+          <MatchSlab
+            match={upcomingMatch}
+            eyebrow={`${format(parseISO(upcomingMatch.match_date), 'EEE d MMM', { locale: es })} · ${formatTime(upcomingMatch.start_time)}`}
+            foot={upcomingMatch.location_name ?? upcomingMatch.location_address ?? 'Cancha a confirmar'}
+            live={live ? liveData : null}
+            slots={upcomingSlots ? { ...upcomingSlots, total: upcomingMatch.total_slots } : null}
+            onOpen={() => navigate(`/matches/${upcomingMatch.id}`)}
+          >
+            {live && (
+              <SlabButton onClick={() => navigate(`/matches/${upcomingMatch.id}/live`)}>
+                Ver el partido en vivo
+              </SlabButton>
+            )}
+          </MatchSlab>
+        ) : (
+          <EmptyState
+            title={isFinished
+              ? 'Este evento ya no juega más partidos.'
+              : 'No hay ningún partido programado.'}
+            action={canCreateMatch
+              ? <Button size="sm" onClick={onCreateMatch}>Crear el próximo</Button>
+              : undefined}
+          />
+        )}
+      </section>
+
+      {/* La tabla, asomada: los primeros y el atajo al resto */}
+      {topPlayers.length > 0 && (
+        <section className="space-y-2">
+          <SectionHeader title="Tabla" action={{ label: 'Ver todos', onClick: () => onTab('posiciones') }} />
+          <div className="rounded-card border border-border bg-surface overflow-hidden">
+            {topPlayers.map((p, i) => (
+              <button
+                key={p.member.id}
+                onClick={() => onPlayer(p.member.users)}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 border-b border-border last:border-0 hover:bg-surface-2 transition-colors"
+              >
+                <span className="tabular text-2xs text-fg-muted w-4">{i + 1}</span>
+                <PlayerAvatar user={p.member.users} size={26} />
+                <span className="text-sm text-fg truncate flex-1 text-left">
+                  {initialLastName(p.member.users)}
+                </span>
+                <span className="tabular text-sm font-bold text-fg">{p.member.points}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Los últimos partidos, con el atajo a la lista completa */}
+      {recentMatches.length > 0 && (
+        <section className="space-y-2">
+          <SectionHeader title="Últimos partidos" action={{ label: 'Ver todos', onClick: () => onTab('partidos') }} />
+          <div className="rounded-card border border-border bg-surface overflow-hidden">
+            {recentMatches.map(m => {
+              const score = parseFinalScore(m.final_score)
+              const bibs = bibPair(m)
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => navigate(`/matches/${m.id}`)}
+                  className="w-full flex items-stretch gap-3 px-3 py-2.5 border-b border-border last:border-0 hover:bg-surface-2 transition-colors"
+                >
+                  <span className="tabular flex flex-col items-center justify-center w-12 shrink-0 border-r border-border pr-2 text-2xs text-fg-muted">
+                    {format(parseISO(m.match_date), 'd MMM', { locale: es })}
+                  </span>
+                  <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <span className={`flex items-center gap-1.5 text-xs ${m.winning_team === 'A' ? 'text-fg font-semibold' : 'text-fg-muted'}`}>
+                      <Bib bib={bibs.a} size="xs" /><span className="truncate">{teamName('A', m)}</span>
+                    </span>
+                    <span className={`flex items-center gap-1.5 text-xs ${m.winning_team === 'B' ? 'text-fg font-semibold' : 'text-fg-muted'}`}>
+                      <Bib bib={bibs.b} size="xs" /><span className="truncate">{teamName('B', m)}</span>
+                    </span>
+                  </span>
+                  <span className="tabular flex flex-col items-center justify-center w-5 shrink-0 text-xs font-bold gap-0.5">
+                    <span className={m.winning_team === 'A' ? 'text-fg' : 'text-fg-muted'}>{score?.a ?? '–'}</span>
+                    <span className={m.winning_team === 'B' ? 'text-fg' : 'text-fg-muted'}>{score?.b ?? '–'}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Los números del evento */}
       {summary && summary.finishedCount > 0 && (
         <section>
@@ -171,23 +245,6 @@ export function EventOverview({
         </section>
       )}
 
-      {/* Las listas viven en sus pestañas */}
-      <section className="space-y-2">
-        {([
-          ['partidos', 'Partidos', summary ? `${summary.finishedCount} jugados` : null],
-          ['posiciones', 'Tabla de posiciones', `${members.length} jugadores`],
-        ] as const).map(([key, label, hint]) => (
-          <button
-            key={key}
-            onClick={() => onTab(key)}
-            className="w-full rounded-card border border-border bg-surface px-4 py-3.5 flex items-center gap-3 hover:border-fg-muted/40 transition-colors"
-          >
-            <span className="text-sm font-medium text-fg flex-1 text-left">{label}</span>
-            {hint && <span className="tabular text-2xs text-fg-muted">{hint}</span>}
-            <ChevronRight size={16} className="text-fg-muted" />
-          </button>
-        ))}
-      </section>
     </div>
   )
 }

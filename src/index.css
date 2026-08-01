@@ -37,9 +37,8 @@
   --pos-on-slab: #f2f0eb;
   --pos-slab-accent: #57d3a0;
 
-  /* Charts: antes estaban hardcodeados en 6 archivos. */
-  --pos-team-a: #2563eb;
-  --pos-team-b: #ea580c;
+  /* Los colores de equipo ya no son tokens: salen de la pechera del evento
+     (utils/bibs.ts), así que son DATO y no tema. Ver D-035. */
   --pos-track: #e3e0d9;
 
   /* Escala de valoración (1 a 5). Antes se resolvía con un round-trip
@@ -65,8 +64,6 @@
   --pos-live: #f0645a;
   --pos-live-solid: #b3231d;
 
-  --pos-team-a: #60a5fa;
-  --pos-team-b: #fb923c;
   --pos-track: #35342f;
 
   --pos-rating-high: #3dbe8b;
@@ -92,8 +89,6 @@
   --color-slab: var(--pos-slab);
   --color-on-slab: var(--pos-on-slab);
   --color-slab-accent: var(--pos-slab-accent);
-  --color-team-a: var(--pos-team-a);
-  --color-team-b: var(--pos-team-b);
   --color-track: var(--pos-track);
   --color-rating-high: var(--pos-rating-high);
   --color-rating-good: var(--pos-rating-good);

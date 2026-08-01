@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { LivePitch } from '@/components/match/LivePitch'
 import { Spinner } from '@/components/ui/Spinner'
+import { Bib } from '@/components/ui/Bib'
+import { bibPair, bibOf } from '@/utils/bibs'
 import type { MatchParticipantWithUser } from '@/types/app.types'
 
 interface LiveParticipant {
@@ -36,6 +38,8 @@ interface LiveMatch {
   estimated_duration_minutes: number
   team_a_name: string | null
   team_b_name: string | null
+  bib_a: string | null
+  bib_b: string | null
   formation_a: string | null
   formation_b: string | null
   location_name: string | null
@@ -47,9 +51,11 @@ interface LiveState {
   goals: LiveGoal[]
 }
 
+/** El mismo criterio que `teamName()` de la app: manda el nombre, si no la pechera. */
 function teamLabel(team: 'A' | 'B', m: LiveMatch): string {
-  if (team === 'A') return m.team_a_name || 'Equipo A'
-  return m.team_b_name || 'Equipo B'
+  const custom = team === 'A' ? m.team_a_name : m.team_b_name
+  if (custom && custom.trim()) return custom.trim()
+  return bibOf(team === 'A' ? m.bib_a : m.bib_b, team).team
 }
 
 // En los botones del veedor mostramos el nombre real y, si tiene apodo distinto,
@@ -180,6 +186,7 @@ export function VeedorPage() {
   const scoreB = goals.filter(g => g.team === 'B').length
   const nameA = teamLabel('A', match)
   const nameB = teamLabel('B', match)
+  const bibs = bibPair(match)
 
   const matchStartMs = new Date(`${match.match_date}T${match.start_time}`).getTime()
   const canStart = Date.now() >= matchStartMs - 15 * 60 * 1000
@@ -246,7 +253,7 @@ export function VeedorPage() {
       <div className="px-4 pt-8 pb-3 flex items-center justify-between">
         <span className="text-accent text-sm font-bold">⚽ PlayOS · Veedor</span>
         {match.status === 'in_progress' && (
-          <span className="text-xs font-medium px-2 py-1 rounded-full bg-blue-500/20 text-team-a animate-pulse">EN VIVO</span>
+          <span className="text-xs font-medium px-2 py-1 rounded-full bg-live/20 text-live animate-pulse">EN VIVO</span>
         )}
       </div>
 
@@ -303,12 +310,12 @@ export function VeedorPage() {
 
           <div className="flex items-center justify-center gap-8 py-3">
             <div className="text-center">
-              <p className="text-team-a text-sm font-semibold mb-1">{nameA}</p>
+              <p className="flex items-center justify-center gap-1.5 text-fg text-sm font-semibold mb-1"><Bib bib={bibs.a} size="xs" />{nameA}</p>
               <p className="text-6xl font-bold text-fg">{scoreA}</p>
             </div>
             <p className="text-fg-muted text-3xl font-light">–</p>
             <div className="text-center">
-              <p className="text-team-b text-sm font-semibold mb-1">{nameB}</p>
+              <p className="flex items-center justify-center gap-1.5 text-fg text-sm font-semibold mb-1"><Bib bib={bibs.b} size="xs" />{nameB}</p>
               <p className="text-6xl font-bold text-fg">{scoreB}</p>
             </div>
           </div>
@@ -329,23 +336,23 @@ export function VeedorPage() {
             {/* Cargar gol por jugador (botones rápidos) */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <p className="text-team-a text-xs font-semibold px-1">{nameA}</p>
+                <p className="flex items-center gap-1.5 text-fg text-xs font-semibold px-1"><Bib bib={bibs.a} size="xs" />{nameA}</p>
                 {teamA.map(p => <PlayerButton key={p.id} p={p} />)}
                 <button
                   onClick={() => scoreGoal('A')}
                   disabled={busy}
-                  className="w-full bg-blue-500/15 hover:bg-blue-500/25 text-team-a text-xs font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+                  className="w-full bg-surface hover:bg-surface-2 border border-border text-fg text-xs font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
                 >
                   ⚽ Gol {nameA} sin autor
                 </button>
               </div>
               <div className="space-y-1.5">
-                <p className="text-team-b text-xs font-semibold px-1">{nameB}</p>
+                <p className="flex items-center gap-1.5 text-fg text-xs font-semibold px-1"><Bib bib={bibs.b} size="xs" />{nameB}</p>
                 {teamB.map(p => <PlayerButton key={p.id} p={p} />)}
                 <button
                   onClick={() => scoreGoal('B')}
                   disabled={busy}
-                  className="w-full bg-orange-500/15 hover:bg-orange-500/25 text-team-b text-xs font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
+                  className="w-full bg-surface hover:bg-surface-2 border border-border text-fg text-xs font-medium rounded-lg py-2 disabled:opacity-50 transition-colors"
                 >
                   ⚽ Gol {nameB} sin autor
                 </button>

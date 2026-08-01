@@ -103,7 +103,7 @@ export function PlayerCardModal({ user, eventId, standings, summary, pointsInEve
         {/* KPIs */}
         <div className="grid grid-cols-3 gap-2">
           <KpiCard value={part.played} label="PJ" />
-          <KpiCard value={goals} label="Goles" accent="text-team-b" />
+          <KpiCard value={goals} label="Goles" />
           <KpiCard value={`${res.g}/${res.e}/${res.p}`} label="G/E/P" />
           <KpiCard value={pointsInEvent} label="Pts evento" accent="text-accent" />
           <KpiCard value={user.global_points ?? 0} label="Pts global" accent="text-accent" />

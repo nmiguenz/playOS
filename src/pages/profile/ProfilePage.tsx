@@ -60,7 +60,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 const STATUS_COLOR: Record<string, string> = {
   finished:    'text-fg-muted',
-  in_progress: 'text-team-a',
+  in_progress: 'text-live',
   created:     'text-accent',
   full:        'text-attention',
   cancelled:   'text-live',

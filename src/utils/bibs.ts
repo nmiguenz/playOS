@@ -49,7 +49,9 @@ export function bibOf(id: string | null | undefined, side: 'A' | 'B'): Bib {
   return BY_ID.get((id ?? '') as BibId) ?? BY_ID.get(fallback)!
 }
 
+export interface BibPair { a: Bib; b: Bib }
+
 /** Las dos pecheras de un partido, que las hereda del evento. */
-export function bibPair(m: { bib_a?: string | null; bib_b?: string | null } | null | undefined) {
+export function bibPair(m: { bib_a?: string | null; bib_b?: string | null } | null | undefined): BibPair {
   return { a: bibOf(m?.bib_a, 'A'), b: bibOf(m?.bib_b, 'B') }
 }

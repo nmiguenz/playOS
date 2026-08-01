@@ -312,6 +312,7 @@ export function EventDetailPage() {
           standings={standingsData}
           summary={summary}
           upcomingMatch={upcomingMatch}
+          matches={matches}
           upcomingSlots={upcomingSlots}
           canCreateMatch={canCreateMatch}
           isFinished={!event.is_active}

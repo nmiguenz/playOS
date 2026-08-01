@@ -1,3 +1,6 @@
+import { Bib } from '@/components/ui/Bib'
+import type { BibPair } from '@/utils/bibs'
+
 interface GoalLite { team: 'A' | 'B'; minute: number | null }
 
 interface Props {
@@ -8,6 +11,8 @@ interface Props {
   totalMin: number
   teamAName: string
   teamBName: string
+  /** Los colores del gráfico salen de las pecheras del partido. */
+  bibs: BibPair
 }
 
 // 3-way outcome probability. A lead grows more decisive as time runs out, and the
@@ -22,7 +27,7 @@ function probs(diff: number, elapsed: number, total: number) {
   return { pA: sA / sum, pB: sB / sum, pD: sD / sum }
 }
 
-export function WinTrend({ goals, scoreA, scoreB, elapsedMin, totalMin, teamAName, teamBName }: Props) {
+export function WinTrend({ goals, scoreA, scoreB, elapsedMin, totalMin, teamAName, teamBName, bibs }: Props) {
   const total = Math.max(1, totalMin)
   const now = Math.min(total, Math.max(elapsedMin, 0))
 
@@ -55,9 +60,9 @@ export function WinTrend({ goals, scoreA, scoreB, elapsedMin, totalMin, teamANam
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-16">
         <defs>
           <linearGradient id="wt-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--pos-team-a)" stopOpacity="0.35" />
+            <stop offset="0%" stopColor={bibs.a.color} stopOpacity="0.35" />
             <stop offset="50%" stopColor="var(--pos-fg-muted)" stopOpacity="0.05" />
-            <stop offset="100%" stopColor="var(--pos-team-b)" stopOpacity="0.35" />
+            <stop offset="100%" stopColor={bibs.b.color} stopOpacity="0.35" />
           </linearGradient>
         </defs>
         <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="var(--pos-fg-muted)" strokeWidth="0.4" strokeDasharray="2 2" />
@@ -67,14 +72,15 @@ export function WinTrend({ goals, scoreA, scoreB, elapsedMin, totalMin, teamANam
 
       {/* Current 3-way outcome bar */}
       <div className="flex h-2.5 rounded-full overflow-hidden">
-        <div className="bg-team-a" style={{ width: `${pct(cur.pA)}%` }} />
+        <div style={{ width: `${pct(cur.pA)}%`, background: bibs.a.color }} />
         <div className="bg-fg-muted" style={{ width: `${pct(cur.pD)}%` }} />
-        <div className="bg-team-b" style={{ width: `${pct(cur.pB)}%` }} />
+        <div style={{ width: `${pct(cur.pB)}%`, background: bibs.b.color }} />
       </div>
-      <div className="flex justify-between text-xs">
-        <span className="text-team-a font-medium">{teamAName} {pct(cur.pA)}%</span>
+      {/* El color va en la marca, no en el texto. */}
+      <div className="flex justify-between text-xs text-fg">
+        <span className="flex items-center gap-1 font-medium"><Bib bib={bibs.a} size="xs" />{teamAName} {pct(cur.pA)}%</span>
         <span className="text-fg-muted">Empate {pct(cur.pD)}%</span>
-        <span className="text-team-b font-medium">{teamBName} {pct(cur.pB)}%</span>
+        <span className="flex items-center gap-1 font-medium">{teamBName} {pct(cur.pB)}%<Bib bib={bibs.b} size="xs" /></span>
       </div>
     </div>
   )

@@ -42,6 +42,8 @@ interface Props {
   foot?: string
   /** La acción principal, ya estilada para la placa. */
   children?: ReactNode
+  /** Toda la placa lleva al partido. La acción de adentro no se dispara con esto. */
+  onOpen?: () => void
   className?: string
 }
 
@@ -55,15 +57,15 @@ interface Props {
  * OJO: acá adentro no sirve `text-fg`, que sigue al tema. Todo va con
  * `text-on-slab`. La placa es fija en claro y en oscuro.
  */
-export function MatchSlab({ match, eyebrow, live, slots, foot, children, className = '' }: Props) {
+export function MatchSlab({ match, eyebrow, live, slots, foot, children, onOpen, className = '' }: Props) {
   const { running, minutes, isOvertime } =
     useElapsed(match.started_at, match.estimated_duration_minutes)
   const bibs = bibPair(match)
   const nameA = teamName('A', match)
   const nameB = teamName('B', match)
 
-  return (
-    <Slab className={`flex flex-col gap-3 ${className}`}>
+  const inner = (
+    <>
       {(live || eyebrow) && (
         <div className="flex items-center gap-2">
           {live ? (
@@ -103,6 +105,18 @@ export function MatchSlab({ match, eyebrow, live, slots, foot, children, classNa
       {!live && foot && (
         <p className="text-2xs text-on-slab/60 text-center">{foot}</p>
       )}
+    </>
+  )
+
+  return (
+    <Slab className={`flex flex-col gap-3 ${className}`}>
+      {/* Toda la placa lleva al partido; el botón de adentro queda aparte para
+          que no se dispare la navegación al tocarlo. */}
+      {onOpen ? (
+        <button onClick={onOpen} className="flex flex-col gap-3 text-left w-full">
+          {inner}
+        </button>
+      ) : inner}
 
       {children}
     </Slab>

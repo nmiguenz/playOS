@@ -1,3 +1,6 @@
+import { Bib } from '@/components/ui/Bib'
+import type { BibPair } from '@/utils/bibs'
+
 interface GoalLite { team: 'A' | 'B'; minute: number | null }
 
 interface Props {
@@ -5,9 +8,11 @@ interface Props {
   totalMin: number
   teamAName: string
   teamBName: string
+  /** Los colores del trazo salen de las pecheras del partido. */
+  bibs: BibPair
 }
 
-export function ScoreEvolution({ goals, totalMin, teamAName, teamBName }: Props) {
+export function ScoreEvolution({ goals, totalMin, teamAName, teamBName, bibs }: Props) {
   const total = Math.max(1, totalMin)
   const scoreA = goals.filter(g => g.team === 'A').length
   const scoreB = goals.filter(g => g.team === 'B').length
@@ -37,12 +42,13 @@ export function ScoreEvolution({ goals, totalMin, teamAName, teamBName }: Props)
       <p className="text-fg-muted text-xs font-medium mb-2">Evolución del marcador</p>
       <div className="bg-surface rounded-xl p-3">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-20">
-          <path d={stepPath('A')} fill="none" stroke="var(--pos-team-a)" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
-          <path d={stepPath('B')} fill="none" stroke="var(--pos-team-b)" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+          <path d={stepPath('A')} fill="none" stroke={bibs.a.color} strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+          <path d={stepPath('B')} fill="none" stroke={bibs.b.color} strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
         </svg>
-        <div className="flex justify-between mt-1.5 text-[10px]">
-          <span className="text-team-a font-medium">{teamAName} {scoreA}</span>
-          <span className="text-team-b font-medium">{teamBName} {scoreB}</span>
+        {/* El color va en la marca, no en el texto: así el nombre se lee en los dos temas. */}
+        <div className="flex justify-between mt-1.5 text-2xs text-fg">
+          <span className="flex items-center gap-1 font-medium"><Bib bib={bibs.a} size="xs" />{teamAName} {scoreA}</span>
+          <span className="flex items-center gap-1 font-medium">{teamBName} {scoreB}<Bib bib={bibs.b} size="xs" /></span>
         </div>
       </div>
     </div>

@@ -202,6 +202,7 @@ export function HomePage() {
               foot={hero.matches.location_name ?? hero.matches.location_address ?? undefined}
               live={live ? liveGoals : null}
               slots={counts ? { ...counts, total: hero.matches.total_slots } : null}
+              onOpen={() => navigate(`/matches/${hero.matches.id}`)}
             >
               {live ? (
                 <SlabButton onClick={() => navigate(`/matches/${hero.matches.id}/live`)}>
@@ -211,16 +212,12 @@ export function HomePage() {
                 <SlabButton onClick={handleVoy} disabled={confirming}>
                   {confirming ? 'Guardando…' : 'Voy'}
                 </SlabButton>
+              ) : hero.attendance_status === 'waitlist' ? (
+                <p className="text-2xs text-on-slab/70 text-center">Estás en la lista de espera</p>
               ) : null}
             </MatchSlab>
 
             {confirmError && <p className="text-xs text-live">{confirmError}</p>}
-
-            {!live && (
-              <Button full variant="secondary" onClick={() => navigate(`/matches/${hero.matches.id}`)}>
-                {hero.attendance_status === 'waitlist' ? 'Estás en espera · Ver partido' : 'Ver partido'}
-              </Button>
-            )}
           </section>
         ) : (
           <EmptyState

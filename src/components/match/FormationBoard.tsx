@@ -10,6 +10,7 @@ import {
   slotPositions, autoAssign, teamSizes, fitFormation,
 } from '@/utils/formations'
 import { participantInitials, participantShortName, participantPhoto } from '@/utils/participants'
+import type { BibPair } from '@/utils/bibs'
 
 const POS_BORDER: Record<string, string> = {
   goalkeeper: 'border-attention',
@@ -27,6 +28,8 @@ interface Props {
   initialFormationB: string | null
   initialTeamAName: string | null
   initialTeamBName: string | null
+  /** Las pecheras: dan el nombre por defecto de cada equipo. */
+  bibs: BibPair
   /** Solo los admins (organizador o admin del evento) pueden tocar los equipos. */
   canEdit: boolean
   /** Los equipos ya fueron confirmados por un admin: mandan los datos guardados. */
@@ -92,7 +95,7 @@ function SlotCell({ id, x, y, children }: { id: string; x: number; y: number; ch
   )
 }
 
-export function FormationBoard({ matchId, confirmed, initialFormationA, initialFormationB, initialTeamAName, initialTeamBName, canEdit, locked, preview, renderBalance, onSaved }: Props) {
+export function FormationBoard({ matchId, confirmed, initialFormationA, initialFormationB, initialTeamAName, initialTeamBName, bibs, canEdit, locked, preview, renderBalance, onSaved }: Props) {
   const n = confirmed.length
   const [sizeA, sizeB] = teamSizes(n)
 
@@ -285,8 +288,8 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
               value={nameA}
               disabled={!interactive}
               onChange={e => setNameA(e.target.value)}
-              placeholder="Local"
-              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-team-a text-sm font-semibold focus:outline-none focus:border-blue-500 disabled:opacity-60"
+              placeholder={bibs.a.team}
+              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm font-semibold focus:outline-none focus:border-accent disabled:opacity-60"
             />
             <select
               value={formA}
@@ -302,8 +305,8 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
               value={nameB}
               disabled={!interactive}
               onChange={e => setNameB(e.target.value)}
-              placeholder="Visitante"
-              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-team-b text-sm font-semibold focus:outline-none focus:border-orange-500 disabled:opacity-60"
+              placeholder={bibs.b.team}
+              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm font-semibold focus:outline-none focus:border-accent disabled:opacity-60"
             />
             <select
               value={formB}

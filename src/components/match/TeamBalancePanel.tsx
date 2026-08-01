@@ -21,7 +21,7 @@ function balanceTone(pct: number) {
   if (pct >= 90) return { text: 'text-accent', bar: 'bg-accent', label: 'Muy parejos' }
   if (pct >= 75) return { text: 'text-lime-300', bar: 'bg-lime-500', label: 'Parejos' }
   if (pct >= 55) return { text: 'text-attention', bar: 'bg-attention', label: 'Algo desparejos' }
-  return { text: 'text-team-b', bar: 'bg-orange-500', label: 'Desparejos' }
+  return { text: 'text-attention', bar: 'bg-attention', label: 'Desparejos' }
 }
 
 export function TeamBalancePanel({ summary, teamAName, teamBName, composition, note }: Props) {

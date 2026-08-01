@@ -37,7 +37,7 @@ export function AttendanceInfoButton({ cutoffHours = 6 }: { cutoffHours?: number
             <div className="space-y-1.5 text-sm">
               <p><span className="text-accent font-semibold">Confirmado</span> <span className="text-fg-muted">— tenés lugar y vas a jugar.</span></p>
               <p><span className="text-attention font-semibold">Invitado</span> <span className="text-fg-muted">— tenés prioridad para entrar; confirmá para asegurar tu lugar.</span></p>
-              <p><span className="text-team-b font-semibold">En espera</span> <span className="text-fg-muted">— entrás si se libera un cupo: sube el de mayor prioridad.</span></p>
+              <p><span className="text-attention font-semibold">En espera</span> <span className="text-fg-muted">— entrás si se libera un cupo: sube el de mayor prioridad.</span></p>
             </div>
 
             <p className="text-fg-muted text-sm">

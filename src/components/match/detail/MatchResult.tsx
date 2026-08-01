@@ -6,6 +6,8 @@ import { ScoreEvolution } from '@/components/match/ScoreEvolution'
 import { TeamRatings, type TeamRatingEntry } from '@/components/match/TeamRatings'
 import { PointsInfoButton } from '@/components/points/PointsInfoModal'
 import { teamName } from '@/utils/formations'
+import { bibPair } from '@/utils/bibs'
+import { Bib } from '@/components/ui/Bib'
 import { participantFullName, participantInitials, participantPhoto } from '@/utils/participants'
 import type { PointsBreakdown } from '@/utils/points'
 import type { ScorerLine } from '@/utils/matchStats'
@@ -49,6 +51,7 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
 
   const nameA = teamName('A', match)
   const nameB = teamName('B', match)
+  const bibs = bibPair(match)
 
   return (
     <div className="space-y-5">
@@ -130,8 +133,9 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
           <div className="grid grid-cols-2 gap-x-3">
             {([['A', nameA], ['B', nameB]] as const).map(([side, name]) => (
               <div key={side} className={side === 'B' ? 'text-right' : ''}>
-                <p className={`text-2xs font-semibold mb-1.5 truncate ${side === 'A' ? 'text-team-a' : 'text-team-b'}`}>
-                  {name}
+                <p className={`flex items-center gap-1 text-2xs font-semibold mb-1.5 text-fg ${side === 'B' ? 'justify-end' : ''}`}>
+                  <Bib bib={side === 'A' ? bibs.a : bibs.b} size="xs" />
+                  <span className="truncate">{name}</span>
                 </p>
                 <div className="space-y-1">
                   {scorers.filter(s => s.team === side).map(s => (
@@ -154,8 +158,8 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
 
       {goals.length > 0 && (
         <div className="rounded-card border border-border bg-surface p-4 space-y-4">
-          <GoalTimeline goals={goals} totalMin={match.estimated_duration_minutes} teamAName={nameA} teamBName={nameB} />
-          <ScoreEvolution goals={goals} totalMin={match.estimated_duration_minutes} teamAName={nameA} teamBName={nameB} />
+          <GoalTimeline goals={goals} totalMin={match.estimated_duration_minutes} teamAName={nameA} teamBName={nameB} bibs={bibs} />
+          <ScoreEvolution goals={goals} totalMin={match.estimated_duration_minutes} teamAName={nameA} teamBName={nameB} bibs={bibs} />
         </div>
       )}
 
@@ -200,7 +204,7 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
       {eligible > 0 && (
         revealed ? (
           <div className="rounded-card border border-border bg-surface p-4">
-            <TeamRatings teamAName={nameA} teamBName={nameB} teamA={teamARatings} teamB={teamBRatings} />
+            <TeamRatings teamAName={nameA} teamBName={nameB} teamA={teamARatings} teamB={teamBRatings} bibs={bibs} />
           </div>
         ) : (
           <div className="rounded-card border border-border bg-surface p-4 text-center">

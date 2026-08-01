@@ -6,6 +6,7 @@ import { Settings } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { formatMatchDate, formatTime, isoDate } from '@/utils/formatters'
 import { teamName, teamSizes, rowsForTeam, fitFormation } from '@/utils/formations'
+import { bibPair } from '@/utils/bibs'
 import {
   emptyMetrics, buildBalancedPlayers, balancedAssign, teamBalanceSummary,
   type BalancedPlayer,
@@ -652,6 +653,7 @@ export function MatchDetailPage() {
   const confirmedCount = confirmed.length
   const participantUserIds = new Set(participants.map((p) => p.user_id))
   const minRequired = requiredPlayers(match)
+  const bibs = bibPair(match)
 
   // Orden: por grupo de estado y, dentro de cada grupo, por PRIORIDAD de asistencia
   // (lo que define quién juega) desc; desempate: rating desc, PJ desc, nombre.
@@ -719,6 +721,7 @@ export function MatchDetailPage() {
     initialFormationB: match.formation_b,
     initialTeamAName: match.team_a_name,
     initialTeamBName: match.team_b_name,
+    bibs,
     locked: teamsLocked,
     preview: balanced?.assign ?? null,
     renderBalance,
@@ -935,7 +938,7 @@ export function MatchDetailPage() {
         {/* Match-time prompt — solo aparece desde 15 min antes de la hora fijada */}
         {canManage && canStart && (
           <div className="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-4 space-y-3">
-            <p className="text-team-a text-sm font-semibold">Es la hora del partido</p>
+            <p className="text-attention text-sm font-semibold">Es la hora del partido</p>
             <p className="text-fg text-sm">¿Ya empezó? Iniciá el partido para registrar los goles en vivo.</p>
             <button
               onClick={handleStartMatch}

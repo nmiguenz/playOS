@@ -1,6 +1,8 @@
 import { Sparkles } from 'lucide-react'
 import { SectionLabel } from '@/components/ui/Card'
 import { teamName } from '@/utils/formations'
+import { bibPair } from '@/utils/bibs'
+import { Bib } from '@/components/ui/Bib'
 import { participantShortName, participantInitials, participantPhoto } from '@/utils/participants'
 import { positionAbbr } from '@/utils/formatters'
 import type { EventInsights } from '@/utils/eventInsights'
@@ -26,6 +28,7 @@ export function MatchPrevia({
   match, participants, confirmed, insights, playedMap, hasBalancedPanel,
 }: Props) {
   const userById = (uid: string) => participants.find(p => p.user_id === uid)
+  const bibs = bibPair(match)
 
   const posCounts: Record<string, number> = { goalkeeper: 0, defender: 0, midfielder: 0, forward: 0 }
   for (const p of confirmed) {
@@ -164,8 +167,9 @@ export function MatchPrevia({
               const avg = avgFor(rows)
               return (
                 <div key={side} className={side === 'B' ? 'text-right' : ''}>
-                  <p className={`text-xs font-semibold truncate ${side === 'A' ? 'text-team-a' : 'text-team-b'}`}>
-                    {teamName(side, match)}
+                  <p className={`flex items-center gap-1 text-xs font-semibold text-fg ${side === 'B' ? 'justify-end' : ''}`}>
+                    <Bib bib={side === 'A' ? bibs.a : bibs.b} size="xs" />
+                    <span className="truncate">{teamName(side, match)}</span>
                   </p>
                   <p className="text-xs text-fg-muted mt-0.5">
                     <span className="tabular text-fg">{avg != null ? avg.toFixed(1) : '—'}</span> de valoración

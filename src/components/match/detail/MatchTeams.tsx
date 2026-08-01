@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { FormationBoard, type Assign } from '@/components/match/FormationBoard'
+import type { BibPair } from '@/utils/bibs'
 import type { MatchParticipantWithUser } from '@/types/app.types'
 import type { ReactNode } from 'react'
 
@@ -10,6 +11,7 @@ export interface BoardProps {
   initialFormationB: string | null
   initialTeamAName: string | null
   initialTeamBName: string | null
+  bibs: BibPair
   locked: boolean
   preview: Assign | null
   renderBalance: (assign: Assign) => ReactNode
