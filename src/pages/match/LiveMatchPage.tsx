@@ -2,15 +2,13 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
-// Con alias: en este archivo `Goal` ya es el tipo de la fila de la tabla goals.
-import { ArrowLeft, Goal as GoalIcon } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { LivePitch } from '@/components/match/LivePitch'
 import { WinTrend } from '@/components/match/WinTrend'
 import { Spinner } from '@/components/ui/Spinner'
 import { useElapsed } from '@/hooks/useElapsed'
 import { teamName } from '@/utils/formations'
-import { participantShortName, participantInitials, participantPhoto } from '@/utils/participants'
-import { topScorers } from '@/utils/matchStats'
+import { participantShortName } from '@/utils/participants'
 import type { Database } from '@/types/database.types'
 import type { MatchParticipantWithUser } from '@/types/app.types'
 
@@ -163,7 +161,6 @@ export function LiveMatchPage() {
   const scoreB = goals.filter(g => g.team === 'B').length
   const nameA = teamName('A', match.team_a_name, match.team_b_name)
   const nameB = teamName('B', match.team_a_name, match.team_b_name)
-  const liveScorers = topScorers(goals, participants)
 
   // Goals per participant row id (registered: match by user_id; guest: match by scorer_name)
   const goalsByParticipant: Record<string, number> = {}
@@ -223,34 +220,6 @@ export function LiveMatchPage() {
         </div>
       </div>
 
-      {liveScorers.length > 0 && (
-        <div className="px-4 pb-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <span className="inline-flex items-center gap-1 text-2xs uppercase font-semibold text-fg-muted shrink-0">
-              <GoalIcon size={12} /> Goles
-            </span>
-            {liveScorers.map(s => (
-              <div
-                key={s.key}
-                className={`shrink-0 flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 border ${
-                  s.team === 'A' ? 'border-team-a/40 bg-team-a/10' : 'border-team-b/40 bg-team-b/10'
-                }`}
-              >
-                <span className="h-6 w-6 rounded-full overflow-hidden bg-surface-2 grid place-items-center">
-                  {s.participant && participantPhoto(s.participant)
-                    ? <img src={participantPhoto(s.participant)!} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                    : <span className="text-[9px] font-bold text-fg-muted">{s.participant ? participantInitials(s.participant) : '·'}</span>}
-                </span>
-                <span className="text-xs font-medium text-fg whitespace-nowrap">{s.name}</span>
-                {s.count > 1 && (
-                  <span className="tabular text-2xs font-bold text-fg bg-surface-2 rounded-full px-1.5">×{s.count}</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       <div className="px-4 space-y-5">
         {/* Pitch */}
         <LivePitch
@@ -303,7 +272,7 @@ export function LiveMatchPage() {
         {/* Incident timeline — local left, visitante right */}
         {timeline.length > 0 && (
           <div>
-            <p className="text-fg-muted text-xs font-medium mb-2">INCIDENCIAS</p>
+            <p className="text-fg-muted text-xs font-medium mb-2">CRONOLOGÍA</p>
             <div className="space-y-2">
               {timeline.map((g) => (
                 <div key={g.id} className="flex items-center text-sm">
