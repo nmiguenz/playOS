@@ -101,7 +101,7 @@ export function MatchRoster({
                       </span>
                       {p.team && (
                         <p className="text-2xs text-fg-muted">
-                          {teamName(p.team, match.team_a_name, match.team_b_name)}
+                          {teamName(p.team, match)}
                         </p>
                       )}
                       {ratingsRevealed && matchRating[p.user_id ?? ''] != null && (

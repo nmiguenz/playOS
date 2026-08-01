@@ -30,6 +30,13 @@
      `live` del tema oscuro es demasiado claro para llevar texto blanco. */
   --pos-live-solid: #b3231d;
 
+  /* La placa: la cancha de sintético bajo los reflectores. FIJA en los dos
+     temas, igual que live-solid — se mira de lejos y de costado. Lo que va
+     encima usa `on-slab`, nunca `fg`, que sí sigue al tema. */
+  --pos-slab: #0e3b2a;
+  --pos-on-slab: #f2f0eb;
+  --pos-slab-accent: #57d3a0;
+
   /* Charts: antes estaban hardcodeados en 6 archivos. */
   --pos-team-a: #2563eb;
   --pos-team-b: #ea580c;
@@ -82,6 +89,9 @@
   --color-attention: var(--pos-attention);
   --color-live: var(--pos-live);
   --color-live-solid: var(--pos-live-solid);
+  --color-slab: var(--pos-slab);
+  --color-on-slab: var(--pos-on-slab);
+  --color-slab-accent: var(--pos-slab-accent);
   --color-team-a: var(--pos-team-a);
   --color-team-b: var(--pos-team-b);
   --color-track: var(--pos-track);

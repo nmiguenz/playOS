@@ -701,8 +701,8 @@ export function MatchDetailPage() {
     return (
       <TeamBalancePanel
         summary={teamBalanceSummary(teamA, teamB)}
-        teamAName={teamName('A', match.team_a_name, match.team_b_name)}
-        teamBName={teamName('B', match.team_a_name, match.team_b_name)}
+        teamAName={teamName('A', match)}
+        teamBName={teamName('B', match)}
         composition={{ a: compFor('A'), b: compFor('B') }}
         note={teamsLocked
           ? 'Equipos confirmados por un admin. Calculado con valoración, puntos, goles, resultados y asistencia del evento.'
@@ -843,8 +843,8 @@ export function MatchDetailPage() {
           photoPos={match.winner_photo_pos}
           winnerLabel={
             match.winning_team === 'draw' ? 'Empate'
-            : match.winning_team === 'A' ? `Ganó ${teamName('A', match.team_a_name, match.team_b_name)}`
-            : match.winning_team === 'B' ? `Ganó ${teamName('B', match.team_a_name, match.team_b_name)}`
+            : match.winning_team === 'A' ? `Ganó ${teamName('A', match)}`
+            : match.winning_team === 'B' ? `Ganó ${teamName('B', match)}`
             : 'Equipo ganador'
           }
           canUpload={!match.winner_photo_url && (isMatchAdmin || myParticipant?.attendance_status === 'confirmed')}

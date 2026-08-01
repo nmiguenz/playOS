@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { createMatchSchema, type CreateMatchFormData } from '@/utils/validation'
 import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
+import { bibOf } from '@/utils/bibs'
 import { useCondensedHeader } from '@/hooks/useCondensedHeader'
 import { AppBar } from '@/components/layout/AppBar'
 import { LocationAutocomplete, type LocationValue } from '@/components/location/LocationAutocomplete'
@@ -210,6 +211,9 @@ export function CreateMatchPage() {
         late_cancel_hours: advanced.late_cancel_hours,
         voting_window_hours: advanced.voting_window_hours,
         mvp_quorum_pct: advanced.mvp_quorum_pct,
+        // Las pecheras salen del evento. Sin evento, el par por defecto.
+        bib_a: bibOf(targetEvent?.bib_a, 'A').id,
+        bib_b: bibOf(targetEvent?.bib_b, 'B').id,
         event_id: data.event_id || null,
         created_by: session.user.id,
       })

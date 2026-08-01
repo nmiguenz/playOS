@@ -47,8 +47,8 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
     iAmEligibleVoter, votingOpen, iHaveVoted,
   } = data
 
-  const nameA = teamName('A', match.team_a_name, match.team_b_name)
-  const nameB = teamName('B', match.team_a_name, match.team_b_name)
+  const nameA = teamName('A', match)
+  const nameB = teamName('B', match)
 
   return (
     <div className="space-y-5">

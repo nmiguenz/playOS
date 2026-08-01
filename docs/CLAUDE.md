@@ -213,3 +213,5 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 19. **Alerta ≠ aviso**: lo que te espera se DERIVA (`usePendingActions`), lo que pasó se GUARDA (`notifications`). Nunca guardar un pendiente como fila. Decisión D-032.
 20. **Fecha suelta con `isoDate()`**, nunca `toISOString().slice(0, 10)` — esa es la fecha UTC y en Argentina se adelanta un día a partir de las 21:00. Para instantes sí va `toISOString()`. Decisión D-033.
 21. **El reloj en vivo (`useElapsed`) va en el componente más chico que lo muestre**, nunca en una pantalla: cambia estado una vez por segundo. Decisión D-034.
+22. **La pechera es una marca, nunca texto de color**, y adentro de la placa nada usa `text-fg`: va `text-on-slab`. Los equipos se nombran SOLO con `teamName()`. Decisión D-035.
+23. **Una barra promete un techo**: solo van en barra los datos con máximo real (sobre 5, sobre 100%). Los conteos van en tarjeta. Decisión D-035.

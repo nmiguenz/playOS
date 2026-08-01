@@ -55,13 +55,15 @@ export function BottomNav() {
   }, [session?.user.id, location.pathname])
 
   const item = (isActive: boolean) =>
-    `flex flex-col items-center gap-1 px-3 py-1 rounded-lg transition-colors ${
+    `flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-full transition-colors ${
       isActive ? 'text-accent' : 'text-fg-muted hover:text-fg'
     }`
 
+  // Píldora flotante, despegada del borde: la barra deja de ser un zócalo y
+  // pasa a ser un objeto sobre el contenido.
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 bg-canvas/90 backdrop-blur-xl border-t border-border flex justify-around items-end py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+      className="fixed left-1/2 -translate-x-1/2 bottom-[calc(0.6rem+env(safe-area-inset-bottom))] flex items-center gap-1 p-1.5 rounded-full bg-canvas/95 backdrop-blur-xl border border-border shadow-[0_8px_24px_-10px_rgba(0,0,0,.45)]"
       style={{ zIndex: Z.nav }}
     >
       <NavLink to="/" end className={({ isActive }) => item(isActive)}>
@@ -78,17 +80,17 @@ export function BottomNav() {
 
       {/* Centro: crear partido, o el balón cuando hay uno en curso */}
       {liveMatchId ? (
-        <Link to={`/matches/${liveMatchId}/live`} className="flex flex-col items-center gap-1 px-3 py-1 text-accent">
-          <span className="relative w-11 h-6 flex items-start justify-center">
-            <span className="absolute -top-4 h-11 w-11 rounded-full bg-accent/30 animate-ping" />
-            <span className="absolute -top-4 h-11 w-11 rounded-full bg-accent grid place-items-center text-xl">⚽</span>
+        <Link to={`/matches/${liveMatchId}/live`} className="flex flex-col items-center gap-0.5 px-3 py-0.5 text-live">
+          <span className="relative h-8 w-8 grid place-items-center">
+            <span className="absolute inset-0 rounded-full bg-live/30 animate-ping" />
+            <span className="absolute inset-0 rounded-full bg-live grid place-items-center text-base">⚽</span>
           </span>
           <span className="text-2xs font-semibold">En vivo</span>
         </Link>
       ) : (
-        <NavLink to="/matches/new" className="flex flex-col items-center gap-1 px-3 py-1">
-          <span className="h-9 w-9 rounded-full bg-accent text-on-accent grid place-items-center">
-            <Plus size={20} strokeWidth={2.4} />
+        <NavLink to="/matches/new" className="flex flex-col items-center gap-0.5 px-3 py-0.5">
+          <span className="h-8 w-8 rounded-full bg-accent text-on-accent grid place-items-center">
+            <Plus size={19} strokeWidth={2.4} />
           </span>
           <span className="text-2xs font-medium text-fg-muted">Partido</span>
         </NavLink>

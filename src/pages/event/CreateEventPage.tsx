@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router-dom'
-import { Trophy, Repeat, Calendar, Clock, Hourglass } from 'lucide-react'
+import { Trophy, Repeat, Calendar, Clock, Hourglass, Shirt } from 'lucide-react'
+import { BibPicker } from '@/components/ui/BibPicker'
+import { DEFAULT_BIB_A, DEFAULT_BIB_B, type BibId } from '@/utils/bibs'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { createEventSchema, type CreateEventFormData } from '@/utils/validation'
@@ -20,6 +23,8 @@ export function CreateEventPage() {
   const navigate = useNavigate()
   const { session } = useAuthStore()
   const condensed = useCondensedHeader()
+  const [bibA, setBibA] = useState<BibId>(DEFAULT_BIB_A)
+  const [bibB, setBibB] = useState<BibId>(DEFAULT_BIB_B)
 
   const {
     register,
@@ -41,6 +46,8 @@ export function CreateEventPage() {
         start_time: data.start_time ?? null,
         main_organizer_id: session.user.id,
         confirm_cutoff_hours: Number.isFinite(data.confirm_cutoff_hours) ? data.confirm_cutoff_hours : 6,
+        bib_a: bibA,
+        bib_b: bibB,
       })
       .select()
       .single()
@@ -101,6 +108,14 @@ export function CreateEventPage() {
 
           <FormRow icon={<Clock size={18} />} label="Hora habitual" hint="Opcional. Cada partido arranca con esta hora.">
             <input {...register('start_time')} type="time" className={`${bareInput} tabular`} />
+          </FormRow>
+
+          <FormRow
+            icon={<Shirt size={18} />}
+            label="Pecheras"
+            hint="Los colores con los que se dividen los equipos. Cada partido del evento los hereda."
+          >
+            <BibPicker valueA={bibA} valueB={bibB} onChange={(a, b) => { setBibA(a); setBibB(b) }} />
           </FormRow>
         </FormGroup>
 

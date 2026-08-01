@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import type { Database } from '@/types/database.types'
 import { teamName } from '@/utils/formations'
+import { bibPair } from '@/utils/bibs'
+import { Bib } from '@/components/ui/Bib'
 import { parseFinalScore } from '@/utils/matchStats'
 import { useLiveScores } from '@/hooks/useLiveScores'
 import { Button } from '@/components/ui/Button'
@@ -59,8 +61,9 @@ export function EventMatchesTab({ matches, canCreateMatch, onCreateMatch }: Prop
           {matches.map(m => {
             const score = parseFinalScore(m.final_score) ?? liveScores[m.id] ?? null
             const isLive = m.status === 'in_progress'
-            const nameA = teamName('A', m.team_a_name, m.team_b_name)
-            const nameB = teamName('B', m.team_a_name, m.team_b_name)
+            const nameA = teamName('A', m)
+            const nameB = teamName('B', m)
+            const bibs = bibPair(m)
             const aWon = m.winning_team === 'A'
             const bWon = m.winning_team === 'B'
             return (
@@ -75,9 +78,15 @@ export function EventMatchesTab({ matches, canCreateMatch, onCreateMatch }: Prop
                     {STATE_LABEL[m.status] ?? m.status}
                   </span>
                 </div>
-                <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
-                  <span className={`text-sm truncate ${aWon ? 'text-fg font-semibold' : 'text-fg-muted'}`}>{nameA}</span>
-                  <span className={`text-sm truncate ${bWon ? 'text-fg font-semibold' : 'text-fg-muted'}`}>{nameB}</span>
+                <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <Bib bib={bibs.a} size="xs" />
+                    <span className={`text-sm truncate ${aWon ? 'text-fg font-semibold' : 'text-fg-muted'}`}>{nameA}</span>
+                  </span>
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <Bib bib={bibs.b} size="xs" />
+                    <span className={`text-sm truncate ${bWon ? 'text-fg font-semibold' : 'text-fg-muted'}`}>{nameB}</span>
+                  </span>
                 </div>
                 <div className="flex flex-col items-center justify-center w-8 shrink-0">
                   {score ? (

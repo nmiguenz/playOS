@@ -178,8 +178,8 @@ export function FinalizeMatchPage() {
   const scoreA = goals.filter((g) => g.team === 'A').length
   const scoreB = goals.filter((g) => g.team === 'B').length
   // Los equipos se llaman como los llamó el organizador, acá y en todos lados.
-  const nameA = teamName('A', match.team_a_name, match.team_b_name)
-  const nameB = teamName('B', match.team_a_name, match.team_b_name)
+  const nameA = teamName('A', match)
+  const nameB = teamName('B', match)
   // Guests have no account, so they aren't rated or tracked for attendance
   const scoreWinner = winnerFromScore(finalScore)
   const othersToRate = rateableParticipants(confirmed).filter((p) => p.user_id !== session?.user.id)

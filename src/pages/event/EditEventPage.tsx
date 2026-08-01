@@ -4,7 +4,9 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { Trophy, Repeat, Calendar, Clock, MapPin } from 'lucide-react'
+import { Trophy, Repeat, Calendar, Clock, MapPin, Shirt } from 'lucide-react'
+import { BibPicker } from '@/components/ui/BibPicker'
+import { bibOf, DEFAULT_BIB_A, DEFAULT_BIB_B, type BibId } from '@/utils/bibs'
 import { formatTime } from '@/utils/formatters'
 import { AppBar } from '@/components/layout/AppBar'
 import { useCondensedHeader } from '@/hooks/useCondensedHeader'
@@ -79,6 +81,9 @@ export function EditEventPage() {
   const setDefault = (k: DefaultKey, v: string) =>
     setDefaults(prev => ({ ...prev, [k]: v === '' ? '' : Number(v) }))
 
+  const [bibA, setBibA] = useState<BibId>(DEFAULT_BIB_A)
+  const [bibB, setBibB] = useState<BibId>(DEFAULT_BIB_B)
+
   const [location, setLocation] = useState<LocationValue>({
     location_name: '', location_address: '', location_lat: null, location_lng: null, place_id: null,
   })
@@ -103,6 +108,8 @@ export function EditEventPage() {
         voting_window_hours: ev.voting_window_hours ?? '',
         mvp_quorum_pct: ev.mvp_quorum_pct ?? '',
       })
+      setBibA(bibOf(ev.bib_a, 'A').id)
+      setBibB(bibOf(ev.bib_b, 'B').id)
       setLocation({
         location_name: ev.location_name ?? '',
         location_address: ev.location_address ?? '',
@@ -184,6 +191,8 @@ export function EditEventPage() {
       late_cancel_hours: num(defaults.late_cancel_hours) ?? 12,
       voting_window_hours: num(defaults.voting_window_hours) ?? 24,
       mvp_quorum_pct: num(defaults.mvp_quorum_pct) ?? 50,
+      bib_a: bibA,
+      bib_b: bibB,
     }).eq('id', id)
 
     if (error) {
@@ -288,6 +297,14 @@ export function EditEventPage() {
             <div className="mt-1">
               <LocationAutocomplete value={location} onChange={setLocation} bare />
             </div>
+          </FormRow>
+
+          <FormRow
+            icon={<Shirt size={18} />}
+            label="Pecheras"
+            hint="Los colores con los que se dividen los equipos. Cada partido del evento los hereda."
+          >
+            <BibPicker valueA={bibA} valueB={bibB} onChange={(a, b) => { setBibA(a); setBibB(b) }} />
           </FormRow>
         </FormGroup>
 

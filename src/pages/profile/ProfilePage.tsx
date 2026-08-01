@@ -8,9 +8,9 @@ import { ProfileMenu } from '@/components/profile/ProfileMenu'
 import { BadgeList } from '@/components/profile/BadgeList'
 import { PointsInfoButton } from '@/components/points/PointsInfoModal'
 import { Spinner } from '@/components/ui/Spinner'
-import { RatingGauge } from '@/components/ui/RatingGauge'
-import { StatRing } from '@/components/ui/StatRing'
 import { KpiCard } from '@/components/ui/KpiCard'
+import { StatBar } from '@/components/ui/StatBar'
+import { useMyStats } from '@/hooks/useMyStats'
 import { SectionLabel } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
@@ -74,6 +74,8 @@ export function ProfilePage() {
 
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [stats, setStats] = useState<UserStats | null>(null)
+  // Los goles salen del mismo hook que la Home, así los dos dicen lo mismo.
+  const myStats = useMyStats()
   const [badges, setBadges] = useState<Badge[]>([])
   const [history, setHistory] = useState<MatchHistoryItem[]>([])
   const [eventMemberships, setEventMemberships] = useState<EventMembership[]>([])
@@ -580,21 +582,32 @@ export function ProfilePage() {
           <p className="text-live text-xs px-1">{photoError}</p>
         )}
 
-        {/* Los números del jugador */}
+        {/* Los números del jugador.
+            Un conteo va en tarjeta; una barra promete un techo, así que solo
+            entran ahí la valoración (sobre 5) y la asistencia (sobre 100%). */}
         {stats && (
           <>
-            <div className="rounded-card border border-border bg-surface p-4 flex items-center justify-around">
-              <RatingGauge value={stats.average_rating} label="Valoración" />
-              <StatRing pct={stats.commitment_ratio * 100} label="Cumple" />
-            </div>
-
             <div className="grid grid-cols-3 gap-2">
-              <KpiCard value={stats.matches_played} label="Jugados" />
+              <KpiCard value={stats.matches_played} label="Partidos" />
+              <KpiCard value={myStats?.goals ?? 0} label="Goles" />
               <div className="relative">
                 <KpiCard value={profile.global_points ?? 0} label="Puntos" accent="text-accent" />
                 <div className="absolute top-1.5 right-1.5"><PointsInfoButton /></div>
               </div>
-              <KpiCard value={stats.matches_cancelled} label="Cancelados" />
+            </div>
+
+            <div className="rounded-card border border-border bg-surface p-4 space-y-3.5">
+              <StatBar
+                label="Valoración media"
+                value={stats.average_rating != null ? stats.average_rating.toFixed(1) : '—'}
+                of="/ 5"
+                ratio={(stats.average_rating ?? 0) / 5}
+              />
+              <StatBar
+                label="Asistencia"
+                value={`${Math.round(stats.commitment_ratio * 100)}%`}
+                ratio={stats.commitment_ratio}
+              />
             </div>
           </>
         )}
@@ -697,7 +710,7 @@ export function ProfilePage() {
                           {STATUS_LABEL[m.status] ?? m.status}
                         </p>
                         {h.team && (
-                          <p className="text-fg-muted text-xs">{teamName(h.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>
+                          <p className="text-fg-muted text-xs">{teamName(h.team as 'A' | 'B', m)}</p>
                         )}
                       </div>
                     </Link>

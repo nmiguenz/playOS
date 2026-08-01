@@ -11,12 +11,12 @@ import { pendingCopy } from '@/utils/notificationCopy'
 import { useMatchCalendar } from '@/hooks/useMatchCalendar'
 import { usePendingActions } from '@/hooks/usePendingActions'
 import { useLiveGoals } from '@/hooks/useLiveGoals'
-import { LiveScore } from '@/components/match/LiveScore'
+import { MatchSlab } from '@/components/match/MatchSlab'
+import { SlabButton } from '@/components/ui/Slab'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { WeekStrip } from '@/components/calendar/WeekStrip'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, SectionLabel, Skeleton } from '@/components/ui/Card'
-import { SlotMeter } from '@/components/ui/SlotMeter'
 import { Accordion, AccordionItem } from '@/components/ui/Accordion'
 import { PWAInstallModal } from '@/components/pwa/PWAInstallModal'
 import { useMyStats } from '@/hooks/useMyStats'
@@ -187,68 +187,40 @@ export function HomePage() {
         {loading ? (
           <Skeleton className="h-40" />
         ) : hero ? (
-          <section>
-            {live ? (
-              <p className="inline-flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-live">
-                <span className="h-1.5 w-1.5 rounded-full bg-live animate-pulse" />
-                En vivo
-              </p>
-            ) : (
-              <p className="tabular text-2xs uppercase tracking-wider text-fg-muted">
-                {format(parseISO(hero.matches.match_date), "EEE d MMM", { locale: es })} · {formatTime(hero.matches.start_time)}
-              </p>
-            )}
-            <h1 className="text-xl font-bold text-fg leading-tight mt-1">
+          <section className="space-y-3">
+            <h1 className="text-xl font-bold text-fg leading-tight">
               {favorite && hero.matches.event_id === favorite.id
                 ? favorite.event_name
                 : hero.matches.location_name ?? 'Tu próximo partido'}
             </h1>
-            <p className="text-sm text-fg-muted mt-0.5 truncate">
-              {hero.matches.location_name ?? hero.matches.location_address ?? ''}
-            </p>
 
-            {/* Con el partido en juego el marcador de cupos ya no dice nada:
-                lo que importa es cómo va. */}
-            {live ? (
-              <LiveScore
-                match={live.matches}
-                goals={liveGoals.goals}
-                participants={liveGoals.participants}
-                flash={liveGoals.flash}
-              />
-            ) : counts && hero.matches.total_slots > 0 && (
-              <SlotMeter
-                className="mt-4"
-                confirmed={counts.confirmed}
-                waitlist={counts.waitlist}
-                total={hero.matches.total_slots}
-              />
-            )}
-
-            {confirmError && (
-              <p className="mt-3 text-xs text-live">{confirmError}</p>
-            )}
-
-            <div className="flex gap-2 mt-4">
+            {/* Con el partido en juego los cupos ya no dicen nada: lo que
+                importa es cómo va. La placa lo resuelve con la misma pieza. */}
+            <MatchSlab
+              match={live?.matches ?? hero.matches}
+              eyebrow={`${format(parseISO(hero.matches.match_date), 'EEE d MMM', { locale: es })} · ${formatTime(hero.matches.start_time)}`}
+              foot={hero.matches.location_name ?? hero.matches.location_address ?? undefined}
+              live={live ? liveGoals : null}
+              slots={counts ? { ...counts, total: hero.matches.total_slots } : null}
+            >
               {live ? (
-                <Button full onClick={() => navigate(`/matches/${hero.matches.id}/live`)}>
+                <SlabButton onClick={() => navigate(`/matches/${hero.matches.id}/live`)}>
                   Ver el partido en vivo
-                </Button>
+                </SlabButton>
               ) : hero.attendance_status === 'invited' ? (
-                <>
-                  <Button full onClick={handleVoy} disabled={confirming}>
-                    {confirming ? 'Guardando…' : 'Voy'}
-                  </Button>
-                  <Button variant="secondary" onClick={() => navigate(`/matches/${hero.matches.id}`)}>
-                    Ver partido
-                  </Button>
-                </>
-              ) : (
-                <Button full variant="secondary" onClick={() => navigate(`/matches/${hero.matches.id}`)}>
-                  {hero.attendance_status === 'waitlist' ? 'Estás en espera · Ver partido' : 'Ver partido'}
-                </Button>
-              )}
-            </div>
+                <SlabButton onClick={handleVoy} disabled={confirming}>
+                  {confirming ? 'Guardando…' : 'Voy'}
+                </SlabButton>
+              ) : null}
+            </MatchSlab>
+
+            {confirmError && <p className="text-xs text-live">{confirmError}</p>}
+
+            {!live && (
+              <Button full variant="secondary" onClick={() => navigate(`/matches/${hero.matches.id}`)}>
+                {hero.attendance_status === 'waitlist' ? 'Estás en espera · Ver partido' : 'Ver partido'}
+              </Button>
+            )}
           </section>
         ) : (
           <EmptyState

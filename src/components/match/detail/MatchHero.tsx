@@ -1,7 +1,7 @@
 import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { MapPin, Clock } from 'lucide-react'
-import { SlotMeter } from '@/components/ui/SlotMeter'
+import { MatchSlab } from '@/components/match/MatchSlab'
 import { formatTime, formatDuration } from '@/utils/formatters'
 import type { MatchWithDetails } from '@/types/app.types'
 
@@ -76,15 +76,16 @@ export function MatchHero({ match, eventName, confirmedCount, waitlistCount }: P
         )}
       </div>
 
-      {/* Los cupos importan mientras el partido esté por jugarse */}
-      {!isFinished && match.status !== 'cancelled' && match.total_slots > 0 && (
-        <SlotMeter
-          className="mt-4"
-          confirmed={confirmedCount}
-          waitlist={waitlistCount}
-          total={match.total_slots}
-        />
-      )}
+      {/* Quiénes juegan, y cuánta gente falta. En un partido cancelado o ya
+          jugado los cupos no dicen nada; los equipos sí. */}
+      <MatchSlab
+        className="mt-4"
+        match={match}
+        eyebrow=""
+        slots={!isFinished && match.status !== 'cancelled'
+          ? { confirmed: confirmedCount, waitlist: waitlistCount, total: match.total_slots }
+          : null}
+      />
     </section>
   )
 }

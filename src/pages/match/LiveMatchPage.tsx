@@ -5,6 +5,8 @@ import { useAuthStore } from '@/store/authStore'
 import { ArrowLeft } from 'lucide-react'
 import { LivePitch } from '@/components/match/LivePitch'
 import { WinTrend } from '@/components/match/WinTrend'
+import { GoalTimelineList } from '@/components/match/GoalTimelineList'
+import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Spinner } from '@/components/ui/Spinner'
 import { useElapsed } from '@/hooks/useElapsed'
 import { teamName } from '@/utils/formations'
@@ -120,7 +122,7 @@ export function LiveMatchPage() {
       // Refresh immediately so the score updates even if realtime is delayed
       const { data: gd } = await supabase.from('goals').select('*').eq('match_id', id).order('created_at', { ascending: true })
       if (gd) setGoals(gd)
-      const who = scorer ? participantShortName(scorer) : teamName(team, match?.team_a_name ?? null, match?.team_b_name ?? null)
+      const who = scorer ? participantShortName(scorer) : teamName(team, match ?? { team_a_name: null, team_b_name: null })
       showToast(`⚽ Gol de ${who} · ${minute}'`, data.id)
     }
   }
@@ -169,8 +171,8 @@ export function LiveMatchPage() {
 
   const scoreA = goals.filter(g => g.team === 'A').length
   const scoreB = goals.filter(g => g.team === 'B').length
-  const nameA = teamName('A', match.team_a_name, match.team_b_name)
-  const nameB = teamName('B', match.team_a_name, match.team_b_name)
+  const nameA = teamName('A', match)
+  const nameB = teamName('B', match)
 
   // Goals per participant row id (registered: match by user_id; guest: match by scorer_name)
   const goalsByParticipant: Record<string, number> = {}
@@ -185,7 +187,6 @@ export function LiveMatchPage() {
     return g.scorer_name ?? 'Gol'
   }
 
-  const timeline = [...goals].sort((a, b) => (b.minute ?? 0) - (a.minute ?? 0) || (b.created_at > a.created_at ? 1 : -1))
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col pb-8">
@@ -279,33 +280,10 @@ export function LiveMatchPage() {
           />
         )}
 
-        {/* Incident timeline — local left, visitante right */}
-        {timeline.length > 0 && (
-          <div>
-            <p className="text-fg-muted text-xs font-medium mb-2">CRONOLOGÍA</p>
-            <div className="space-y-2">
-              {timeline.map((g) => (
-                <div key={g.id} className="flex items-center text-sm">
-                  <div className="flex-1 text-right pr-3">
-                    {g.team === 'A' && (
-                      <span className="text-fg">
-                        <span className="text-fg-muted text-xs mr-1">{g.minute ?? 0}&apos;</span>
-                        ⚽ {goalScorerName(g)}
-                      </span>
-                    )}
-                  </div>
-                  <div className="w-px self-stretch bg-surface-2" />
-                  <div className="flex-1 text-left pl-3">
-                    {g.team === 'B' && (
-                      <span className="text-fg">
-                        ⚽ {goalScorerName(g)}
-                        <span className="text-fg-muted text-xs ml-1">{g.minute ?? 0}&apos;</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+        {goals.length > 0 && (
+          <div className="space-y-2.5">
+            <SectionHeader title="Cronología" count={`${goals.length} ${goals.length === 1 ? 'gol' : 'goles'}`} />
+            <GoalTimelineList goals={goals} match={match} scorerName={goalScorerName} />
           </div>
         )}
 

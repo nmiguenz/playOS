@@ -1,3 +1,5 @@
+import { bibOf } from '@/utils/bibs'
+
 export type SlotRole = 'GK' | 'DEF' | 'MID' | 'FWD'
 
 export interface Slot {
@@ -19,9 +21,25 @@ export const FOOTBALL_TYPE_LABEL: Record<number, string> = {
   11: 'Fútbol 11',
 }
 
-export function teamName(team: 'A' | 'B', a: string | null, b: string | null): string {
-  if (team === 'A') return (a && a.trim()) || 'Local'
-  return (b && b.trim()) || 'Visitante'
+/** Lo mínimo que hace falta para saber cómo se llama un equipo. */
+export interface TeamNaming {
+  team_a_name: string | null
+  team_b_name: string | null
+  bib_a?: string | null
+  bib_b?: string | null
+}
+
+/**
+ * Cómo se llama un equipo. Es el ÚNICO lugar que lo decide.
+ *
+ * Manda el nombre que puso el organizador. Si no puso ninguno, cae en el color
+ * de la pechera —"Naranjas", "Negros"— y no en "Local"/"Visitante", que es
+ * lenguaje de televisión: en una cancha de sintético nadie dice "el equipo A".
+ */
+export function teamName(team: 'A' | 'B', m: TeamNaming): string {
+  const custom = team === 'A' ? m.team_a_name : m.team_b_name
+  if (custom && custom.trim()) return custom.trim()
+  return bibOf(team === 'A' ? m.bib_a : m.bib_b, team).team
 }
 
 export function parseFormation(formation: string): number[] {

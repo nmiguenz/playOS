@@ -382,6 +382,47 @@ Se oculta solo porque el componente ya se re-renderiza cada segundo: **no hay ni
 
 **Sin partido en vivo la Home no cambia**: `useLiveGoals(null)` no abre canal ni consulta nada, y los cupos del hero tampoco se piden cuando el partido ya arrancó, porque no se muestran.
 
+---
+
+## D-035: La placa y la pechera
+
+**Decisión**: los equipos se identifican por **color de pechera**, y lo más importante de cada pantalla vive en una **placa** verde noche.
+
+### La pechera
+
+En el fútbol amateur los equipos no tienen escudo: tienen color de pechera. Nadie dice "el equipo A", dicen "los de naranja". Cada evento elige dos al crearse (`events.bib_a` / `bib_b`) y el partido los hereda (`matches.bib_a` / `bib_b`), igual que ya heredaba cancha, horario y los parámetros de `match_settings.sql`.
+
+**Se guarda el id, no el color**: `'naranja'`, no `'#F25C05'`. Corregir un tono que se ve mal en el tema oscuro es un deploy en `utils/bibs.ts`, no una migración de datos.
+
+**Nullable a propósito**: un evento viejo cae en el par por defecto del lado del cliente. Ningún backfill.
+
+**`teamName()` es el único lugar que decide cómo se llama un equipo.** Manda el nombre que puso el organizador; si no hay, cae en el color de la pechera. Cambió de firma —recibe el partido, no dos strings— justamente para que el compilador encontrara los 21 llamados y ninguna pantalla se quedara diciendo "Local".
+
+**Dos reglas que la hacen funcionar en los dos temas**:
+
+1. **La pechera es una MARCA, nunca texto de color.** El nombre va al lado en `text-fg` normal. Así el amarillo no tiene que ser legible como texto, solo visible como mancha, y el contraste se resuelve una sola vez.
+2. **El escudo lleva un anillo de 1 px**, y sobre la placa va adentro de un **círculo claro** — que es lo que hace SofaScore con los escudos de los clubes sobre fondo oscuro. El anillo salva la pechera blanca sobre canvas claro; el círculo salva la negra sobre la placa.
+
+**El escudo va en SVG** (`components/ui/Bib.tsx`), no como imagen: se recolorea con el color del evento, escala, sirve en los dos temas y no suma peso al service worker.
+
+### La placa
+
+`--pos-slab` y `--pos-on-slab` son **fijos en los dos temas**, igual que `--pos-live-solid`. La placa se mira de lejos y de costado, en un estacionamiento antes de entrar.
+
+**Adentro de la placa no sirve `text-fg`**, que sigue al tema: todo va con `text-on-slab`. Por eso `SlotMeter` tiene un prop `onSlab` y existe `SlabButton` — el acento del tema no contrasta ahí. Es el mismo error que ya cometimos con los chips sobre la cancha y con la foto del ganador.
+
+`MatchSlab` es un solo componente con dos caras porque son el mismo objeto en dos momentos: antes muestra los escudos y cuánta gente falta; jugándose, el minuto, el marcador y el gol recién convertido. Lo usan la Home, la portada del evento y el detalle del partido.
+
+### Una barra promete un techo
+
+En el perfil, los conteos —partidos, goles, puntos— van en **tarjeta**; solo van en **barra** los datos con un máximo real: la valoración sobre 5 y la asistencia sobre 100%. "24 partidos" no es una fracción de nada. La regla está escrita en `components/ui/StatBar.tsx`.
+
+### La cronología
+
+Era dos columnas —local a la izquierda, visitante a la derecha— y en un celular quedaba media pantalla vacía por fila. Ahora es una línea de tiempo: minuto, nodo y nombre, de arriba abajo. Adentro del nodo va **el escudo de la pechera**, no una pelota: se ve de qué equipo fue el gol sin leer.
+
+**El vivo del organizador y del veedor no cambió**: conserva la cancha, los botones de gol, deshacer y finalizar.
+
 **Un DELETE no llega por realtime si el canal filtra por una columna que no es la clave.** Postgres manda al WAL solo la clave primaria de la fila borrada, así que Realtime no puede evaluar `match_id=eq...` y descarta el evento. Por eso deshacer un gol no se veía en ningún otro lado. Se arregla con `alter table goals replica identity full` (`goals_replica_identity.sql`), que hace que el WAL lleve la fila vieja completa. **Y del lado del cliente, el que borra recarga**: confiar en el eco del propio canal es lo que hacía que el marcador no se moviera hasta salir y volver a entrar.
 
 **`final_score` recién se escribe al cerrar el partido.** Cualquier lista que muestre el marcador de uno en juego tiene que contar los goles, no leer ese campo: la de partidos del evento mostraba un guion donde iba cómo iba (`hooks/useLiveScores.ts`). Las de historial —perfil, historial del evento— leen `final_score` y está bien, porque solo listan partidos terminados.

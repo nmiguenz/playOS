@@ -4,7 +4,9 @@ import { es } from 'date-fns/locale'
 import { Goal, Star, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { SectionLabel, EmptyState } from '@/components/ui/Card'
-import { SlotMeter } from '@/components/ui/SlotMeter'
+import { SlabButton } from '@/components/ui/Slab'
+import { MatchSlab } from '@/components/match/MatchSlab'
+import { useLiveGoals } from '@/hooks/useLiveGoals'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RatingBadge } from '@/components/ui/RatingBadge'
 import { initialLastName } from '@/utils/participants'
@@ -58,6 +60,8 @@ export function EventOverview({
   const topScorer = summary?.topScorers[0]
   const goleador = topScorer ? byId(topScorer.user_id) : undefined
   const live = upcomingMatch?.status === 'in_progress'
+  // Los goles del que se está jugando. Sin partido en curso no consulta nada.
+  const liveData = useLiveGoals(live ? upcomingMatch!.id : null)
 
   return (
     <div className="px-4 py-5 space-y-7">
@@ -71,35 +75,22 @@ export function EventOverview({
         </div>
       )}
 
-      {/* Lo que se viene */}
+      {/* Lo que se viene, o lo que se está jugando */}
       <section>
-        <SectionLabel>{live ? 'Jugándose ahora' : 'Próximo partido'}</SectionLabel>
         {upcomingMatch ? (
-          <>
-            <p className="tabular text-2xs uppercase tracking-wider text-fg-muted mt-2">
-              {format(parseISO(upcomingMatch.match_date), 'EEE d MMM', { locale: es })} · {formatTime(upcomingMatch.start_time)}
-            </p>
-            <p className="text-base font-semibold text-fg mt-0.5 truncate">
-              {upcomingMatch.location_name ?? upcomingMatch.location_address ?? 'Cancha a confirmar'}
-            </p>
-
-            {upcomingSlots && upcomingMatch.total_slots > 0 && !live && (
-              <SlotMeter
-                className="mt-3"
-                confirmed={upcomingSlots.confirmed}
-                waitlist={upcomingSlots.waitlist}
-                total={upcomingMatch.total_slots}
-              />
-            )}
-
-            <Button
-              full
-              className="mt-4"
+          <MatchSlab
+            match={upcomingMatch}
+            eyebrow={`${format(parseISO(upcomingMatch.match_date), 'EEE d MMM', { locale: es })} · ${formatTime(upcomingMatch.start_time)}`}
+            foot={upcomingMatch.location_name ?? upcomingMatch.location_address ?? 'Cancha a confirmar'}
+            live={live ? liveData : null}
+            slots={upcomingSlots ? { ...upcomingSlots, total: upcomingMatch.total_slots } : null}
+          >
+            <SlabButton
               onClick={() => navigate(live ? `/matches/${upcomingMatch.id}/live` : `/matches/${upcomingMatch.id}`)}
             >
               {live ? 'Ver el partido en vivo' : 'Ver partido'}
-            </Button>
-          </>
+            </SlabButton>
+          </MatchSlab>
         ) : (
           <div className="mt-2">
             <EmptyState

@@ -73,6 +73,9 @@ export interface MatchWithDetails {
   late_cancel_hours: number
   voting_window_hours: number
   mvp_quorum_pct: number
+  /** Las pecheras, heredadas del evento. Ver `utils/bibs.ts`. */
+  bib_a: string | null
+  bib_b: string | null
 }
 
 export interface EventMember {
@@ -109,6 +112,9 @@ export interface EventWithDetails {
   late_cancel_hours: number
   voting_window_hours: number
   mvp_quorum_pct: number
+  /** Las pecheras del evento; el partido las hereda. Ver `utils/bibs.ts`. */
+  bib_a: string | null
+  bib_b: string | null
 }
 
 export interface MatchParticipantWithUser {

@@ -99,7 +99,7 @@ export function ProfileHistoryPage() {
                     </div>
                     <div className="text-right shrink-0">
                       {m.final_score && <p className="tabular text-sm font-bold text-fg">{m.final_score}</p>}
-                      {r.team && <p className="text-2xs text-fg-muted">{teamName(r.team as 'A' | 'B', m.team_a_name, m.team_b_name)}</p>}
+                      {r.team && <p className="text-2xs text-fg-muted">{teamName(r.team as 'A' | 'B', m)}</p>}
                     </div>
                   </Link>
                   {isOwnProfile && (

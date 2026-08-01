@@ -165,7 +165,7 @@ export function MatchPrevia({
               return (
                 <div key={side} className={side === 'B' ? 'text-right' : ''}>
                   <p className={`text-xs font-semibold truncate ${side === 'A' ? 'text-team-a' : 'text-team-b'}`}>
-                    {teamName(side, match.team_a_name, match.team_b_name)}
+                    {teamName(side, match)}
                   </p>
                   <p className="text-xs text-fg-muted mt-0.5">
                     <span className="tabular text-fg">{avg != null ? avg.toFixed(1) : '—'}</span> de valoración

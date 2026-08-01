@@ -130,6 +130,10 @@ export type Database = {
           late_cancel_hours: number
           voting_window_hours: number
           mvp_quorum_pct: number
+          // Las pecheras del evento. Se guarda el id ('naranja'), no el color:
+          // así corregir un tono es un deploy y no una migración de datos.
+          bib_a: string | null
+          bib_b: string | null
         }
         Insert: {
           id?: string
@@ -153,6 +157,8 @@ export type Database = {
           late_cancel_hours?: number
           voting_window_hours?: number
           mvp_quorum_pct?: number
+          bib_a?: string | null
+          bib_b?: string | null
         }
         Update: Partial<Database['public']['Tables']['events']['Insert']>
         Relationships: []
@@ -195,6 +201,9 @@ export type Database = {
           late_cancel_hours: number
           voting_window_hours: number
           mvp_quorum_pct: number
+          // Heredadas del evento al crear el partido.
+          bib_a: string | null
+          bib_b: string | null
         }
         Insert: {
           id?: string
@@ -232,6 +241,8 @@ export type Database = {
           late_cancel_hours?: number
           voting_window_hours?: number
           mvp_quorum_pct?: number
+          bib_a?: string | null
+          bib_b?: string | null
         }
         Update: Partial<Database['public']['Tables']['matches']['Insert']>
         Relationships: []
