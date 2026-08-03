@@ -122,10 +122,9 @@ export function notificationCopy(
       }
 
     case 'admin_low_players':
+      // Igual que la alerta: el número es para el mínimo, no para los cupos.
       return {
-        title: data.missing
-          ? `Faltan ${data.missing} ${data.missing === 1 ? 'jugador' : 'jugadores'}`
-          : 'Faltan jugadores',
+        title: data.missing ? `Faltan ${data.missing} para el mínimo` : 'Faltan jugadores',
         detail: which,
         href: toMatch,
       }
@@ -212,10 +211,13 @@ export function pendingCopy(a: PendingAction): { title: string; detail: string |
         href: `/matches/${a.match.id}`,
       }
     case 'admin_low_players': {
+      // El número es el que falta para el MÍNIMO con el que se juega, no para
+      // llenar los cupos. Decirlo así evita leer "faltan 9" y buscar 9 lugares
+      // libres cuando en realidad quedan 11.
       const missing = a.required - a.confirmed
       return {
-        title: `Faltan ${missing} ${missing === 1 ? 'jugador' : 'jugadores'}`,
-        detail: `${shortWhen(a.match.match_date, a.match.start_time)} · ${a.confirmed} de ${a.required}`,
+        title: `Faltan ${missing} para el mínimo`,
+        detail: `${shortWhen(a.match.match_date, a.match.start_time)} · ${a.confirmed} de ${a.match.total_slots} confirmados, mínimo ${a.required}`,
         href: `/matches/${a.match.id}`,
       }
     }

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { Goal, Star } from 'lucide-react'
+import { Goal, Star, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { SectionLabel, EmptyState } from '@/components/ui/Card'
 import { SectionHeader } from '@/components/ui/SectionHeader'
@@ -126,16 +126,23 @@ export function EventOverview({
           {goleador && topScorer && (
             <button
               onClick={() => onPlayer(goleador.users)}
-              className="rounded-card bg-slab text-on-slab p-3 text-left flex flex-col gap-1.5"
+              className="rounded-card bg-slab text-on-slab p-3 text-left flex flex-col gap-2"
             >
               <span className="flex items-center gap-1 text-on-slab/70">
                 <Goal size={12} />
                 <span className="text-2xs uppercase tracking-wider font-semibold">Goleador</span>
               </span>
-              <PlayerAvatar user={goleador.users} size={30} />
-              <span className="tabular text-2xl font-bold leading-none">{topScorer.goals}</span>
-              <span className="text-2xs text-on-slab/70 truncate">
-                goles · {initialLastName(goleador.users)}
+              {/* Dos quintos para la cara, tres para el número y el nombre. */}
+              <span className="flex items-center gap-2 flex-1">
+                <span className="basis-2/5 shrink-0 flex justify-center">
+                  <PlayerAvatar user={goleador.users} size={40} />
+                </span>
+                <span className="basis-3/5 min-w-0 flex flex-col">
+                  <span className="tabular text-3xl font-bold leading-none">{topScorer.goals}</span>
+                  <span className="text-2xs text-on-slab/70 truncate mt-1">
+                    {initialLastName(goleador.users)}
+                  </span>
+                </span>
               </span>
             </button>
           )}
@@ -156,6 +163,26 @@ export function EventOverview({
           </span>
           <RatingBadge value={figura.avg} size="sm" />
         </button>
+      )}
+
+      {/* Los números del evento, justo debajo de la figura */}
+      {summary && summary.finishedCount > 0 && (
+        <section>
+          <SectionLabel className="mb-2">Números del evento</SectionLabel>
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { v: String(summary.finishedCount), l: 'Jugados' },
+              { v: summary.avgGoals != null ? summary.avgGoals.toFixed(1) : '—', l: 'Goles/PJ' },
+              { v: pct(summary.winA, summary.finishedCount), l: 'Gana local' },
+              { v: pct(summary.winDraw, summary.finishedCount), l: 'Empates' },
+            ].map(k => (
+              <div key={k.l} className="rounded-card border border-border bg-surface py-3 text-center">
+                <p className="tabular text-base font-semibold text-fg leading-none">{k.v}</p>
+                <p className="text-2xs text-fg-muted mt-1">{k.l}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Lo que se está jugando, o lo que se viene. Mismo lugar, misma pieza:
@@ -258,26 +285,24 @@ export function EventOverview({
         </section>
       )}
 
-      {/* Los números del evento */}
-      {summary && summary.finishedCount > 0 && (
-        <section>
-          <SectionLabel className="mb-2">Números del evento</SectionLabel>
-          <div className="grid grid-cols-4 gap-2">
-            {[
-              { v: String(summary.finishedCount), l: 'Jugados' },
-              { v: summary.avgGoals != null ? summary.avgGoals.toFixed(1) : '—', l: 'Goles/PJ' },
-              { v: pct(summary.winA, summary.finishedCount), l: 'Gana local' },
-              { v: pct(summary.winDraw, summary.finishedCount), l: 'Empates' },
-            ].map(k => (
-              <div key={k.l} className="rounded-card border border-border bg-surface py-3 text-center">
-                <p className="tabular text-base font-semibold text-fg leading-none">{k.v}</p>
-                <p className="text-2xs text-fg-muted mt-1">{k.l}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
+      {/* El menú del evento. Las pestañas están ocultas en la portada
+          (decisión D-026), así que esta es la puerta a las listas completas. */}
+      <section className="space-y-2">
+        {([
+          ['partidos', 'Partidos', summary ? `${summary.finishedCount} jugados` : null],
+          ['posiciones', 'Tabla de posiciones', `${members.length} jugadores`],
+        ] as const).map(([key, label, hint]) => (
+          <button
+            key={key}
+            onClick={() => onTab(key)}
+            className="w-full rounded-card border border-border bg-surface px-4 py-3.5 flex items-center gap-3 hover:border-fg-muted/40 transition-colors"
+          >
+            <span className="text-sm font-medium text-fg flex-1 text-left">{label}</span>
+            {hint && <span className="tabular text-2xs text-fg-muted">{hint}</span>}
+            <ChevronRight size={16} className="text-fg-muted" />
+          </button>
+        ))}
+      </section>
     </div>
   )
 }

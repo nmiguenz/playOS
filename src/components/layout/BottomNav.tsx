@@ -59,11 +59,12 @@ export function BottomNav() {
       isActive ? 'text-accent' : 'text-fg-muted hover:text-fg'
     }`
 
-  // Píldora flotante, despegada del borde: la barra deja de ser un zócalo y
-  // pasa a ser un objeto sobre el contenido.
+  // Flotante pero de lado a lado: despegada del borde para que se lea como un
+  // objeto sobre el contenido, y a todo el ancho para que los tres destinos
+  // queden repartidos y con área de toque grande.
   return (
     <nav
-      className="fixed left-1/2 -translate-x-1/2 bottom-[calc(0.6rem+env(safe-area-inset-bottom))] flex items-center gap-1 p-1.5 rounded-full bg-canvas/95 backdrop-blur-xl border border-border shadow-[0_8px_24px_-10px_rgba(0,0,0,.45)]"
+      className="fixed left-3 right-3 bottom-[calc(0.6rem+env(safe-area-inset-bottom))] flex items-center justify-around p-1.5 rounded-full bg-canvas/95 backdrop-blur-xl border border-border shadow-[0_8px_24px_-10px_rgba(0,0,0,.45)]"
       style={{ zIndex: Z.nav }}
     >
       <NavLink to="/" end className={({ isActive }) => item(isActive)}>
