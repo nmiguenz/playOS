@@ -42,6 +42,10 @@ export function NotificationPanel({ open, onClose, items, actions, loading, mark
 
   return (
     <Drawer open={open} onClose={onClose} title="Alertas" icon={<Bell size={18} strokeWidth={1.8} />}>
+      {/* Fuera del condicional a propósito: con la campana vacía es justo
+          cuando un usuario nuevo querría activar los avisos. */}
+      <div className="mb-4"><PushPrompt /></div>
+
       {loading && items.length === 0 && actions.length === 0 ? (
         <div className="space-y-2">
           <Skeleton className="h-14" />
@@ -54,8 +58,6 @@ export function NotificationPanel({ open, onClose, items, actions, loading, mark
         </p>
       ) : (
         <div className="space-y-5">
-          <PushPrompt />
-
           {actions.length > 0 && (
             <section className="space-y-1.5">
               <SectionLabel>Te esperan · {actions.length}</SectionLabel>

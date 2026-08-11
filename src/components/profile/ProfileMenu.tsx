@@ -1,6 +1,7 @@
-import { Pencil, LogOut, Bell, HelpCircle, Sun, Moon, Monitor } from 'lucide-react'
+import { Pencil, LogOut, Bell, BellOff, HelpCircle, Sun, Moon, Monitor } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Sheet } from '@/components/ui/Sheet'
+import { usePush } from '@/hooks/usePush'
 import { useThemeStore, type ThemePreference } from '@/store/themeStore'
 
 const THEMES: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
@@ -58,11 +59,7 @@ export function ProfileMenu({ open, onClose, onEditProfile, onSignOut }: Props) 
       </div>
 
       <div className="rounded-card border border-border overflow-hidden">
-        <div className={`${row} pointer-events-none`}>
-          <Bell size={17} className="text-fg-muted shrink-0" />
-          <span className="flex-1">Notificaciones</span>
-          <span className="text-2xs text-fg-muted">Próximamente</span>
-        </div>
+        <PushRow rowClass={row} />
         <button onClick={() => { onClose(); navigate('/') }} className={`${row} border-t border-border`}>
           <HelpCircle size={17} className="text-fg-muted shrink-0" />
           <span className="flex-1">Cómo funciona</span>
@@ -73,5 +70,46 @@ export function ProfileMenu({ open, onClose, onEditProfile, onSignOut }: Props) 
         </button>
       </div>
     </Sheet>
+  )
+}
+
+/**
+ * Los avisos de este dispositivo, desde el menú.
+ *
+ * Es la segunda puerta: la principal está arriba de todo en la campana. Acá se
+ * entra cuando ya se apagaron y hay que volver a prenderlos.
+ */
+function PushRow({ rowClass }: { rowClass: string }) {
+  const { state, busy, enable, disable } = usePush()
+
+  if (state === 'unsupported') {
+    return (
+      <div className={`${rowClass} pointer-events-none`}>
+        <BellOff size={17} className="text-fg-muted shrink-0" />
+        <span className="flex-1 text-fg-muted">Avisos en el teléfono</span>
+        <span className="text-2xs text-fg-muted">No disponible acá</span>
+      </div>
+    )
+  }
+
+  if (state === 'blocked') {
+    return (
+      <div className={`${rowClass} pointer-events-none`}>
+        <BellOff size={17} className="text-fg-muted shrink-0" />
+        <span className="flex-1 text-fg-muted">Avisos en el teléfono</span>
+        <span className="text-2xs text-fg-muted">Bloqueados</span>
+      </div>
+    )
+  }
+
+  const on = state === 'on'
+  return (
+    <button onClick={on ? disable : enable} disabled={busy} className={rowClass}>
+      <Bell size={17} className={`shrink-0 ${on ? 'text-accent' : 'text-fg-muted'}`} />
+      <span className="flex-1">Avisos en el teléfono</span>
+      <span className={`text-2xs font-semibold ${on ? 'text-accent' : 'text-fg-muted'}`}>
+        {busy ? '…' : on ? 'Activados' : 'Activar'}
+      </span>
+    </button>
   )
 }
