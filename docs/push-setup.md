@@ -50,23 +50,34 @@ En el editor SQL, en este orden:
 
 ## 6. Decirle a la base a dónde llamar
 
-Al final de `push.sql` hay dos líneas comentadas. Descomentarlas con los valores
-del proyecto y correrlas:
+Los dos valores van a **Vault**, no a un setting de la base.
+`alter database ... set app.settings.x` pide superusuario y el rol `postgres` de
+Supabase no lo es: devuelve `42501: permission denied to set parameter`.
+
+Vault además los guarda encriptados, que para una service_role key —que saltea
+toda la RLS— es lo que corresponde. Y no quedan escritos adentro de la función,
+a la vista de cualquiera que lea el esquema.
 
 ```sql
-alter database postgres set app.settings.push_url
-  to 'https://xggmazqwffcuuvadlzaa.supabase.co/functions/v1/send-push';
-alter database postgres set app.settings.service_key to '<SERVICE_ROLE_KEY>';
+-- Repetible: create_secret falla si el nombre ya existe.
+delete from vault.secrets where name in ('push_url', 'push_service_key');
+
+select vault.create_secret(
+  'https://xggmazqwffcuuvadlzaa.supabase.co/functions/v1/send-push', 'push_url');
+
+select vault.create_secret('<SERVICE_ROLE_KEY>', 'push_service_key');
 ```
 
 La service role key está en **Settings → API → service_role**. No va a ningún
-archivo del proyecto: se pega directo en el editor SQL y queda como setting de
-la base.
+archivo del proyecto: se pega directo en el editor SQL.
 
-Toman efecto en conexiones nuevas: **reiniciar el proyecto** (Settings → Restart).
+Toma efecto enseguida, **no hace falta reiniciar**. Para comprobar:
 
-Van como settings de la base y no escritos adentro de la función para que no
-queden a la vista de cualquiera que lea el esquema.
+```sql
+select name from vault.decrypted_secrets where name like 'push%';
+```
+
+Tienen que aparecer los dos.
 
 ---
 

@@ -58,16 +58,27 @@ alter table notifications add column if not exists pushed_at timestamptz;
 create index if not exists notifications_pending_push
   on notifications (created_at) where pushed_at is null;
 
+-- La URL y la service key salen de Vault, no de un setting de la base.
+--
+-- `alter database ... set app.settings.x` NO sirve en Supabase: cambiar un
+-- parámetro propio pide superusuario y el rol `postgres` no lo es. Da
+-- "42501: permission denied to set parameter".
+--
+-- Vault además las guarda encriptadas, que para una service_role key —que
+-- saltea toda la RLS— es lo que corresponde.
 create or replace function trg_push_new_notifications()
 returns trigger
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public, extensions, vault
 as $$
 declare
-  v_url text := current_setting('app.settings.push_url', true);
-  v_key text := current_setting('app.settings.service_key', true);
+  v_url text;
+  v_key text;
 begin
+  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'push_url';
+  select decrypted_secret into v_key from vault.decrypted_secrets where name = 'push_service_key';
+
   -- Sin configurar, el push simplemente no sale: la campana sigue andando.
   if v_url is null or v_key is null then return null; end if;
 
@@ -89,15 +100,21 @@ after insert on notifications
 for each statement execute function trg_push_new_notifications();
 
 -- ----------------------------------------------------------------------------
--- La configuración. Reemplazar por los valores del proyecto y correr.
--- Van como settings de la base para no quedar escritos en el cuerpo de la
--- función, que cualquiera con acceso al esquema puede leer.
--- ----------------------------------------------------------------------------
--- alter database postgres set app.settings.push_url  to 'https://<PROJECT>.supabase.co/functions/v1/send-push';
--- alter database postgres set app.settings.service_key to '<SERVICE_ROLE_KEY>';
+-- Los dos secretos. Correr una vez, reemplazando la service key.
 --
--- Toman efecto en conexiones nuevas: reiniciar el proyecto después.
+-- El delete de arriba lo hace repetible: `create_secret` falla si el nombre ya
+-- existe, y así se puede volver a correr sin errores.
+--
+-- A DIFERENCIA de los settings de la base, esto toma efecto enseguida: no hace
+-- falta reiniciar el proyecto.
+-- ----------------------------------------------------------------------------
+-- delete from vault.secrets where name in ('push_url', 'push_service_key');
+--
+-- select vault.create_secret(
+--   'https://xggmazqwffcuuvadlzaa.supabase.co/functions/v1/send-push', 'push_url');
+-- select vault.create_secret('<SERVICE_ROLE_KEY>', 'push_service_key');
 
 -- Verificación:
+--   select name from vault.decrypted_secrets where name like 'push%';
 --   select count(*) from notifications where pushed_at is null;
---   select * from net._http_response order by created desc limit 5;
+--   select status_code, created from net._http_response order by created desc limit 5;
