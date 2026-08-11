@@ -15,6 +15,8 @@ export type NotificationKind =
   | 'match_moved'
   | 'match_finished'
   | 'you_are_mvp'
+  | 'match_full'
+  | 'match_started'
   // Para los que organizan
   | 'admin_player_dropped'
   | 'admin_low_players'
@@ -27,6 +29,7 @@ export type NotificationKind =
   | 'event_invited'
   | 'made_admin'
   | 'event_finished'
+  | 'event_member_joined'
 
 /** Lo que no se puede reconstruir después: el horario viejo, el nombre del que se bajó. */
 export interface NotificationData {
@@ -391,6 +394,8 @@ export type Database = {
           event_id: string | null
           data: NotificationData
           read_at: string | null
+          /** Cuándo salió al teléfono. La escribe la edge function de push. */
+          pushed_at: string | null
           created_at: string
         }
         // El cliente no inserta: solo escriben los triggers. Se declara igual
@@ -407,6 +412,28 @@ export type Database = {
         }
         // Lo único que el cliente puede escribir es `read_at` (GRANT por columna).
         Update: { read_at?: string | null }
+        Relationships: []
+      }
+      // Una fila por DISPOSITIVO, no por cuenta: el mismo usuario en el celular
+      // y en la compu son dos, y el endpoint del navegador es lo que las separa.
+      push_subscriptions: {
+        Row: {
+          id: string
+          user_id: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['push_subscriptions']['Insert']>
         Relationships: []
       }
     }

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Bell, ChevronRight } from 'lucide-react'
 import { Drawer } from '@/components/ui/Drawer'
 import { SectionLabel, Skeleton } from '@/components/ui/Card'
+import { PushPrompt } from '@/components/notifications/PushPrompt'
 import { notificationCopy, pendingCopy, timeAgo } from '@/utils/notificationCopy'
 import type { NotificationItem } from '@/hooks/useNotifications'
 import type { PendingAction } from '@/hooks/usePendingActions'
@@ -53,6 +54,8 @@ export function NotificationPanel({ open, onClose, items, actions, loading, mark
         </p>
       ) : (
         <div className="space-y-5">
+          <PushPrompt />
+
           {actions.length > 0 && (
             <section className="space-y-1.5">
               <SectionLabel>Te esperan · {actions.length}</SectionLabel>

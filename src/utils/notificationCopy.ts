@@ -114,6 +114,12 @@ export function notificationCopy(
     case 'you_are_mvp':
       return { title: 'Fuiste la figura del partido', detail: which, href: toMatch }
 
+    case 'match_full':
+      return { title: 'Se completó el partido', detail: which, href: toMatch }
+
+    case 'match_started':
+      return { title: 'Arrancó el partido', detail: which, href: toMatch }
+
     case 'admin_player_dropped':
       return {
         title: `${data.name ?? 'Alguien'} se bajó del partido`,
@@ -174,6 +180,13 @@ export function notificationCopy(
     case 'event_finished':
       return {
         title: 'Se finalizó el evento',
+        detail: event?.event_name ?? null,
+        href: toEvent,
+      }
+
+    case 'event_member_joined':
+      return {
+        title: `${data.name ?? 'Alguien'} se sumó al evento`,
         detail: event?.event_name ?? null,
         href: toEvent,
       }

@@ -215,3 +215,5 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 21. **El reloj en vivo (`useElapsed`) va en el componente más chico que lo muestre**, nunca en una pantalla: cambia estado una vez por segundo. Decisión D-034.
 22. **La pechera es una marca, nunca texto de color**, y adentro de la placa nada usa `text-fg`: va `text-on-slab`. Los equipos se nombran SOLO con `teamName()`. Decisión D-035.
 23. **Una barra promete un techo**: solo van en barra los datos con máximo real (sobre 5, sobre 100%). Los conteos van en tarjeta. Decisión D-035.
+24. **El texto de un aviso se escribe SOLO en `notificationCopy.ts`**: lo usan la campana y el service worker. El servidor manda `kind` + ids, nunca prosa. Decisión D-036.
+25. **`src/sw.ts` es nuestro**: si se toca, hay que probar la app en modo avión — ahí vive el precache. Decisión D-036.

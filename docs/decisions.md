@@ -337,7 +337,34 @@ Este registro documenta decisiones de diseño y arquitectura que ya están imple
 
 Queda **montado siempre** y se corre fuera de pantalla cuando está cerrado: es lo que hace que la transición ande en los dos sentidos sin llevar la cuenta de la animación con estado. `inert` se encarga de que, cerrado, no exista para el teclado ni para un lector de pantalla.
 
-**Fuera de alcance**: push al teléfono (necesita service worker propio, VAPID y tabla de suscripciones; en iPhone solo con la app instalada) y preferencias por tipo de aviso — primero hay que ver cuáles molestan.
+---
+
+## D-036: El push, y el texto en un solo lugar
+
+**Decisión**: los avisos salen además al teléfono. Ver `docs/push-setup.md` para ponerlo en marcha.
+
+**El trigger es de STATEMENT, no de fila.** `notify_users` inserta con un solo `insert ... select`, así que un partido de 22 avisados dispara **una** llamada a la edge function y no veintidós. `pg_net` no espera la respuesta, así que la escritura del usuario no queda colgada de que el push salga.
+
+**La edge function no escribe prosa.** Manda `kind`, los ids y un contexto mínimo; el **service worker** arma la frase con `notificationCopy()`, el mismo módulo que usa la campana. Si el título se armara del lado del servidor, el castellano de los avisos quedaría escrito dos veces y se desincronizaría en la primera corrección de redacción — que es exactamente el problema de la regla D-004.
+
+**El service worker pasó a ser propio** (`src/sw.ts`, `strategies: 'injectManifest'`): uno generado no puede recibir push. Con eso, **el precache pasa a ser responsabilidad nuestra**. La app se usa en la cancha con mala señal, así que romperlo es romper el motivo por el que es PWA.
+
+**La suscripción es por DISPOSITIVO, no por cuenta.** El mismo usuario en el celular y en la compu son dos filas, y el `endpoint` que da el navegador es lo que las separa — por eso es único y el alta va por `upsert`.
+
+**En iPhone el push existe solo con la app instalada** en la pantalla de inicio. No es un bug: la fila de activación lo dice en vez de dejar que el usuario lo descubra.
+
+**El permiso se pide con un toque**, nunca al montar: los navegadores bloquean el `requestPermission()` automático.
+
+**La clave privada VAPID nunca va al repo**: vive como secret de Supabase. La pública sí viaja al cliente, que es para lo que está.
+
+### Tres avisos más
+
+Se sumaron **se completó el partido**, **arrancó el partido** y **se sumó alguien al evento**. Dos cosas que no son obvias:
+
+1. **El que completa el partido sí se entera.** La regla general es no avisarle a quien causó el cambio, pero acá el que confirma **es** el que llenó los cupos y esa es su buena noticia. `notify_users` tiene un `p_include_actor` que usa solo este aviso.
+2. **"Se sumó alguien" no puede ir al índice de una-sola-vez.** Ese índice es por `(user_id, kind, event_id)` y ahí `user_id` es **el que recibe**: con este aviso adentro, el admin recibiría al primero que se suma y a ninguno más.
+
+**Fuera de alcance**: preferencias por tipo de aviso —primero hay que ver cuáles molestan, y el push las va a volver urgentes—, el aviso de insignia nueva, y agrupar varios push del mismo partido en uno.
 
 ---
 

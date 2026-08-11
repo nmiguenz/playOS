@@ -44,7 +44,8 @@
       "PowerShell(\\(Get-Content docs/decisions.md | Measure-Object -Line\\).Lines)",
       "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS|Error:\" | Select-Object -First 10; \"build=$LASTEXITCODE\")",
       "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS\" | Select-Object -First 10; \"build=$LASTEXITCODE\")",
-      "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS\" | Select-Object -First 10; \"build=$LASTEXITCODE\"; npx eslint src 2>&1 | Select-String -Pattern \"problems|LiveScore|useElapsed|useLiveGoals\")"
+      "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS\" | Select-Object -First 10; \"build=$LASTEXITCODE\"; npx eslint src 2>&1 | Select-String -Pattern \"problems|LiveScore|useElapsed|useLiveGoals\")",
+      "PowerShell(git add -A; git commit -q -F \"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\\\\msg11.txt\"; git push origin main 2>&1 | Select-Object -Last 2; \"push=$LASTEXITCODE\"; git log --oneline -1; git status -sb)"
     ]
   },
   "enabledPlugins": {

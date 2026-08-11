@@ -9,6 +9,11 @@ export default defineConfig({
     tailwindcss(),
     react(),
     VitePWA({
+      // Service worker propio (src/sw.ts) en vez del generado: uno generado no
+      // puede recibir push, y sin eso la campana solo llega con la app abierta.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'autoUpdate',
       includeAssets: ['logoPOS.png', 'favicon.svg'],
       manifest: {
@@ -36,8 +41,9 @@ export default defineConfig({
           },
         ],
       },
-      workbox: {
-        navigateFallback: '/index.html',
+      // El fallback de navegación ahora lo registra sw.ts a mano.
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
       },
     }),
   ],
