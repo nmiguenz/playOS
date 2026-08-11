@@ -1,5 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import webpush from 'https://esm.sh/web-push@3.6.7'
+// Por `npm:` y no por esm.sh: web-push es una librería de Node y depende de
+// `crypto`. El runtime de Supabase resuelve los builtins de Node con este
+// especificador; con esm.sh queda a merced del polyfill.
+import webpush from 'npm:web-push@3.6.7'
 
 /**
  * Manda al teléfono los avisos que todavía no se mandaron.

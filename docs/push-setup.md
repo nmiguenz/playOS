@@ -55,9 +55,13 @@ del proyecto y correrlas:
 
 ```sql
 alter database postgres set app.settings.push_url
-  to 'https://<PROJECT>.supabase.co/functions/v1/send-push';
+  to 'https://xggmazqwffcuuvadlzaa.supabase.co/functions/v1/send-push';
 alter database postgres set app.settings.service_key to '<SERVICE_ROLE_KEY>';
 ```
+
+La service role key está en **Settings → API → service_role**. No va a ningún
+archivo del proyecto: se pega directo en el editor SQL y queda como setting de
+la base.
 
 Toman efecto en conexiones nuevas: **reiniciar el proyecto** (Settings → Restart).
 

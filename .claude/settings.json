@@ -45,7 +45,10 @@
       "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS|Error:\" | Select-Object -First 10; \"build=$LASTEXITCODE\")",
       "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS\" | Select-Object -First 10; \"build=$LASTEXITCODE\")",
       "PowerShell(npm run build 2>&1 | Select-String -Pattern \"error TS\" | Select-Object -First 10; \"build=$LASTEXITCODE\"; npx eslint src 2>&1 | Select-String -Pattern \"problems|LiveScore|useElapsed|useLiveGoals\")",
-      "PowerShell(git add -A; git commit -q -F \"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\\\\msg11.txt\"; git push origin main 2>&1 | Select-Object -Last 2; \"push=$LASTEXITCODE\"; git log --oneline -1; git status -sb)"
+      "PowerShell(git add -A; git commit -q -F \"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\456c1f32-a9dc-4e9c-bb7e-81225994291f\\\\scratchpad\\\\msg11.txt\"; git push origin main 2>&1 | Select-Object -Last 2; \"push=$LASTEXITCODE\"; git log --oneline -1; git status -sb)",
+      "PowerShell(Get-Content .gitignore -ErrorAction SilentlyContinue | Select-String -Pattern \"env\"; \"--- CLI:\"; \\(Get-Command supabase -ErrorAction SilentlyContinue\\).Source; \"exit=$?\")",
+      "PowerShell(git check-ignore -v .env.local; \"ignored=$?\"; \"--- gitignore:\"; Get-Content .gitignore -ErrorAction SilentlyContinue; \"--- tracked?\"; git ls-files .env.local)",
+      "PowerShell(git add -A; git commit -q -m \"send-push importa web-push por npm: y la doc lleva la URL del proyecto\"; git push origin main 2>&1 | Select-Object -Last 2; \"push=$LASTEXITCODE\"; git status -sb)"
     ]
   },
   "enabledPlugins": {
