@@ -32,6 +32,13 @@ interface PushPayload {
   eventId: string | null
   match: { id: string; match_date: string; start_time: string; location_name: string | null } | null
   event: { id: string; event_name: string } | null
+  /**
+   * Los puntos del partido que cerró. Vienen calculados desde la base (ver
+   * claim_push_batch en push_delivery.sql) porque son parte del texto: sin
+   * esto el teléfono decía "Cerró el partido" y la campana, para el mismo
+   * aviso, "Cerró el partido: +3 puntos".
+   */
+  points: number | null
 }
 
 /**
@@ -43,18 +50,31 @@ interface PushPayload {
  * corrección de redacción.
  */
 self.addEventListener('push', event => {
-  if (!event.data) return
+  // Con `userVisibleOnly: true` no mostrar nada no es gratis: el navegador pone
+  // su propio cartel de "este sitio se actualizó en segundo plano". Ante un push
+  // sin cuerpo o con un JSON que no se entiende, es mejor decir algo nuestro.
+  const fallback = () => event.waitUntil(
+    self.registration.showNotification('PlayOS', {
+      body: 'Tenés una novedad.',
+      icon: '/pwa-192x192.png',
+      badge: '/pwa-192x192.png',
+      data: { href: '/' },
+    }),
+  )
+
+  if (!event.data) return fallback()
 
   let payload: PushPayload
   try {
     payload = event.data.json() as PushPayload
   } catch {
-    return
+    return fallback()
   }
 
   const copy = notificationCopy(payload.kind, payload.data ?? {}, {
     match: payload.match,
     event: payload.event,
+    points: payload.points,
   })
 
   event.waitUntil(

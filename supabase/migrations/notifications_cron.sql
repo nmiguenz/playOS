@@ -13,6 +13,13 @@
 -- La función es idempotente: los índices únicos de notifications hacen que
 -- correrla dos veces no genere un segundo recordatorio. Por eso se puede
 -- ejecutar a mano para probar sin ensuciar nada.
+--
+-- OJO SI SE VUELVE A CORRER ESTE ARCHIVO: el `create or replace function` de
+-- abajo BORRA los `set` que le puso timezone.sql:42. Sin la zona horaria, el
+-- "hoy jugás" vuelve a salir la noche anterior, porque la base arranca en UTC y
+-- acá son UTC−3 (ver D-033). Después de correr esto hay que volver a correr:
+--
+--   alter function notify_scheduled() set timezone to 'America/Argentina/Buenos_Aires';
 -- ============================================================================
 
 create or replace function notify_scheduled()

@@ -47,6 +47,7 @@ En el editor SQL, en este orden:
 
 1. `notifications_v2.sql` — los tres avisos nuevos
 2. `push.sql` — la tabla de suscripciones y el disparador
+3. `push_delivery.sql` — que el aviso salga una vez y salga siempre
 
 ## 6. Decirle a la base a dónde llamar
 
@@ -104,5 +105,22 @@ select status_code, content from net._http_response order by created desc limit 
 select user_id, created_at from push_subscriptions;
 ```
 
-Si `pushed_at` queda en null y no hay respuestas en `net._http_response`, lo que
-falta es el paso 6.
+Cómo se lee cada cosa:
+
+- **`pushed_at` en null y `net._http_response` vacío**: falta el paso 6.
+- **`pushed_at` en null con respuestas 200**: el aviso falló y **volvió al pozo a
+  propósito** (ver `push_delivery.sql`). Sale en el próximo intento; la función
+  se re-encola sola. Si sigue ahí después de 30 minutos, se dio por perdido: el
+  motivo está en los logs de la función (Edge Functions → send-push → Logs).
+- **Un 503**: falta alguno de los secretos VAPID del paso 3. El texto de la
+  respuesta lo dice.
+- **El contenido dice `reintentan N`**: N avisos no salieron y van a volver a
+  intentarse. `bajas N` son teléfonos que se dieron de baja solos (404/410) y se
+  limpiaron de `push_subscriptions`; eso es normal y no es un error.
+
+Para ver si el disparador está trabajando de más, comparar antes y después de una
+corrida del cron **sin avisos nuevos**: el número no tiene que moverse.
+
+```sql
+select count(*) from net._http_response where created > now() - interval '1 hour';
+```
