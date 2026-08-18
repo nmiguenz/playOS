@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { requiredPlayers } from '@/utils/matchStats'
 import { isoDate } from '@/utils/formatters'
+import { addDismissed, readDismissed } from '@/utils/dismissedPending'
 import type { Database } from '@/types/database.types'
 
 type Match = Database['public']['Tables']['matches']['Row']
@@ -36,6 +37,22 @@ export type PendingAction =
   | { kind: 'admin_low_players'; id: string; match: Match; confirmed: number; required: number }
   /** Se viene el partido y los equipos siguen sin confirmar. */
   | { kind: 'admin_teams'; id: string; match: Match }
+
+/**
+ * Cuáles se pueden sacar de la campana con un deslizado.
+ *
+ * Solo las vencidas, o sea las que miran al pasado: el partido ya se jugó y lo
+ * único que queda es un trámite (votar, cerrarlo). Si alguien no lo va a hacer,
+ * la alerta se queda ahí para siempre porque el estado no cambia solo.
+ *
+ * Las que miran al futuro —te falta responder, te invitaron, faltan jugadores,
+ * faltan los equipos— NO se pueden descartar: se derivan del estado y volverían
+ * en el próximo render, que se lee como que el borrado no funcionó. Esas se
+ * resuelven resolviéndolas.
+ */
+export function isDismissablePending(a: PendingAction): boolean {
+  return a.kind === 'rate_match' || a.kind === 'admin_unclosed'
+}
 
 /** Cuánto antes del partido empiezan a molestar las alertas de admin. */
 const ADMIN_WINDOW_HOURS = 48
@@ -169,7 +186,10 @@ export function usePendingActions() {
       }
     }
 
-    setActions(out)
+    // Los que el usuario ya sacó de la campana. Se filtra acá y no en el panel
+    // para que el número de la campana baje junto con la lista.
+    const dismissed = readDismissed(userId)
+    setActions(dismissed.size > 0 ? out.filter(a => !dismissed.has(a.id)) : out)
     setLoading(false)
   }, [userId])
 
@@ -179,7 +199,13 @@ export function usePendingActions() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
 
+  /** Saca un pendiente vencido de la campana. Ver utils/dismissedPending. */
+  const dismiss = useCallback((id: string) => {
+    addDismissed(userId, id)
+    setActions(prev => prev.filter(a => a.id !== id))
+  }, [userId])
+
   // Sin sesión el hook no muestra nada y no está cargando nada.
   const visible = userId ? actions : []
-  return { actions: visible, count: visible.length, loading: userId ? loading : false, reload: load }
+  return { actions: visible, count: visible.length, loading: userId ? loading : false, dismiss, reload: load }
 }

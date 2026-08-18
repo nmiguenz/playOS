@@ -49,6 +49,8 @@ export function useNotifications() {
       .select('*')
       // RLS ya lo acota, pero el filtro explícito es el que usa el índice.
       .eq('user_id', userId)
+      // Los que el usuario sacó de la campana con un deslizado.
+      .is('dismissed_at', null)
       .order('created_at', { ascending: false })
       .limit(LIMIT)
     const rows = (data ?? []) as Row[]
@@ -137,5 +139,23 @@ export function useNotifications() {
     setOptimisticRead(false)
   }, [userId, items, load])
 
-  return { items: visible, unread, loading: userId ? loading : false, markAllRead, reload: load }
+  /**
+   * Saca avisos de la campana. No los borra: los marca `dismissed_at`.
+   *
+   * Se van de la lista en el acto y recién después viaja el update; si algo
+   * falla, la recarga siguiente los trae de vuelta, que es preferible a dejar
+   * la mano esperando el viaje de ida y vuelta.
+   */
+  const dismiss = useCallback(async (ids: string[]) => {
+    if (!userId || ids.length === 0) return
+    const gone = new Set(ids)
+    setItems(prev => prev.filter(n => !gone.has(n.id)))
+    await supabase
+      .from('notifications')
+      .update({ dismissed_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .in('id', ids)
+  }, [userId])
+
+  return { items: visible, unread, loading: userId ? loading : false, markAllRead, dismiss, reload: load }
 }

@@ -1,12 +1,13 @@
-import { useEffect, useMemo } from 'react'
+import { Fragment, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, ChevronRight } from 'lucide-react'
 import { Drawer } from '@/components/ui/Drawer'
 import { SectionLabel, Skeleton } from '@/components/ui/Card'
+import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss'
 import { PushPrompt } from '@/components/notifications/PushPrompt'
 import { notificationCopy, pendingCopy, timeAgo } from '@/utils/notificationCopy'
 import type { NotificationItem } from '@/hooks/useNotifications'
-import type { PendingAction } from '@/hooks/usePendingActions'
+import { isDismissablePending, type PendingAction } from '@/hooks/usePendingActions'
 
 interface Props {
   open: boolean
@@ -15,6 +16,10 @@ interface Props {
   actions: PendingAction[]
   loading: boolean
   markAllRead: () => void
+  /** Saca avisos de la campana. Va la lista entera del grupo, no solo la cabeza. */
+  onDismiss: (ids: string[]) => void
+  /** Saca un pendiente vencido. Solo los que pasan isDismissablePending. */
+  onDismissPending: (id: string) => void
 }
 
 /**
@@ -23,7 +28,7 @@ interface Props {
  * Son dos cosas distintas y por eso están separadas. Lo de arriba se deriva del
  * estado real y desaparece solo cuando lo resolvés; lo de abajo es historial.
  */
-export function NotificationPanel({ open, onClose, items, actions, loading, markAllRead }: Props) {
+export function NotificationPanel({ open, onClose, items, actions, loading, markAllRead, onDismiss, onDismissPending }: Props) {
   const navigate = useNavigate()
 
   // Abrir la campana es haberlos visto. No hace falta tocar uno por uno.
@@ -63,14 +68,14 @@ export function NotificationPanel({ open, onClose, items, actions, loading, mark
               <SectionLabel>Te esperan · {actions.length}</SectionLabel>
               {actions.map(a => {
                 const c = pendingCopy(a)
+                const row = <Row dot title={c.title} detail={c.detail} onClick={() => go(c.href)} />
+                // Los pendientes vivos no se pueden sacar: se derivan del
+                // estado y volverían solos. Ver isDismissablePending.
+                if (!isDismissablePending(a)) return <Fragment key={a.id}>{row}</Fragment>
                 return (
-                  <Row
-                    key={a.id}
-                    dot
-                    title={c.title}
-                    detail={c.detail}
-                    onClick={() => go(c.href)}
-                  />
+                  <SwipeToDismiss key={a.id} label={c.title} onDismiss={() => onDismissPending(a.id)}>
+                    {row}
+                  </SwipeToDismiss>
                 )
               })}
             </section>
@@ -82,14 +87,22 @@ export function NotificationPanel({ open, onClose, items, actions, loading, mark
               {grouped.map(g => {
                 const c = notificationCopy(g.head.kind, g.head.data, g.head.ctx)
                 return (
-                  <Row
+                  <SwipeToDismiss
                     key={g.head.id}
-                    title={c.title}
-                    detail={c.detail}
-                    aside={timeAgo(g.head.createdAt)}
-                    more={g.rest.map(n => notificationCopy(n.kind, n.data, n.ctx).title)}
-                    onClick={() => go(c.href)}
-                  />
+                    label={c.title}
+                    // Se va el grupo entero: la fila colapsa varias novedades
+                    // del mismo partido, y borrar solo la cabeza haría aparecer
+                    // una vieja en su lugar.
+                    onDismiss={() => onDismiss([g.head.id, ...g.rest.map(n => n.id)])}
+                  >
+                    <Row
+                      title={c.title}
+                      detail={c.detail}
+                      aside={timeAgo(g.head.createdAt)}
+                      more={g.rest.map(n => notificationCopy(n.kind, n.data, n.ctx).title)}
+                      onClick={() => go(c.href)}
+                    />
+                  </SwipeToDismiss>
                 )
               })}
             </section>

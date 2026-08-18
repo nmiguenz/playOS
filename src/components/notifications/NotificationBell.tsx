@@ -14,8 +14,8 @@ import { NotificationPanel } from '@/components/notifications/NotificationPanel'
  */
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
-  const { items, unread, loading, markAllRead } = useNotifications()
-  const { actions } = usePendingActions()
+  const { items, unread, loading, markAllRead, dismiss } = useNotifications()
+  const { actions, dismiss: dismissPending } = usePendingActions()
   // El punto junta las dos cosas: lo que te espera y lo que todavía no leíste.
   const badge = unread + actions.length
 
@@ -41,6 +41,8 @@ export function NotificationBell() {
         actions={actions}
         loading={loading}
         markAllRead={markAllRead}
+        onDismiss={dismiss}
+        onDismissPending={dismissPending}
       />
     </>
   )

@@ -396,6 +396,12 @@ export type Database = {
           read_at: string | null
           /** Cuándo salió al teléfono. La escribe la edge function de push. */
           pushed_at: string | null
+          /**
+           * El usuario lo sacó de la campana. Se oculta y no se borra: la fila
+           * es la que tiene tomado el índice de "una sola vez" y evita que el
+           * aviso vuelva. Ver notifications_dismiss.sql.
+           */
+          dismissed_at: string | null
           created_at: string
         }
         // El cliente no inserta: solo escriben los triggers. Se declara igual
@@ -410,8 +416,9 @@ export type Database = {
           read_at?: string | null
           created_at?: string
         }
-        // Lo único que el cliente puede escribir es `read_at` (GRANT por columna).
-        Update: { read_at?: string | null }
+        // Lo único que el cliente puede escribir es `read_at` y `dismissed_at`
+        // (GRANT por columna).
+        Update: { read_at?: string | null; dismissed_at?: string | null }
         Relationships: []
       }
       // Una fila por DISPOSITIVO, no por cuenta: el mismo usuario en el celular
