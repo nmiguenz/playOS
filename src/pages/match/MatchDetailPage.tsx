@@ -215,11 +215,13 @@ export function MatchDetailPage() {
 
     const scored = buildBalancedPlayers(players)
     const [sizeA, sizeB] = teamSizes(balancedConfirmed.length)
-    // Mismas formaciones que usa FormationBoard, para que los slot_index coincidan.
+    // Mismas formaciones que usa FormationBoard, para que los slot_index
+    // coincidan: mismo plantel de entrada y mismo fitFormation.
+    const squad = players.map(p => p.position)
     const assign = balancedAssign(
       scored,
-      rowsForTeam(fitFormation(match.formation_a, sizeA), sizeA),
-      rowsForTeam(fitFormation(match.formation_b, sizeB), sizeB),
+      rowsForTeam(fitFormation(match.formation_a, sizeA, squad), sizeA),
+      rowsForTeam(fitFormation(match.formation_b, sizeB, squad), sizeB),
       match.id,
     )
     const byId: Record<string, (typeof scored)[number]> = {}
@@ -713,6 +715,21 @@ export function MatchDetailPage() {
     )
   }
 
+  // Goles + puntuación por participante. NO decide equipos: solo desempata a
+  // quién se para más adelante cuando dos declararon la misma posición y no
+  // entran los dos en su línea. Manda el dato del evento; si el evento todavía
+  // no tiene historial, los puntos globales del jugador.
+  const attackByParticipant: Record<string, number> = {}
+  for (const p of confirmed) {
+    const uid = p.user_id
+    const eventPoints = uid ? insights?.eventPointsByUser[uid] : undefined
+    attackByParticipant[p.id] = uid == null
+      ? 0
+      : eventPoints != null
+        ? (insights?.goalsByUser[uid] ?? 0) + eventPoints
+        : p.users?.global_points ?? 0
+  }
+
   // Props comunes de los tres montajes del tablero.
   const boardProps = {
     matchId: match.id,
@@ -724,6 +741,7 @@ export function MatchDetailPage() {
     bibs,
     locked: teamsLocked,
     preview: balanced?.assign ?? null,
+    attack: attackByParticipant,
     renderBalance,
   }
   const matchStartMs = new Date(`${match.match_date}T${match.start_time}`).getTime()

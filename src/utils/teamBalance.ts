@@ -10,7 +10,7 @@
 // previa a todos los confirmados sin escribirla en la base.
 
 import { adjustedAttendance } from './attendance'
-import { slotPositions, type SlotRole } from './formations'
+import { placeByDepth, type SlotRole } from './formations'
 
 // ---------------------------------------------------------------------------
 // Modelo
@@ -358,29 +358,25 @@ export function balancedAssign(
   return result
 }
 
-// Coloca a los jugadores de un equipo en los slots de su formación: primero el
-// que coincide con el rol del slot, y si no queda ninguno, el más cercano.
+// Coloca a los jugadores de un equipo en los slots de su formación.
+//
+// El criterio es el mismo que usa el reparto sin historial: la posición
+// declarada, y a igualdad manda goles + puntuación (el que más hizo, más
+// adelante). Antes se recorría slot por slot buscando el rol más parecido, y en
+// una formación de dos líneas —que no tiene mediocampo— eso mandaba al fondo a
+// todos los mediocampistas.
 function placeTeam(team: BalancedPlayer[], rows: number[], side: 'A' | 'B', out: Assignment) {
-  const slots = slotPositions(rows, side)
-  const remaining = [...team]
-  const near: Record<SlotRole, SlotRole[]> = {
-    GK: ['GK', 'DEF', 'MID', 'FWD'],
-    DEF: ['DEF', 'MID', 'GK', 'FWD'],
-    MID: ['MID', 'DEF', 'FWD', 'GK'],
-    FWD: ['FWD', 'MID', 'DEF', 'GK'],
-  }
-  for (const slot of slots) {
-    let pick = -1
-    for (const role of near[slot.role]) {
-      pick = remaining.findIndex(p => roleOf(p.position) === role)
-      if (pick >= 0) break
-    }
-    if (pick < 0) continue
-    const [player] = remaining.splice(pick, 1)
-    out[player.id] = { team: side, slot: slot.index }
-  }
-  // Sobrantes (más jugadores que slots): quedan sin ubicar en la cancha.
-  remaining.forEach((p, i) => { out[p.id] = { team: side, slot: slots.length + i } })
+  placeByDepth(
+    team.map(p => ({
+      id: p.id,
+      position: p.position,
+      // Ya vienen normalizados 0..1 contra el grupo, así que se pueden sumar.
+      attack: p.scores.goals + p.scores.points,
+    })),
+    rows,
+    side,
+    out,
+  )
 }
 
 // ---------------------------------------------------------------------------

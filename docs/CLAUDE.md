@@ -217,3 +217,6 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 23. **Una barra promete un techo**: solo van en barra los datos con máximo real (sobre 5, sobre 100%). Los conteos van en tarjeta. Decisión D-035.
 24. **El texto de un aviso se escribe SOLO en `notificationCopy.ts`**: lo usan la campana y el service worker. El servidor manda `kind` + ids, nunca prosa. Decisión D-036.
 25. **`src/sw.ts` es nuestro**: si se toca, hay que probar la app en modo avión — ahí vive el precache. Decisión D-036.
+26. **Un aviso se OCULTA (`dismissed_at`), nunca se borra**: la fila es la que tiene tomado el índice de "una sola vez" y evita que el aviso vuelva a la hora. Decisión D-037.
+27. **Un pendiente solo se descarta si está VENCIDO**, y el descarte va a `localStorage`, no a la base: guardarlo como fila sería romper D-032. Decisión D-037.
+28. **Cuántas líneas tiene una formación lo decide `linesFor()`**, y menos de 6 por equipo son dos. Dónde se para cada uno lo decide `placeByDepth()` — posición declarada, y a igualdad manda goles + puntuación. Decisión D-037.

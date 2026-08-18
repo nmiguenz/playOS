@@ -9,10 +9,12 @@ export interface Slot {
   y: number // 0-100, vertical across the full pitch
 }
 
-// Las formaciones siempre tienen 3 filas: Defensores - Mediocampistas - Delanteros.
-// Por eso ya no hace falta una lista curada: se generan dinámicamente todas las
-// combinaciones válidas (a-b-c con a,b,c >= 1) según la cantidad de jugadores de
-// campo en cada equipo. Ver generateFormations() y formationOptions().
+// Las formaciones no se curan: se generan todas las combinaciones válidas según
+// la cantidad de jugadores de campo de cada equipo. Ver generateFormations() y
+// formationOptions().
+//
+// Cuántas líneas tiene una formación lo decide el tamaño del equipo, no el
+// gusto: en una cancha de cinco no hay tres líneas. Ver linesFor().
 
 export const FOOTBALL_TYPE_LABEL: Record<number, string> = {
   5: 'Fútbol 5',
@@ -46,7 +48,20 @@ export function parseFormation(formation: string): number[] {
   return formation.split('-').map(Number).filter(n => n > 0)
 }
 
-// Auto-build outfield rows for non-standard counts (best fit)
+/**
+ * Cuántas líneas de juego tiene un equipo de `size` jugadores (arquero incluido).
+ *
+ * Menos de 6 por equipo: DOS líneas. Un fútbol 5 se para 2-2, 3-1 o 1-3; nadie
+ * juega un 1-1-2. Recién con 6 o más aparece el mediocampo como línea propia.
+ */
+export function linesFor(size: number): number {
+  const outfield = Math.max(0, size - 1)
+  if (outfield <= 1) return outfield
+  return size < 6 ? 2 : 3
+}
+
+// Auto-build outfield rows for non-standard counts (best fit). Respeta linesFor():
+// hasta 4 jugadores de campo devuelve dos filas, de 5 en adelante tres.
 export function autoRows(outfield: number): number[] {
   if (outfield <= 0) return []
   if (outfield === 1) return [1]
@@ -63,34 +78,42 @@ export function teamSizes(total: number): [number, number] {
   return [Math.ceil(total / 2), Math.floor(total / 2)]
 }
 
-// Genera todas las formaciones válidas de EXACTAMENTE 3 filas (DEF-MED-DEL)
-// con cada fila >= 1, para una cantidad dada de jugadores de campo.
-// Ej: outfield=5 -> ['1-1-3', '1-2-2', '1-3-1', '2-1-2', '2-2-1', '3-1-1'].
-// Si hay menos de 3 jugadores de campo, no se puede armar (se devuelve []).
-export function generateFormations(outfield: number): string[] {
-  if (outfield < 3) return []
-  const out: string[] = []
-  for (let d = 1; d <= outfield - 2; d++) {
-    for (let m = 1; m <= outfield - d - 1; m++) {
-      const f = outfield - d - m
-      out.push(`${d}-${m}-${f}`)
-    }
+/** Todas las formas de repartir `total` en exactamente `parts` filas de 1 o más. */
+function compositions(total: number, parts: number): number[][] {
+  if (parts <= 0 || total < parts) return []
+  if (parts === 1) return [[total]]
+  const out: number[][] = []
+  for (let first = 1; first <= total - (parts - 1); first++) {
+    for (const rest of compositions(total - first, parts - 1)) out.push([first, ...rest])
   }
-  return out.sort((a, b) => a.localeCompare(b))
+  return out
 }
 
+// Genera todas las formaciones válidas para una cantidad dada de jugadores de
+// campo, con la cantidad de líneas que admite el tamaño del equipo.
+// Ej: outfield=4 (fútbol 5) -> ['1-3', '2-2', '3-1'].
+//     outfield=5 (fútbol 6) -> ['1-1-3', '1-2-2', ... '3-1-1'].
+export function generateFormations(
+  outfield: number,
+  lines: number = linesFor(outfield + 1),
+): string[] {
+  return compositions(outfield, lines)
+    .map(rows => rows.join('-'))
+    .sort((a, b) => a.localeCompare(b))
+}
+
+// El reparto sensato para un tamaño, cuando no se sabe quién juega. Sale de
+// autoRows y no de la primera generada, que por orden alfabético era "1-1-3":
+// un defensor y tres delanteros.
 export function defaultFormation(size: number): string {
-  const outfield = Math.max(0, size - 1)
-  const generated = generateFormations(outfield)
-  return generated[0] ?? autoRows(outfield).join('-')
+  return autoRows(Math.max(0, size - 1)).join('-')
 }
 
 export function formationOptions(size: number): string[] {
   const outfield = Math.max(0, size - 1)
-  const generated = generateFormations(outfield)
+  const generated = generateFormations(outfield, linesFor(size))
   if (generated.length > 0) return generated
-  // Fallback para equipos chicos (1 ó 2 jugadores de campo) donde no se
-  // pueden armar 3 filas: una sola opción auto.
+  // Fallback para equipos de un solo jugador de campo: una sola opción auto.
   return [autoRows(outfield).join('-')]
 }
 
@@ -99,16 +122,107 @@ export function rowsForTeam(formation: string | null, size: number): number[] {
   return autoRows(Math.max(0, size - 1))
 }
 
-// Una formación "encaja" si su total (arquero + jugadores de campo) = tamaño del
-// equipo. Si la guardada quedó chica (se sumaron jugadores después de crear el
-// partido), se usa la formación por defecto del tamaño actual para que haya
-// slots para todos.
-export function fitFormation(formation: string | null, size: number): string {
+/**
+ * La formación que se va a usar de verdad.
+ *
+ * Una guardada "encaja" si suma el tamaño actual del equipo Y tiene la cantidad
+ * de líneas que corresponde a ese tamaño. Lo segundo es lo que reacomoda solos a
+ * los partidos viejos: un fútbol 5 guardado como "1-1-2" deja de encajar y pasa
+ * a pararse en dos líneas sin tocar la base.
+ *
+ * Cuando no encaja, manda el plantel: la formación sale de las posiciones que
+ * declararon los que van a jugar. Sin plantel a mano, el reparto por defecto.
+ */
+export function fitFormation(formation: string | null, size: number, squad?: string[]): string {
   if (formation) {
     const rows = parseFormation(formation)
-    if (rows.length > 0 && rows.reduce((a, b) => a + b, 0) + 1 === size) return formation
+    if (rows.length === linesFor(size) && rows.reduce((a, b) => a + b, 0) + 1 === size) {
+      return formation
+    }
   }
-  return defaultFormation(size)
+  return squad && squad.length > 0 ? squadFormation(squad, size) : defaultFormation(size)
+}
+
+// ---------------------------------------------------------------------------
+// La formación sale del plantel
+// ---------------------------------------------------------------------------
+
+/** En qué línea juega alguien según lo que declaró. El arquero de más, atrás. */
+function outfieldRole(position: string): 'DEF' | 'MID' | 'FWD' {
+  if (position === 'defender' || position === 'goalkeeper') return 'DEF'
+  if (position === 'forward') return 'FWD'
+  return 'MID'
+}
+
+/**
+ * Ajusta las filas deseadas a los jugadores que hay, con mínimo 1 por fila.
+ *
+ * `want` puede venir en cualquier escala (se cuenta sobre todos los confirmados
+ * y se aplica a un equipo): lo que importa es la proporción. El sobrante se
+ * reparte por resto mayor, así una fracción de .5 exacta queda atrás.
+ */
+function scaleRows(want: number[], total: number): number[] {
+  const n = want.length
+  if (n === 0 || total <= 0) return []
+  const sum = want.reduce((a, b) => a + b, 0)
+  // Nadie declaró nada: reparto parejo.
+  const base = sum > 0 ? want.map(w => (w * total) / sum) : want.map(() => total / n)
+
+  const rows = base.map(v => Math.max(1, Math.floor(v)))
+  const byRemainder = base
+    .map((v, i) => ({ i, frac: v - Math.floor(v) }))
+    .sort((a, b) => b.frac - a.frac)
+
+  let diff = total - rows.reduce((a, b) => a + b, 0)
+  for (let k = 0; diff > 0; k++, diff--) rows[byRemainder[k % n].i]++
+  while (diff < 0) {
+    let big = 0
+    for (let i = 1; i < n; i++) if (rows[i] > rows[big]) big = i
+    if (rows[big] <= 1) break
+    rows[big]--
+    diff++
+  }
+  return rows
+}
+
+/**
+ * La formación de un equipo de `size` según dónde dijeron que juegan.
+ *
+ * `positions` son los `general_position` de TODOS los confirmados del partido,
+ * no los de un equipo: quién queda en cada equipo se decide después, y las dos
+ * pantallas que dibujan la cancha (el tablero y la previa del detalle) tienen
+ * que llegar a la misma formación para que los `slot_index` coincidan.
+ *
+ * Con dos líneas los mediocampistas se parten al medio entre el fondo y el
+ * ataque, que es lo que pasa en una cancha de cinco.
+ */
+export function squadFormation(positions: string[], size: number): string {
+  const outfield = Math.max(0, size - 1)
+  const lines = linesFor(size)
+  if (lines <= 0) return ''
+  if (lines === 1) return String(outfield)
+
+  // Un arquero POR EQUIPO se queda en el arco; los de más juegan de campo.
+  // Cuántos equipos cubre el pozo sale de su propio tamaño: la campana lo llama
+  // con los confirmados de los dos, y la cancha en vivo con los de uno solo.
+  const teams = Math.max(1, Math.round(positions.length / size))
+  const rest = [...positions]
+  for (let i = 0; i < teams; i++) {
+    const keeper = rest.indexOf('goalkeeper')
+    if (keeper < 0) break
+    rest.splice(keeper, 1)
+  }
+
+  let def = 0, mid = 0, fwd = 0
+  for (const p of rest) {
+    const role = outfieldRole(p)
+    if (role === 'DEF') def++
+    else if (role === 'MID') mid++
+    else fwd++
+  }
+
+  const want = lines === 3 ? [def, mid, fwd] : [def + mid / 2, fwd + mid / 2]
+  return scaleRows(want, outfield).join('-')
 }
 
 // Compute slot positions (GK at index 0) for a team. Team A occupies the top
@@ -136,17 +250,88 @@ export function slotPositions(rows: number[], team: 'A' | 'B'): Slot[] {
   return slots
 }
 
-interface PlayerLite {
+// ---------------------------------------------------------------------------
+// Dónde se para cada uno
+// ---------------------------------------------------------------------------
+
+export interface SquadMember {
+  /** El id del participante (sirve también para invitados sin cuenta). */
   id: string
+  /** Lo que declaró: users.general_position. */
   position: string
+  /**
+   * Goles + puntuación. Solo desempata: a igual posición declarada, el que más
+   * hizo va más adelante. Sin dato, cero para todos.
+   */
+  attack?: number
 }
 
-// Position-aware random assignment. GKs are placed in goal first; if a team has
-// no real GK, a field player fills it. Outfield players are distributed across
-// both teams matching their general position to the slot role where possible.
-// Keyed by a generic id (use the match_participants row id so guests work too).
+const DEPTH_RANK: Record<'DEF' | 'MID' | 'FWD', number> = { DEF: 0, MID: 1, FWD: 2 }
+
+function depthOf(p: SquadMember): number {
+  return DEPTH_RANK[outfieldRole(p.position)]
+}
+
+/**
+ * Los jugadores de un equipo ordenados del más de atrás al más de adelante.
+ *
+ * Manda la posición declarada. A igualdad sube el de más goles y puntuación, y
+ * de ahí sale sola la regla que se pedía: si en un fútbol 5 parado 2-2 hay tres
+ * defensores, los dos de menos goles y puntos se quedan atrás y el tercero pasa
+ * a la línea de arriba. No hace falta ninguna rama especial para ese caso.
+ */
+export function orderByDepth<T extends SquadMember>(players: T[]): T[] {
+  return [...players].sort((a, b) => {
+    const d = depthOf(a) - depthOf(b)
+    if (d !== 0) return d
+    return (a.attack ?? 0) - (b.attack ?? 0)
+  })
+}
+
+/**
+ * Ubica a un equipo en su formación: el arco primero, el resto de atrás para
+ * adelante. Los que no entran en la cancha quedan con un slot fuera de rango,
+ * que es como el tablero muestra "sin ubicar".
+ */
+export function placeByDepth(
+  team: SquadMember[],
+  rows: number[],
+  side: 'A' | 'B',
+  out: Record<string, { team: 'A' | 'B'; slot: number }>,
+): void {
+  const slots = slotPositions(rows, side)
+  const rest = [...team]
+
+  // El arco: un arquero declarado si hay; si no, el de perfil menos ofensivo.
+  const goal = slots.find(s => s.role === 'GK')
+  if (goal && rest.length > 0) {
+    let pick = rest.findIndex(p => p.position === 'goalkeeper')
+    if (pick < 0) {
+      pick = 0
+      for (let i = 1; i < rest.length; i++) {
+        const better = depthOf(rest[i]) - depthOf(rest[pick])
+        if (better < 0 || (better === 0 && (rest[i].attack ?? 0) < (rest[pick].attack ?? 0))) pick = i
+      }
+    }
+    const [keeper] = rest.splice(pick, 1)
+    out[keeper.id] = { team: side, slot: goal.index }
+  }
+
+  const field = slots.filter(s => s.role !== 'GK')
+  orderByDepth(rest).forEach((p, i) => {
+    out[p.id] = { team: side, slot: field[i]?.index ?? slots.length + (i - field.length) }
+  })
+}
+
+/**
+ * Reparto aleatorio respetando posiciones, para cuando no hay historial del
+ * evento como para equilibrar (ver teamBalance.ts).
+ *
+ * El azar decide QUIÉN va a cada equipo; DÓNDE se para cada uno ya no es al
+ * azar: lo resuelve placeByDepth con la posición declarada.
+ */
 export function autoAssign(
-  players: PlayerLite[],
+  players: SquadMember[],
   rowsA: number[],
   rowsB: number[],
 ): Record<string, { team: 'A' | 'B'; slot: number }> {
@@ -159,92 +344,35 @@ export function autoAssign(
     return a
   }
 
+  const sizeA = rowsA.reduce((a, b) => a + b, 0) + 1
+  const sizeB = rowsB.reduce((a, b) => a + b, 0) + 1
+  const teamA: SquadMember[] = []
+  const teamB: SquadMember[] = []
+
+  // 1) Arqueros: uno a cada arco antes que nada.
+  const keepers = shuffle(players.filter(p => p.position === 'goalkeeper'))
+  const outfield = shuffle(players.filter(p => p.position !== 'goalkeeper'))
+  if (keepers.length > 0) teamA.push(keepers.shift()!)
+  if (keepers.length > 0) teamB.push(keepers.shift()!)
+
+  // 2) El resto, alternando por rol para no amontonar los defensores de un lado.
+  //    Los arqueros que sobraron vuelven al pozo: juegan de campo.
+  const byRole: Record<'DEF' | 'MID' | 'FWD', SquadMember[]> = { DEF: [], MID: [], FWD: [] }
+  for (const p of [...keepers, ...outfield]) byRole[outfieldRole(p.position)].push(p)
+
+  let turnA = teamA.length <= teamB.length
+  for (const role of ['DEF', 'MID', 'FWD'] as const) {
+    for (const p of byRole[role]) {
+      const toA = teamA.length >= sizeA ? false : teamB.length >= sizeB ? true : turnA
+      if (toA) teamA.push(p)
+      else teamB.push(p)
+      turnA = !turnA
+    }
+  }
+
+  // 3) Cada equipo se para según lo que declaró su gente.
   const result: Record<string, { team: 'A' | 'B'; slot: number }> = {}
-
-  // Buckets por posición (mezclados internamente para aleatoriedad)
-  const buckets: Record<'GK' | 'DEF' | 'MID' | 'FWD', PlayerLite[]> = {
-    GK: shuffle(players.filter(p => p.position === 'goalkeeper')),
-    DEF: shuffle(players.filter(p => p.position === 'defender')),
-    MID: shuffle(players.filter(p => p.position === 'midfielder')),
-    FWD: shuffle(players.filter(p => p.position === 'forward')),
-  }
-
-  // Slots por equipo agrupados por rol
-  type RoleSlot = { team: 'A' | 'B'; slot: number }
-  function slotsByTeam(rows: number[], team: 'A' | 'B') {
-    const ss = slotPositions(rows, team)
-    const gk: RoleSlot[] = ss.filter(s => s.role === 'GK').map(s => ({ team, slot: s.index }))
-    const byRole: Record<'DEF' | 'MID' | 'FWD', RoleSlot[]> = { DEF: [], MID: [], FWD: [] }
-    for (const s of ss) {
-      if (s.role === 'GK') continue
-      byRole[s.role as 'DEF' | 'MID' | 'FWD'].push({ team, slot: s.index })
-    }
-    return { gk, byRole }
-  }
-  const a = slotsByTeam(rowsA, 'A')
-  const b = slotsByTeam(rowsB, 'B')
-
-  // 1) Arqueros: uno a cada arco si hay
-  for (const team of [a, b]) {
-    if (team.gk.length > 0 && buckets.GK.length > 0) {
-      const slot = team.gk.shift()!
-      const p = buckets.GK.shift()!
-      result[p.id] = { team: slot.team, slot: slot.slot }
-    }
-  }
-  // GKs sobrantes se vuelven defensores (suelen aguantar atrás)
-  if (buckets.GK.length > 0) {
-    buckets.DEF.push(...buckets.GK)
-    buckets.GK.length = 0
-  }
-
-  // 2) Cada rol del campo: alternar A/B hasta llenar o agotar pool
-  const roles: ('DEF' | 'MID' | 'FWD')[] = ['DEF', 'MID', 'FWD']
-  for (const role of roles) {
-    const slotsA = a.byRole[role]
-    const slotsB = b.byRole[role]
-    let turn: 'A' | 'B' = 'A'
-    while ((slotsA.length > 0 || slotsB.length > 0) && buckets[role].length > 0) {
-      const useA = turn === 'A' ? slotsA.length > 0 : slotsB.length === 0
-      const slot = useA ? slotsA.shift()! : slotsB.shift()!
-      const p = buckets[role].shift()!
-      result[p.id] = { team: slot.team, slot: slot.slot }
-      turn = turn === 'A' ? 'B' : 'A'
-    }
-  }
-
-  // 3) Fallback: si quedan slots sin cubrir en un rol, agarrar de pools vecinos
-  const fallback: Record<'DEF' | 'MID' | 'FWD', ('DEF' | 'MID' | 'FWD' | 'GK')[]> = {
-    DEF: ['MID', 'FWD', 'GK'],
-    MID: ['DEF', 'FWD', 'GK'],
-    FWD: ['MID', 'DEF', 'GK'],
-  }
-  function fillFromFallback(slots: RoleSlot[], role: 'DEF' | 'MID' | 'FWD') {
-    for (const fb of fallback[role]) {
-      while (slots.length > 0 && buckets[fb].length > 0) {
-        const slot = slots.shift()!
-        const p = buckets[fb].shift()!
-        result[p.id] = { team: slot.team, slot: slot.slot }
-      }
-    }
-  }
-  for (const role of roles) {
-    fillFromFallback(a.byRole[role], role)
-    fillFromFallback(b.byRole[role], role)
-  }
-
-  // 4) Si quedan slots GK sin asignar (no había arqueros) → cualquier sobrante
-  function fillGkFromAny(slots: RoleSlot[]) {
-    for (const pool of ['DEF', 'MID', 'FWD', 'GK'] as const) {
-      while (slots.length > 0 && buckets[pool].length > 0) {
-        const slot = slots.shift()!
-        const p = buckets[pool].shift()!
-        result[p.id] = { team: slot.team, slot: slot.slot }
-      }
-    }
-  }
-  fillGkFromAny(a.gk)
-  fillGkFromAny(b.gk)
-
+  placeByDepth(teamA, rowsA, 'A', result)
+  placeByDepth(teamB, rowsB, 'B', result)
   return result
 }

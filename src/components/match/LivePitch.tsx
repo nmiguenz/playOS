@@ -1,5 +1,5 @@
 import type { MatchParticipantWithUser } from '@/types/app.types'
-import { rowsForTeam, slotPositions, autoRows } from '@/utils/formations'
+import { rowsForTeam, slotPositions, autoRows, fitFormation } from '@/utils/formations'
 import { participantInitials, participantShortName, participantPhoto } from '@/utils/participants'
 
 const POS_BORDER: Record<string, string> = {
@@ -27,7 +27,11 @@ export function LivePitch({ participants, formationA, formationB, teamAName, tea
     const players = participants
       .filter(p => p.team === team)
       .sort((a, b) => (a.slot_index ?? 999) - (b.slot_index ?? 999))
-    let slots = slotPositions(rowsForTeam(formation, players.length), team)
+    // fitFormation descarta la guardada cuando ya no corresponde al tamaño ni a
+    // las líneas que admite: un fútbol 5 armado antes como "1-1-2" se dibuja en
+    // dos líneas sin tocar lo que está en la base.
+    const fitted = fitFormation(formation, players.length, players.map(p => p.users?.general_position ?? 'midfielder'))
+    let slots = slotPositions(rowsForTeam(fitted, players.length), team)
     if (slots.length < players.length) {
       slots = slotPositions(autoRows(Math.max(0, players.length - 1)), team)
     }

@@ -40,6 +40,11 @@ interface Props {
    * `null` = el evento no llega al umbral, se usa el reparto aleatorio de antes.
    */
   preview?: Assign | null
+  /**
+   * Goles + puntuación por participante. Solo desempata dónde se para cada uno:
+   * a igual posición declarada, el que más hizo va más adelante.
+   */
+  attack?: Record<string, number>
   /** Panel de balance, renderizado con la asignación que se está viendo. */
   renderBalance?: (assign: Assign) => ReactNode
   onSaved: () => void
@@ -95,19 +100,28 @@ function SlotCell({ id, x, y, children }: { id: string; x: number; y: number; ch
   )
 }
 
-export function FormationBoard({ matchId, confirmed, initialFormationA, initialFormationB, initialTeamAName, initialTeamBName, bibs, canEdit, locked, preview, renderBalance, onSaved }: Props) {
+export function FormationBoard({ matchId, confirmed, initialFormationA, initialFormationB, initialTeamAName, initialTeamBName, bibs, canEdit, locked, preview, attack, renderBalance, onSaved }: Props) {
   const n = confirmed.length
   const [sizeA, sizeB] = teamSizes(n)
 
+  // Las posiciones que declaró el plantel: de ahí sale la formación cuando no
+  // hay una guardada que encaje. Se pasa el pozo completo, igual que en la
+  // previa del detalle, para que los slot_index den lo mismo en las dos.
+  const squad = confirmed.map(p => p.users?.general_position ?? 'midfielder')
+
   // Formaciones de arranque ajustadas al tamaño actual del equipo.
-  const startFormA = fitFormation(initialFormationA, sizeA)
-  const startFormB = fitFormation(initialFormationB, sizeB)
+  const startFormA = fitFormation(initialFormationA, sizeA, squad)
+  const startFormB = fitFormation(initialFormationB, sizeB, squad)
 
   // Reparto por defecto cuando no hay previa balanceada (evento sin historial
   // suficiente o partido suelto): el aleatorio por posición de siempre.
   function fallbackAssign(fa: string, fb: string): Assign {
     return autoAssign(
-      confirmed.map(p => ({ id: p.id, position: p.users?.general_position ?? 'midfielder' })),
+      confirmed.map(p => ({
+        id: p.id,
+        position: p.users?.general_position ?? 'midfielder',
+        attack: attack?.[p.id] ?? 0,
+      })),
       rowsForTeam(fa, sizeA),
       rowsForTeam(fb, sizeB),
     )

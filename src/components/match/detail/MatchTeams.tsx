@@ -14,6 +14,8 @@ export interface BoardProps {
   bibs: BibPair
   locked: boolean
   preview: Assign | null
+  /** Goles + puntuación por participante: desempata quién va más adelante. */
+  attack: Record<string, number>
   renderBalance: (assign: Assign) => ReactNode
 }
 

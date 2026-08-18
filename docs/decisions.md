@@ -453,3 +453,47 @@ Era dos columnas —local a la izquierda, visitante a la derecha— y en un celu
 **Un DELETE no llega por realtime si el canal filtra por una columna que no es la clave.** Postgres manda al WAL solo la clave primaria de la fila borrada, así que Realtime no puede evaluar `match_id=eq...` y descarta el evento. Por eso deshacer un gol no se veía en ningún otro lado. Se arregla con `alter table goals replica identity full` (`goals_replica_identity.sql`), que hace que el WAL lleve la fila vieja completa. **Y del lado del cliente, el que borra recarga**: confiar en el eco del propio canal es lo que hacía que el marcador no se moviera hasta salir y volver a entrar.
 
 **`final_score` recién se escribe al cerrar el partido.** Cualquier lista que muestre el marcador de uno en juego tiene que contar los goles, no leer ese campo: la de partidos del evento mostraba un guion donde iba cómo iba (`hooks/useLiveScores.ts`). Las de historial —perfil, historial del evento— leen `final_score` y está bien, porque solo listan partidos terminados.
+
+---
+
+## D-037: El push confiable, la alerta que se borra, y la cancha según lo declarado
+
+### El lote de push se RECLAMA, no se lee
+
+`send-push` leía `where pushed_at is null` y marcaba todo al final. Entre esas dos cosas hay una transacción entera, y el disparador es un trigger de statement: alcanza con que el cron esté corriendo mientras alguien confirma para que **dos invocaciones lean el mismo lote** y el aviso llegue dos veces. Ahora `claim_push_batch()` (`push_delivery.sql`) marca y devuelve en una sola sentencia, con `for update skip locked`.
+
+**Marcar primero es lo que permite el reintento.** Antes, un 429 de FCM o un timeout marcaba `pushed_at` igual: el aviso se perdía para siempre y sin dejar rastro. Ahora vuelve al pozo (`pushed_at = null`) **solo** si nadie lo recibió y el fallo puede pasar. Un 404/410 no cuenta como fallo del aviso: es un teléfono que ya no existe, y esa suscripción se borra.
+
+**El reintento tiene ventana: 30 minutos.** Sin tope, un endpoint roto se reintenta para siempre; y media hora tarde, un "hoy jugás" ya no sirve.
+
+**La función se re-encola sola** cuando el lote llegó a 200 o quedó algo para reintentar, con corte a las 5 vueltas. Antes, lo que pasaba de 200 esperaba al próximo aviso que alguien generara, que podía ser al día siguiente.
+
+**El trigger no dispara si el insert no insertó nada.** `notify_users` corre con `on conflict do nothing`, y `notify_scheduled()` lo llama dentro de cinco loops sobre partidos: cada corrida horaria hacía decenas de `net.http_post` para no mandar nada. Se resuelve con `referencing new table as ins` y un `perform 1 from ins limit 1` al principio de la función. **La condición va en el cuerpo, no en un `when`**: PostgreSQL no admite tablas de transición en el `when` de un trigger de sentencia.
+
+**Los puntos del partido cerrado viajan en el push.** Es la única grieta que tenía D-036: el módulo de texto era uno solo pero el contexto no, y el teléfono decía "Cerró el partido" mientras la campana decía "Cerró el partido: +3 puntos". No se pueden pedir desde la edge function —`my_match_points()` se apoya en `auth.uid()` y ahí solo hay service key—, así que los devuelve `claim_push_batch` llamando a `match_player_points()`, la misma que alimenta la tabla del partido.
+
+### Borrar una alerta: se oculta, no se borra
+
+**`dismissed_at`, no `delete`.** Los índices únicos `notifications_once_*` son los que evitan que un aviso se repita. Borrar la fila libera esa marca, y los avisos que nacen del reloj —`reminder_today`, `admin_low_players`, `admin_unclosed`— se vuelven a insertar en la corrida siguiente del cron porque la condición sigue siendo cierta. Se leería como que el borrado no anda. La limpieza de verdad ya existe: el barrido a los 60 días.
+
+**El descarte de un PENDIENTE no va a la base, va a `localStorage`** (`utils/dismissedPending.ts`). Una alerta de "Te esperan" no existe como fila (D-032): guardar su descarte sería guardar un pendiente resuelto a mano, que es justo lo que esa decisión evita. Y no cambia nada del mundo —el partido sigue sin cerrarse—, así que no merece viajar.
+
+**Solo se descarta lo VENCIDO**: "podés valorar" y "partido sin cerrar", que miran al pasado y no se van solas. Lo que mira al futuro —te falta responder, faltan jugadores, faltan los equipos— **no se puede descartar**: se deriva del estado y volvería en el próximo render. La lista está en `isDismissablePending()`.
+
+**Se borra el grupo entero.** La fila de "Novedades" colapsa todos los avisos del mismo partido (`groupByTarget`); sacar solo la cabeza haría aparecer una novedad vieja en su lugar.
+
+**El swipe está escrito a mano** (`components/ui/SwipeToDismiss.tsx`), con Pointer Events y un `transform`. El proyecto no tiene librería de gestos —el único arrastre es el de la cancha, con `@dnd-kit`— y traer una entera para un swipe de una sola pantalla no se paga. Dos detalles que no lo son: el **eje se decide a los 8 px** y recién ahí se captura el puntero (capturándolo en el `down`, el cajón deja de scrollear con el dedo), y **un arrastre no es un click**. El botón "×" del hover tampoco es adorno: sin él, eliminar sería una función solo para dedos.
+
+### La cancha: menos de 6 por equipo son DOS líneas
+
+`generateFormations` armaba siempre tres filas, así que un fútbol 5 se paraba `1-1-2`. En una cancha de cinco no hay tres líneas: se juega **2-2, 3-1 o 1-3**. `linesFor(size)` es el único lugar que lo decide, y de ahí salen el selector, el default y la validación.
+
+**Eso también migra los partidos viejos, sin SQL.** `fitFormation` ahora exige que la formación guardada tenga la cantidad de líneas del tamaño actual, además de sumar. Un `1-1-2` guardado deja de encajar y el partido se redibuja en dos líneas solo.
+
+**La formación sale del plantel** (`squadFormation`): cuenta las posiciones declaradas y las escala al tamaño del equipo. Antes el default era `generateFormations()[0]`, o sea el primero alfabético: **`1-1-3`**, un defensor y tres delanteros. Se calcula sobre **todos los confirmados** y no por equipo, porque quién va a cada equipo se decide después y las dos pantallas que dibujan la cancha —el tablero y la previa del detalle— tienen que llegar a la misma formación para que los `slot_index` coincidan.
+
+**Dónde se para cada uno es un solo `sort`**: primero la posición declarada, y a igualdad sube el que más goles y puntuación tiene (`orderByDepth`). De ahí sale sola la regla que se pedía: en un fútbol 5 parado 2-2 con tres defensores, los dos de menos goles y puntos se quedan atrás y el tercero pasa arriba. **No hay ninguna rama especial para ese caso** — y si el plantel da 3-1, los tres se quedan atrás, que es lo que declararon.
+
+`placeByDepth` lo usan los dos caminos: el reparto al azar de `autoAssign` y el balanceado de `teamBalance`. En el balanceado reemplazó a una matriz de "roles cercanos" que, en una formación de dos líneas —que no tiene mediocampo—, mandaba **al fondo a todos los mediocampistas**.
+
+**Fuera de alcance**: deshacer un borrado, preferencias por tipo de aviso (sigue igual que en D-036), y métricas de entrega del push.
