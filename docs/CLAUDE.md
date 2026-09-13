@@ -20,53 +20,84 @@ Este sistema de documentación está diseñado para funcionar con **carga de con
 
 - PlayOS tiene ~10.000 líneas de código y ~2.500 líneas de documentación. Cargar todo en cada tarea desperdicia contexto y degrada la calidad de las respuestas.
 - Con carga selectiva, Claude trabaja con contexto denso y relevante en vez de ruido.
-- La documentación está particionada por función: saber *qué existe* (mvp), *cómo está construido* (architecture), *qué datos hay* (data-model), *cómo fluyen las cosas* (workflows), *qué no se debe cambiar* (decisions). Cada archivo se sostiene por sí solo.
+- La documentación está particionada por función: saber _qué existe_ (mvp), _cómo está construido_ (architecture), _qué datos hay_ (data-model), _cómo fluyen las cosas_ (workflows), _qué no se debe cambiar_ (decisions). Cada archivo se sostiene por sí solo.
 
 **Regla para Claude**: si estás por leer un archivo y no podés justificar por qué lo necesitás para la tarea actual, no lo cargues.
 
 ---
 
+## Norte de producto actual
+
+PlayOS está en Capa 1 (Organización) y la prioridad es validarla más allá del grupo fundador. Las dos métricas que importan son:
+
+1. **Grupos activos**: eventos distintos con partido en los últimos 30 días. Hoy: 1. Objetivo: 5.
+2. **Retención semanal**: % de miembros de un evento que confirman asistencia cada semana. Objetivo: >75%.
+
+Toda feature nueva debe pasar este filtro:
+
+- ¿Ayuda a que un grupo nuevo adopte PlayOS? → prioridad alta.
+- ¿Hace visible algo que hoy es invisible? → prioridad alta.
+- ¿Agrega profundidad para usuarios existentes? → prioridad media.
+- ¿Requiere masa crítica que no tenemos? → esperar.
+
+Ver `docs/growth-plan.md` para el plan completo y la priorización.
+
+---
+
 ## Estructura de documentación
 
-| Archivo | Qué contiene | Cuándo leerlo |
-|---|---|---|
-| `docs/mvp.md` | Funcionalidades implementadas | Cuando necesitás saber si algo existe o no |
-| `docs/architecture.md` | Stack, estructura del proyecto, patrones | Cuando vas a tocar estructura, agregar archivos, o entender cómo se conectan las piezas |
-| `docs/data-model.md` | Tablas, campos, tipos, relaciones | Cuando vas a hacer queries, modificar schema, o tocar datos |
-| `docs/workflows.md` | Flujos paso a paso con tablas y funciones | Cuando vas a modificar un flujo existente o entender side-effects |
-| `docs/decisions.md` | Decisiones de diseño tomadas | Antes de proponer cambios de arquitectura — verificá que no esté ya decidido |
-| `docs/domain-model.md` | Modelo conceptual del dominio | Solo si necesitás entender la visión a largo plazo (no es el estado actual) |
-| `docs/principles.md` | Principios de producto | Solo para decisiones de producto de alto nivel |
-| `docs/product.md` | Descripción del producto y usuarios | Solo si necesitás contexto del "por qué" del producto |
-| `docs/glossary.md` | Definiciones de términos | Si un término es ambiguo |
+| Archivo                | Qué contiene                              | Cuándo leerlo                                                                           |
+| ---------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| `docs/mvp.md`          | Funcionalidades implementadas             | Cuando necesitás saber si algo existe o no                                              |
+| `docs/architecture.md` | Stack, estructura del proyecto, patrones  | Cuando vas a tocar estructura, agregar archivos, o entender cómo se conectan las piezas |
+| `docs/data-model.md`   | Tablas, campos, tipos, relaciones         | Cuando vas a hacer queries, modificar schema, o tocar datos                             |
+| `docs/workflows.md`    | Flujos paso a paso con tablas y funciones | Cuando vas a modificar un flujo existente o entender side-effects                       |
+| `docs/decisions.md`    | Decisiones de diseño tomadas              | Antes de proponer cambios de arquitectura — verificá que no esté ya decidido            |
+| `docs/domain-model.md` | Modelo conceptual del dominio             | Solo si necesitás entender la visión a largo plazo (no es el estado actual)             |
+| `docs/principles.md`   | Principios de producto                    | Solo para decisiones de producto de alto nivel                                          |
+| `docs/product.md`      | Descripción del producto y usuarios       | Solo si necesitás contexto del "por qué" del producto                                   |
+| `docs/glossary.md`     | Definiciones de términos                  | Si un término es ambiguo                                                                |
+| `docs/growth-plan.md`  | Plan de crecimiento, fases, prioridades   | Antes de proponer features nuevas — verificá que esté alineado                          |
 
 ---
 
 ## Guía por tipo de tarea
 
 ### "Quiero agregar una feature nueva"
-1. Leé `docs/mvp.md` para confirmar que no existe ya.
-2. Leé `docs/decisions.md` para verificar si hay una decisión relevante.
-3. Leé `docs/architecture.md` para entender dónde va el código.
-4. Si toca datos, leé `docs/data-model.md`.
+
+1. Leé `docs/growth-plan.md` para verificar que esté alineada con la priorización actual.
+2. Leé `docs/mvp.md` para confirmar que no existe ya.
+3. Leé `docs/decisions.md` para verificar si hay una decisión relevante.
+4. Leé `docs/architecture.md` para entender dónde va el código.
+5. Si toca datos, leé `docs/data-model.md`.
 
 ### "Quiero modificar un flujo existente"
+
 1. Leé `docs/workflows.md` para el flujo específico.
 2. Leé `docs/data-model.md` si toca tablas.
 3. Leé `docs/decisions.md` si el cambio afecta una decisión tomada.
 
 ### "Quiero corregir un bug"
+
 1. Leé `docs/architecture.md` para ubicar el archivo.
 2. Si es de datos, leé `docs/data-model.md`.
 3. Si es de flujo, leé `docs/workflows.md`.
 
 ### "Quiero refactorizar"
+
 1. Leé `docs/architecture.md` completo.
 2. Leé `docs/decisions.md` para no revertir decisiones intencionales.
 
 ### "Quiero entender el producto"
+
 1. Leé `docs/product.md` y `docs/principles.md`.
 2. Después `docs/mvp.md` para ver qué hay implementado.
+
+### "Quiero trabajar en crecimiento o adquisición"
+
+1. Leé `docs/growth-plan.md` para la priorización actual.
+2. Leé `docs/mvp.md` para ver qué existe.
+3. Leé `docs/product.md` si necesitás contexto del usuario.
 
 ---
 
@@ -75,7 +106,7 @@ Este sistema de documentación está diseñado para funcionar con **carga de con
 ### Archivos más críticos (por complejidad y tráfico de cambios)
 
 ```
-src/pages/match/MatchDetailPage.tsx    — 1800 líneas, la página más compleja
+src/pages/match/MatchDetailPage.tsx    — ~1070 líneas, contenedor + lógica (secciones en components/match/detail/)
 src/pages/match/CreateMatchPage.tsx    — creación con auto-invitación
 src/pages/match/FinalizeMatchPage.tsx  — cierre, ratings, próximo partido
 src/pages/match/LiveMatchPage.tsx      — partido en vivo con realtime
@@ -172,7 +203,7 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 - Para cambios simples y obvios: hacelo simple, no sobre-diseñes.
 - Para cambios no triviales: pausá y preguntate "¿hay una forma más limpia?".
 - Si un fix se siente hacky, buscá la solución elegante. Pero no refactorées medio proyecto para arreglar un bug.
-- MatchDetailPage ya tiene 1800 líneas — cualquier cambio ahí debe ser quirúrgico.
+- MatchDetailPage ya tiene ~1070 líneas — cualquier cambio ahí debe ser quirúrgico.
 
 ### 4. Aprendizaje continuo
 
@@ -220,3 +251,7 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 26. **Un aviso se OCULTA (`dismissed_at`), nunca se borra**: la fila es la que tiene tomado el índice de "una sola vez" y evita que el aviso vuelva a la hora. Decisión D-037.
 27. **Un pendiente solo se descarta si está VENCIDO**, y el descarte va a `localStorage`, no a la base: guardarlo como fila sería romper D-032. Decisión D-037.
 28. **Cuántas líneas tiene una formación lo decide `linesFor()`**, y menos de 6 por equipo son dos. Dónde se para cada uno lo decide `placeByDepth()` — posición declarada, y a igualdad manda goles + puntuación. Decisión D-037.
+29. **Cada feature nueva necesita un "momento compartible"**: si no genera algo que el usuario pueda mostrar o compartir, preguntar si realmente vale la pena. Decisión D-038.
+30. **La Home es un hub, no una lista**: priorizar contexto y actividad sobre navegación plana. Decisión D-039.
+31. **Nadie queda afuera sin contexto**: si el sistema excluye a alguien (waitlist, rechazo, no seleccionado), SIEMPRE mostrar qué pasó, por qué, y qué puede hacer. Nunca en silencio. Decisión D-040.
+32. **El reemplazo es invitación, no chat**: buscar reemplazo usa invitaciones dirigidas con contexto completo (zona + posición). La comunicación posterior va por WhatsApp (deeplink). No construir mensajería interna. Decisión D-041.

@@ -8,7 +8,18 @@
       "Bash(npx tsc *)",
       "PowerShell(npx tsc --noEmit 2>&1)",
       "PowerShell(npm install @fontsource-variable/archivo @fontsource/ibm-plex-mono 2>&1)",
-      "PowerShell(npx tsc -b 2>&1)"
+      "PowerShell(npx tsc -b 2>&1)",
+      "PowerShell(npx tsc --noEmit -p tsconfig.app.json)",
+      "PowerShell(npm run lint 2>&1)",
+      "PowerShell($s = \"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\e16e46a3-66f1-43c4-bdc6-9c27e1f44612\\\\scratchpad\"; npx esbuild \"$s\\\\check-formations.ts\" --bundle --platform=node --format=esm --alias:@=./src --outfile=\"$s\\\\check.mjs\" --log-level=error; if \\($?\\) { node \"$s\\\\check.mjs\" })",
+      "PowerShell($s = \"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\e16e46a3-66f1-43c4-bdc6-9c27e1f44612\\\\scratchpad\"; npx esbuild \"$s\\\\check-formations.ts\" --bundle --platform=node --format=esm --alias:@=./src --outfile=\"$s\\\\check.mjs\" --log-level=error; if \\($?\\) { node \"$s\\\\check.mjs\" 2>&1 | Select-String -Pattern \"FAIL|plantel|->\" })",
+      "PowerShell(npm run build 2>&1)",
+      "PowerShell(git -C d:\\\\playos-mvp status --short)",
+      "PowerShell(git -C d:\\\\playos-mvp diff --stat)",
+      "PowerShell($s = \"C:\\\\Users\\\\NMiguenz\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--playos-mvp\\\\e16e46a3-66f1-43c4-bdc6-9c27e1f44612\\\\scratchpad\"; npx esbuild \"$s\\\\check-formations.ts\" --bundle --platform=node --format=esm --alias:@=./src --outfile=\"$s\\\\check.mjs\" --log-level=error; if \\($?\\) { node \"$s\\\\check.mjs\" | Select-String -Pattern \"FAIL\" -SimpleMatch; Write-Output \"--- fin \\(sin lineas arriba = todo OK\\) ---\" })",
+      "PowerShell(git -C d:\\\\playos-mvp diff .claude/settings.local.json)",
+      "PowerShell(git -C d:\\\\playos-mvp log --oneline -3)",
+      "PowerShell(git -C d:\\\\playos-mvp status -sb)"
     ]
   }
 }
