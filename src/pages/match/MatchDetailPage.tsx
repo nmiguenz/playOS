@@ -16,6 +16,7 @@ import { confirmAttendance } from '@/utils/attendanceActions'
 import { matchPointsBreakdown, topScorerUserIds } from '@/utils/points'
 import { loadEventInsights, type EventInsights } from '@/utils/eventInsights'
 import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
+import { attendanceRanking, type AttendanceRank } from '@/utils/attendanceRank'
 import { Spinner } from '@/components/ui/Spinner'
 import {
   rateableParticipants, ratingsRevealed, averageByPlayer, computeMvps, topScorers, votersCount,
@@ -100,6 +101,11 @@ export function MatchDetailPage() {
 
   // Attendance
   const [responding, setResponding] = useState(false)
+  // Tu respuesta cambió tu situación, y lo que la explica (tu puesto, por qué
+  // entrás o esperás) está más abajo en la página. Sin esto el cambio pasa
+  // desapercibido: el botón desaparece y nada más se mueve.
+  const [statusFlash, setStatusFlash] = useState(false)
+  const myStatusRef = useRef<HTMLDivElement>(null)
 
   // Cancellation
   const [cancelling, setCancelling] = useState(false)
@@ -272,6 +278,17 @@ export function MatchDetailPage() {
     wasFullRef.current = full
   }, [participants, match, session?.user.id, isEventAdmin])
 
+  // Traer a la vista la tarjeta de tu situación y resaltarla un momento.
+  // Va en efecto y no en el handler porque cuando el handler termina el bloque
+  // de "Voy / No voy" todavía no se desmontó: la tarjeta está en una posición
+  // que no es la que va a quedar, y el scroll caería en cualquier lado.
+  useEffect(() => {
+    if (!statusFlash) return
+    myStatusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const t = window.setTimeout(() => setStatusFlash(false), 1600)
+    return () => window.clearTimeout(t)
+  }, [statusFlash])
+
   async function handleStartMatch() {
     if (!match) return
     await supabase
@@ -334,6 +351,9 @@ export function MatchDetailPage() {
 
     await fetchParticipants()
     setResponding(false)
+    // Solo cuando respondiste vos: el admin que confirma a otro no tiene
+    // ninguna situación propia que mirar.
+    if (participant?.user_id && participant.user_id === session?.user.id) setStatusFlash(true)
   }
 
   async function handleAddGuest() {
@@ -707,6 +727,7 @@ export function MatchDetailPage() {
         summary={teamBalanceSummary(teamA, teamB)}
         teamAName={teamName('A', match)}
         teamBName={teamName('B', match)}
+        bibs={bibs}
         composition={{ a: compFor('A'), b: compFor('B') }}
         note={teamsLocked
           ? 'Equipos confirmados por un admin. Calculado con valoración, puntos, goles, resultados y asistencia del evento.'
@@ -763,6 +784,20 @@ export function MatchDetailPage() {
 
   // Puesto en la lista de espera del usuario actual (por prioridad de asistencia)
   const priorityOf = (uid: string | null | undefined) => attendanceScore[uid ?? ''] ?? NEUTRAL_ATTENDANCE
+
+  // El mismo número de prioridad, contado como puesto. Se calcula sobre los
+  // miembros activos del evento y no sobre los convocados a este partido:
+  // "puesto 3 de 26" habla de tu lugar en el grupo, que es lo que decide si
+  // entrás. En partido suelto (sin evento) no hay grupo contra el cual rankear.
+  //
+  // Sin historial no hay ranking: si el evento todavía no jugó nada, todos
+  // están en el valor neutro y decirles "puesto 1 de 26" a los 26 es mentirles.
+  const hasAttendanceHistory = Object.keys(attendanceScore).length > 0
+  const attendanceRank = match.event_id && hasAttendanceHistory
+    ? attendanceRanking(eventMembers.map(m => m.user_id), attendanceScore)
+    : {}
+  const rankOf = (uid: string | null | undefined) => (uid ? attendanceRank[uid] ?? null : null)
+  const myRank = rankOf(session?.user.id)
   const myWaitlistPos = (() => {
     if (myParticipant?.attendance_status !== 'waitlist') return null
     const waitlisted = participants
@@ -919,6 +954,7 @@ export function MatchDetailPage() {
             data={{
               finalA, finalB, scorers, topScorerLines, mvps, goals, pointsRows,
               teamARatings, teamBRatings, eligible, votedCount, revealed,
+              quorumPct: match.mvp_quorum_pct ?? 50,
               iAmEligibleVoter, votingOpen, iHaveVoted,
             }}
             onOpenVoting={() => setShowVoting(true)}
@@ -995,12 +1031,23 @@ export function MatchDetailPage() {
 
         {/* Tu situación en este partido, en una línea */}
         {isOpen && myParticipant && !isOrganizer && (
-          <div className={`rounded-card border p-3 text-xs leading-relaxed ${
-            myConfirmed ? 'border-accent/30 bg-accent/8 text-fg'
-            : myParticipant.attendance_status === 'declined' ? 'border-border bg-surface text-fg-muted'
-            : 'border-attention/30 bg-attention/8 text-fg'
-          }`}>
-            {myConfirmed && <><b className="text-accent">Vas.</b> Ya tenés tu lugar en este partido.</>}
+          <div
+            ref={myStatusRef}
+            aria-live="polite"
+            className={`rounded-card border p-3 text-xs leading-relaxed transition-all duration-300 ${
+              statusFlash ? 'ring-2 ring-accent' : 'ring-0 ring-transparent'
+            } ${
+              myConfirmed ? 'border-accent/30 bg-accent/8 text-fg'
+              : myParticipant.attendance_status === 'declined' ? 'border-border bg-surface text-fg-muted'
+              : 'border-attention/30 bg-attention/8 text-fg'
+            }`}
+          >
+            {myConfirmed && (
+              <>
+                <b className="text-accent">Vas.</b> Ya tenés tu lugar en este partido.
+                {myRank && <RankLine rank={myRank} />}
+              </>
+            )}
             {myParticipant.attendance_status === 'invited' && (
               cutoffPassed
                 ? <><b className="text-attention">Te falta responder.</b> Cerró el plazo: si no decís que vas, liberás tu lugar.</>
@@ -1012,7 +1059,9 @@ export function MatchDetailPage() {
                 {myWaitlistPos != null
                   ? `Entrás si se liberan ${myWaitlistPos} lugar${myWaitlistPos > 1 ? 'es' : ''}: cuando alguien baja, sube el de mayor prioridad. `
                   : 'Entrás si se libera un lugar. '}
-                {!cutoffPassed && `Los que no responden ${cutoffHours} h antes liberan el suyo.`}
+                {!cutoffPassed && `Los que no responden ${cutoffHours} h antes liberan el suyo. `}
+                Entran los que vinieron más.
+                {myRank && <RankLine rank={myRank} />}
               </>
             )}
             {myParticipant.attendance_status === 'declined' && 'Dijiste que no vas a este partido.'}
@@ -1043,7 +1092,7 @@ export function MatchDetailPage() {
             isFull={isFull}
             responding={responding}
             cutoffHours={cutoffHours}
-            priorityOf={priorityOf}
+            rankOf={rankOf}
             globalRating={playerRatings}
             matchRating={ratings}
             ratingsRevealed={revealed}
@@ -1169,5 +1218,19 @@ export function MatchDetailPage() {
         )}
       </Sheet>
     </div>
+  )
+}
+
+/**
+ * Tu asistencia y tu puesto, en la tarjeta de situación.
+ *
+ * Es la traducción del número que decide la convocatoria: sin esto, el jugador
+ * ve que entró o que quedó en espera pero nunca por qué.
+ */
+function RankLine({ rank }: { rank: AttendanceRank }) {
+  return (
+    <span className="tabular block mt-1 text-fg-muted">
+      Tu asistencia: {rank.pct}% · puesto {rank.rank} de {rank.total}
+    </span>
   )
 }

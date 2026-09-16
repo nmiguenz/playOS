@@ -27,6 +27,19 @@ export function ratingsRevealed(rows: RatingRow[], eligible: number, quorumPct =
 }
 
 /**
+ * Cuántos votos faltan para que se revele la figura. 0 = ya está revelada.
+ *
+ * Se deriva del mismo `>` estricto que `ratingsRevealed` y no de una cuenta
+ * aparte: con la mitad justa NO alcanza, así que el primer voto que revela es
+ * el que pasa el quórum, no el que lo iguala.
+ */
+export function votesToReveal(votedCount: number, eligible: number, quorumPct = 50): number {
+  if (eligible <= 0) return 0
+  const needed = Math.floor((eligible * quorumPct) / 100) + 1
+  return Math.max(0, needed - votedCount)
+}
+
+/**
  * Cuántos confirmados hacen falta para que el partido se juegue.
  *
  * `min_players` en null significa "el 80% de los cupos", que era la regla fija

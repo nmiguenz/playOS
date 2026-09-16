@@ -3,6 +3,7 @@ import { AttendanceInfoButton } from '@/components/match/AttendanceInfoModal'
 import { teamName } from '@/utils/formations'
 import { participantFullName, participantInitials, participantPhoto } from '@/utils/participants'
 import { formatPosition } from '@/utils/formatters'
+import type { AttendanceRank } from '@/utils/attendanceRank'
 import type { MatchParticipantWithUser, MatchWithDetails } from '@/types/app.types'
 
 // El estado usa la misma palabra que el botón: se dice "Voy", así que el estado
@@ -34,8 +35,12 @@ interface Props {
   isFull: boolean
   responding: boolean
   cutoffHours: number
-  /** Prioridad de convocatoria, solo relevante en partidos de evento abiertos. */
-  priorityOf: (uid: string | null | undefined) => number
+  /**
+   * Puesto en el ranking de asistencia del evento, que es lo que define la
+   * convocatoria. Solo relevante en partidos de evento abiertos; `null` cuando
+   * el jugador no está en el ranking (invitado sin cuenta, partido suelto).
+   */
+  rankOf: (uid: string | null | undefined) => AttendanceRank | null
   /** Valoración global del jugador (la que ven los no-admins). */
   globalRating: Record<string, number>
   /** Valoración de este partido, si ya se reveló. */
@@ -46,7 +51,7 @@ interface Props {
 
 export function MatchRoster({
   match, participants, open, onToggle, isAdmin, isOpenMatch, isFull,
-  responding, cutoffHours, priorityOf, globalRating, matchRating, ratingsRevealed, onAct,
+  responding, cutoffHours, rankOf, globalRating, matchRating, ratingsRevealed, onAct,
 }: Props) {
   return (
     <section>
@@ -68,7 +73,7 @@ export function MatchRoster({
         <div className="rounded-card border border-border bg-surface overflow-hidden">
           {participants.map(p => {
             const photo = participantPhoto(p)
-            const showPriority = isOpenMatch && match.event_id && p.user_id && !p.data_removed
+            const rank = isOpenMatch && match.event_id && !p.data_removed ? rankOf(p.user_id) : null
             return (
               <div key={p.id} className="flex items-center gap-3 px-3 py-2.5 border-b border-border last:border-0">
                 <span className="h-9 w-9 rounded-full overflow-hidden bg-surface-2 border border-border grid place-items-center shrink-0">
@@ -85,8 +90,8 @@ export function MatchRoster({
                       : (
                         <>
                           {formatPosition(p.users.general_position)}
-                          {showPriority && (
-                            <span className="tabular"> · prioridad {priorityOf(p.user_id).toFixed(2)}</span>
+                          {rank && (
+                            <span className="tabular"> · puesto {rank.rank} de {rank.total}</span>
                           )}
                         </>
                       )}

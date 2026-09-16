@@ -10,7 +10,7 @@ import { bibPair } from '@/utils/bibs'
 import { Bib } from '@/components/ui/Bib'
 import { participantFullName, participantInitials, participantPhoto } from '@/utils/participants'
 import type { PointsBreakdown } from '@/utils/points'
-import type { ScorerLine } from '@/utils/matchStats'
+import { votesToReveal, type ScorerLine } from '@/utils/matchStats'
 import type { MatchParticipantWithUser, MatchWithDetails } from '@/types/app.types'
 import type { Database } from '@/types/database.types'
 
@@ -29,6 +29,8 @@ export interface MatchResultData {
   /** Votantes habilitados y cuántos votaron: el MVP se revela pasado el 50%. */
   eligible: number
   votedCount: number
+  /** Quórum del partido, el mismo con el que se calcula `revealed`. */
+  quorumPct: number
   revealed: boolean
   iAmEligibleVoter: boolean
   votingOpen: boolean
@@ -45,9 +47,14 @@ interface Props {
 export function MatchResult({ match, data, onOpenVoting }: Props) {
   const {
     finalA, finalB, scorers, topScorerLines, mvps, goals, pointsRows,
-    teamARatings, teamBRatings, eligible, votedCount, revealed,
+    teamARatings, teamBRatings, eligible, votedCount, quorumPct, revealed,
     iAmEligibleVoter, votingOpen, iHaveVoted,
   } = data
+
+  // Cuántos votos faltan para revelar. Sale de matchStats y no de una cuenta
+  // acá: es la misma regla que decide `revealed`, así que no puede prometer un
+  // número que después no revele nada.
+  const missingVotes = votesToReveal(votedCount, eligible, quorumPct)
 
   const nameA = teamName('A', match)
   const nameB = teamName('B', match)
@@ -115,7 +122,7 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
                 {/* Cerrada la votación ya no se revela nunca: prometerlo igual
                     deja al partido esperando algo que no va a pasar. */}
                 {votingOpen
-                  ? 'Se revela cuando vote más de la mitad.'
+                  ? `Falta${missingVotes === 1 ? '' : 'n'} ${missingVotes} voto${missingVotes === 1 ? '' : 's'} para revelar la figura.`
                   : votedCount === 0
                     ? 'Nadie votó este partido.'
                     : 'La votación cerró sin llegar a la mitad.'}
@@ -210,7 +217,7 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
           <div className="rounded-card border border-border bg-surface p-4 text-center">
             <p className="text-sm text-fg">
               {votingOpen
-                ? 'Las valoraciones se muestran cuando vote más de la mitad.'
+                ? `Falta${missingVotes === 1 ? '' : 'n'} ${missingVotes} voto${missingVotes === 1 ? '' : 's'} para que se muestren las valoraciones.`
                 : votedCount === 0
                   ? 'Este partido quedó sin valoraciones.'
                   : 'La votación cerró sin llegar a la mitad, así que no se muestran.'}
