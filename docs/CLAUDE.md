@@ -124,6 +124,8 @@ src/utils/points.ts        — cálculo de puntos (DUPLICADO con SQL)
 src/utils/matchStats.ts    — MVP, ratings, goleadores
 src/utils/eventInsights.ts — stats agregadas del evento para "La previa"
 src/utils/attendance.ts    — asistencia ajustada Bayesiana
+src/utils/attendanceRank.ts — esa misma asistencia contada como puesto ("3 de 26")
+src/utils/shareCard.ts     — la card compartible: SVG → canvas → PNG (ver D-042)
 src/utils/overlap.ts       — detección de solapamiento temporal
 src/utils/participants.ts  — helpers de nombres, fotos, iniciales
 src/utils/formatters.ts    — formato de fechas/tiempos en español
@@ -255,3 +257,5 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 30. **La Home es un hub, no una lista**: priorizar contexto y actividad sobre navegación plana. Decisión D-039.
 31. **Nadie queda afuera sin contexto**: si el sistema excluye a alguien (waitlist, rechazo, no seleccionado), SIEMPRE mostrar qué pasó, por qué, y qué puede hacer. Nunca en silencio. Decisión D-040.
 32. **El reemplazo es invitación, no chat**: buscar reemplazo usa invitaciones dirigidas con contexto completo (zona + posición). La comunicación posterior va por WhatsApp (deeplink). No construir mensajería interna. Decisión D-041.
+33. **La card compartible no lleva librería**: se dibuja como SVG y se rasteriza en canvas. La foto va en el canvas ANTES del SVG y las fuentes van embebidas adentro del SVG — un SVG rasterizado no tiene acceso a red ni al CSS de la página. Decisión D-042.
+34. **Nada que salga de la app lleva a un jugador con `data_removed`**: se filtra al armar los datos, no en la vista. Decisión D-042.

@@ -35,6 +35,8 @@ import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
 import { PlayerVoting } from '@/components/match/PlayerVoting'
 import { WinnerPhoto } from '@/components/match/WinnerPhoto'
+import { ShareCard } from '@/components/match/ShareCard'
+import type { ShareCardData } from '@/utils/shareCard'
 import type { TeamRatingEntry } from '@/components/match/TeamRatings'
 import type { MatchWithDetails, MatchParticipantWithUser } from '@/types/app.types'
 import type { Database } from '@/types/database.types'
@@ -876,6 +878,37 @@ export function MatchDetailPage() {
     ? confirmedRegistered.filter(p => p.team === 'B' && avgByPlayer[p.user_id!]).map(toEntry).sort((a, b) => b.avg - a.avg)
     : []
 
+  // Los datos de la card compartible. Se arma acá porque todo esto ya está
+  // calculado para la pantalla y la card no tiene que volver a pedirlo.
+  //
+  // El que pidió que le borren los datos NO aparece: adentro de la app su fila
+  // dice "Datos eliminados por el jugador", pero esta imagen sale hacia una
+  // story y ahí no hay forma de desdecirse.
+  const shareable = (p: MatchParticipantWithUser | null) => !!p && !p.data_removed
+  const shareData: ShareCardData = {
+    scoreA: finalA,
+    scoreB: finalB,
+    teamAName: teamName('A', match),
+    teamBName: teamName('B', match),
+    bibAColor: bibs.a.color,
+    bibBColor: bibs.b.color,
+    winner: match.winning_team,
+    dateLabel: formatMatchDate(match.match_date),
+    timeLabel: formatTime(match.start_time),
+    venue: match.location_name,
+    eventName,
+    mvps: mvps
+      .filter(m => shareable(m.participant))
+      .map(m => ({ name: participantShortName(m.participant), detail: m.avg.toFixed(1) })),
+    scorers: topScorerLines
+      .filter(s => shareable(s.participant))
+      .map(s => ({
+        name: participantShortName(s.participant!),
+        detail: `${s.count} ${s.count === 1 ? 'gol' : 'goles'}`,
+      })),
+    photoUrl: match.winner_photo_url,
+  }
+
   return (
     <div className="min-h-screen bg-canvas">
       <PageHeader
@@ -958,6 +991,16 @@ export function MatchDetailPage() {
               iAmEligibleVoter, votingOpen, iHaveVoted,
             }}
             onOpenVoting={() => setShowVoting(true)}
+          />
+        )}
+
+        {/* El partido terminado es lo único que el jugador tiene para mostrar:
+            que se pueda sacar de la app. Ver D-038. */}
+        {isFinished && (
+          <ShareCard
+            data={shareData}
+            filename={`playos-${match.match_date}.png`}
+            shareText={`${teamName('A', match)} ${finalA}-${finalB} ${teamName('B', match)}`}
           />
         )}
 

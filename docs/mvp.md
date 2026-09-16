@@ -56,6 +56,8 @@ Es la página más compleja (1800 líneas). Funcionalidades:
 - **Iniciar partido**: cambia status a `in_progress`, registra `started_at`.
 - **Cancelar partido**: cambia status a `cancelled`.
 - **Post-partido (status finished)**: muestra resultado, duración jugada, goles con timeline, foto del ganador, evolución del score, tabla de ratings por equipo, MVP(s), goleadores, breakdown de puntos por jugador.
+- **Compartir resumen (status finished)**: `ShareCard` genera una card 1080×1920 (formato story) con marcador, pechera y nombre de cada equipo, fecha y cancha, figura, goleadores y la foto del partido si hay. Se muestra en una vista previa 9:16 antes de mandarla y sale por `navigator.share()`, con descarga como alternativa. Sin librerías: SVG rasterizado en canvas (ver D-042).
+- **Contexto de la convocatoria**: la tarjeta de situación propia y la lista de jugadores muestran el puesto en el ranking de asistencia del evento ("puesto 3 de 26", `utils/attendanceRank.ts`), y la sección de votación dice cuántos votos faltan para revelar la figura (`votesToReveal`).
 - **Votación de jugadores**: componente `PlayerVoting` integrado. Solo jugadores registrados y confirmados pueden votar y ser votados. Ventana de 24h post-finalización. Sistema 1-5 estrellas. Debe votar a todos o a ninguno. Puede editar/eliminar votos. Los resultados se revelan solo cuando >50% de elegibles votaron.
 
 ### Partido en vivo (`/matches/:id/live`)

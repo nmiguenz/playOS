@@ -497,3 +497,37 @@ Era dos columnas —local a la izquierda, visitante a la derecha— y en un celu
 `placeByDepth` lo usan los dos caminos: el reparto al azar de `autoAssign` y el balanceado de `teamBalance`. En el balanceado reemplazó a una matriz de "roles cercanos" que, en una formación de dos líneas —que no tiene mediocampo—, mandaba **al fondo a todos los mediocampistas**.
 
 **Fuera de alcance**: deshacer un borrado, preferencias por tipo de aviso (sigue igual que en D-036), y métricas de entrega del push.
+
+---
+
+## D-042: La card compartible se dibuja sola (SVG en canvas), y no lleva a quien pidió que lo borren
+
+### Por qué no hay librería
+
+`html2canvas` y `html-to-image` pesan entre 40 y 200 kB para reimplementar, mal, el layout de un navegador sobre un DOM que después hay que maquetar aparte igual. La card no es una pantalla de la app: es una pieza de 1080×1920 con ocho textos y dos círculos. Se escribe como SVG (`utils/shareCard.ts`), se rasteriza en un canvas y sale PNG. Cero dependencias nuevas.
+
+### Tres cosas que se ven como bugs y no lo son
+
+**La foto NO va adentro del SVG.** Un `<image href="https://…">` dentro de un SVG que se rasteriza en un `<img>` no carga nunca: el SVG queda en modo *secure static*, sin acceso a red, y no hay error — sale el hueco vacío. Por eso la foto se baja aparte y se dibuja en el canvas **antes** de la capa SVG, que la funde con la placa con un gradiente.
+
+**Las fuentes tampoco se heredan.** El SVG rasterizado no ve el CSS del documento: sin `@font-face` embebido, la card sale en la fuente del sistema. Archivo e IBM Plex Mono van en base64 adentro del propio SVG, bajadas recién en el click — no pesan en el bundle porque entran por `?url`, y si fallan la card igual sale.
+
+**Todo se baja con `fetch` → `Blob` → `createImageBitmap`, nunca con `<img crossOrigin>`.** Si el bucket no manda CORS, el `<img>` ensucia el canvas y el error aparece recién en `toBlob()`, al final de todo y sin manera de recuperarse. Con `fetch` el fallo es limpio y temprano: la card sale sin foto.
+
+### El texto se mide a mano
+
+El SVG no corta ni envuelve texto. `measure()` estima el ancho en `0.56em` por carácter **más el `letter-spacing`**, que en los títulos espaciados pesa más que la letra misma. De ahí salen el recorte con elipsis y el ancho del subrayado del ganador. No es exacto y no tiene que serlo: errar por poco sobra un carácter.
+
+El separador del marcador es una barra dibujada y no un guion: a 170px el guion de la mono cae a la altura de la x y queda flotando muy por debajo del centro de los dígitos.
+
+### La card es fija en los dos temas
+
+Usa la placa (`--pos-slab`), que ya es fija a propósito (D-035). La card se mira en Instagram, no adentro de la app: no tiene por qué cambiar según el tema del que la generó.
+
+### Quien pidió que le borren los datos no aparece
+
+`data_removed` se filtra al armar los datos de la card. Adentro de la app su fila dice "Datos eliminados por el jugador"; esta imagen sale hacia una story y ahí no hay forma de desdecirse.
+
+**OJO, esto sigue abierto**: `computeMvps()` y `topScorers()` NO filtran `data_removed`, así que en la pantalla de resultado ese jugador sigue apareciendo con nombre y apellido como figura o goleador. No se arregla acá porque `computeMvps` alimenta `pointsMvpIds` y tocarlo cambia los puntos, que tienen que seguir coincidiendo con el SQL (D-004).
+
+**Fuera de alcance**: QR (necesita un encoder y eso es bundle), y deep link al partido — `/matches/:id` pide sesión, así que el que ve la story choca con un login. La card lleva el dominio hasta que exista la landing pública.
