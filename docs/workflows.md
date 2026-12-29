@@ -11,7 +11,7 @@ Este documento describe los flujos tal como están implementados en el código, 
 
 ### Pasos
 
-1. **Formulario** (`CreateMatchPage`): fecha, hora, duración, ubicación (precargada del evento), cupos, cutoff hours (precargado del evento).
+1. **Formulario** (`CreateMatchPage`): fecha, hora, duración, ubicación (precargada del evento), cupos, cutoff hours (precargado del evento). Una ubicación editada a mano no la vuelve a pisar el evento. Al salir de la dirección, `findPlaceName()` completa el nombre con Google Places; sin resultado va "Cancha de fútbol".
 2. **Validación de overlap**: si "Voy a jugar" está activo, `findConfirmedOverlap()` busca otros partidos confirmados del organizador que se solapen temporalmente. Si hay conflicto → error, no se crea.
 3. **Insert match**: `supabase.from('matches').insert({...})`.
 4. **Auto-participación**: si "Voy a jugar", insert en `match_participants` con `role_in_match: 'both'`, `attendance_status: 'confirmed'`.

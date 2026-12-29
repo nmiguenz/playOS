@@ -33,7 +33,7 @@ Este documento describe **exclusivamente** las funcionalidades implementadas y f
 
 ### Crear partido (`/matches/new`)
 
-- Campos: fecha, hora, duración (15–300 min), ubicación (con autocomplete Mapbox), cupos totales (2–50), horas de espera para invitados (cutoff), evento opcional.
+- Campos: fecha, hora, duración (15–300 min), ubicación (con autocomplete de Google Places; al editar la dirección el nombre de la cancha se busca solo, ver `utils/placeName.ts`), cupos totales (2–50), horas de espera para invitados (cutoff), evento opcional.
 - El organizador elige si va a jugar (checkbox "¿Vas a jugar?").
 - Si se asocia a un evento: precarga ubicación y cutoff del evento, auto-invita a los miembros activos del evento ordenados por **asistencia ajustada (Bayesiana)**. Los top por asistencia quedan como `invited`, el resto como `waitlist`. Si el jugador en la posición del corte empata con otros en %, todos los empatados quedan como `invited`.
 - Validación de overlap: si el organizador va a jugar, bloquea si se solapa con otro partido confirmado.
