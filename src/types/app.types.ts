@@ -8,14 +8,13 @@ export type RoleInMatch = 'player' | 'organizer' | 'both'
 export type EventType = 'single' | 'recurring'
 export type Frequency = 'weekly' | 'biweekly'
 
+/** Lo público de un usuario. Ver `lib/userColumns.ts`. */
 export interface UserProfile {
   id: string
   username: string
   first_name: string
   last_name: string
-  email: string
   profile_photo_url: string | null
-  date_of_birth: string
   city: string
   country: string
   general_position: GeneralPosition

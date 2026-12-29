@@ -444,20 +444,19 @@ export type Database = {
         Relationships: []
       }
     }
-    Views: {
-      users_with_age: {
-        Row: Database['public']['Tables']['users']['Row'] & { age: number }
-        Relationships: []
-      }
-    }
+    Views: Record<string, never>
     Functions: {
       delete_own_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      get_email_by_username: {
-        Args: { p_username: string }
-        Returns: string | null
+      my_private_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: { email: string; date_of_birth: string }[]
+      }
+      my_email_is_taken: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       promote_from_waitlist: {
         Args: { p_match_id: string }

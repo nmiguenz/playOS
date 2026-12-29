@@ -16,9 +16,9 @@ Identidad del jugador. Una fila por usuario registrado.
 | username | string | Único, alfanumérico + `_`, 3-20 chars |
 | first_name | string | |
 | last_name | string | |
-| email | string | |
+| email | string | **Privado** (D-043): solo por `my_private_profile()` |
 | profile_photo_url | string \| null | URL de Supabase Storage |
-| date_of_birth | string | YYYY-MM-DD |
+| date_of_birth | string | YYYY-MM-DD. **Privado** (D-043) |
 | city | string | |
 | country | string | |
 | latitude | number \| null | Geolocalización del usuario |
@@ -30,7 +30,7 @@ Identidad del jugador. Una fila por usuario registrado.
 | display_name | string \| null | Apodo (opcional, se muestra en vez del apellido) |
 | created_at | string | |
 
-**Vista**: `users_with_age` extiende `users` con campo calculado `age`.
+**Lectura**: nunca `users(*)` ni `select('*')`; se usan `USER_COLUMNS` y `WITH_USER` (`src/lib/userColumns.ts`). La vista `users_with_age` quedó sin permisos para el cliente.
 
 ---
 

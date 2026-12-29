@@ -259,3 +259,4 @@ Para fixes simples y obvios (typo, ajuste de estilo, un campo nuevo en un form):
 32. **El reemplazo es invitación, no chat**: buscar reemplazo usa invitaciones dirigidas con contexto completo (zona + posición). La comunicación posterior va por WhatsApp (deeplink). No construir mensajería interna. Decisión D-041.
 33. **La card compartible no lleva librería**: se dibuja como SVG y se rasteriza en canvas. La foto va en el canvas ANTES del SVG y las fuentes van embebidas adentro del SVG — un SVG rasterizado no tiene acceso a red ni al CSS de la página. Decisión D-042.
 34. **Nada que salga de la app lleva a un jugador con `data_removed`**: se filtra al armar los datos, no en la vista. Decisión D-042.
+35. **Nunca `users(*)`**: se pide con `USER_COLUMNS` o `WITH_USER`. Una columna nueva de `users` nace privada; para mostrarla va en esa lista **y** en un GRANT. Decisión D-043.

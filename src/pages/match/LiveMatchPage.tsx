@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { WITH_USER } from '@/lib/userColumns'
 import { useAuthStore } from '@/store/authStore'
 import { ArrowLeft } from 'lucide-react'
 import { LivePitch } from '@/components/match/LivePitch'
@@ -46,7 +47,7 @@ export function LiveMatchPage() {
       const [{ data: matchData }, { data: goalData }, { data: partData }] = await Promise.all([
         supabase.from('matches').select('*').eq('id', id!).single(),
         supabase.from('goals').select('*').eq('match_id', id!).order('created_at', { ascending: true }),
-        supabase.from('match_participants').select('*, users(*)').eq('match_id', id!).eq('attendance_status', 'confirmed'),
+        supabase.from('match_participants').select(WITH_USER).eq('match_id', id!).eq('attendance_status', 'confirmed'),
       ])
 
       if (matchData) {

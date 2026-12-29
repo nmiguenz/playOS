@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { USER_COLUMNS, WITH_USER } from '@/lib/userColumns'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Spinner } from '@/components/ui/Spinner'
@@ -161,7 +162,7 @@ export function EventDetailPage() {
   async function loadMembers() {
     const { data } = await supabase
       .from('event_members')
-      .select('*, users(*)')
+      .select(WITH_USER)
       .eq('event_id', id!)
       .in('status', ['active', 'invited'])
       .order('points', { ascending: false })
@@ -219,7 +220,7 @@ export function EventDetailPage() {
       const q = value.trim()
       const alreadyIn = members.map(m => m.user_id)
       const { data } = await supabase
-        .from('users').select('*')
+        .from('users').select(USER_COLUMNS)
         .or(`username.ilike.%${q}%,first_name.ilike.%${q}%,last_name.ilike.%${q}%`)
         .neq('id', session?.user.id ?? '')
         .limit(10)

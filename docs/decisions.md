@@ -531,3 +531,17 @@ Usa la placa (`--pos-slab`), que ya es fija a propósito (D-035). La card se mir
 **OJO, esto sigue abierto**: `computeMvps()` y `topScorers()` NO filtran `data_removed`, así que en la pantalla de resultado ese jugador sigue apareciendo con nombre y apellido como figura o goleador. No se arregla acá porque `computeMvps` alimenta `pointsMvpIds` y tocarlo cambia los puntos, que tienen que seguir coincidiendo con el SQL (D-004).
 
 **Fuera de alcance**: QR (necesita un encoder y eso es bundle), y deep link al partido — `/matches/:id` pide sesión, así que el que ve la story choca con un login. La card lleva el dominio hasta que exista la landing pública.
+
+---
+
+## D-043: Lo privado de `users` va por GRANT, y el rol de admin lo cuida un trigger
+
+**Decisión**: `email`, `date_of_birth`, `latitude` y `longitude` no tienen permiso de lectura para el cliente. Los propios salen de `my_private_profile()`. La migración es `privacy_and_roles.sql`.
+
+**Por qué GRANT y no una policy**: RLS filtra filas, no columnas. Con `using (true)`, cualquier registrado leía el email de todos.
+
+**La edad ajena ya no se muestra**: publicarla a diario termina revelando el cumpleaños. Solo se ve en la ficha propia.
+
+**Entrar con username pasa por la edge function `login-with-username`**: la RPC anterior le daba el email de cualquier username a quien preguntara, incluso sin sesión.
+
+**El rol de admin lo cuida un trigger y no solo una policy**: una policy de UPDATE no compara la fila vieja con la nueva. Además, el trigger vale aunque en producción exista otra policy permisiva que no esté en el repo. Un admin que se fue y vuelve por su cuenta entra como miembro.

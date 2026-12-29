@@ -136,7 +136,8 @@ No hay realtime para: lista de participantes, cambios de status, chat, notificac
 | RPC | Propósito |
 |---|---|
 | `delete_own_account` | Elimina la cuenta del usuario autenticado |
-| `get_email_by_username` | Busca email por username (para login por username) |
+| `my_private_profile` | Email y fecha de nacimiento propios (ver D-043) |
+| `my_email_is_taken` | Alta con Google: si el email de la sesión ya es de otra cuenta |
 | `promote_from_waitlist` | Promueve jugadores de waitlist a invited (no usado en frontend actual) |
 | `apply_match_points` | Aplica puntos de un partido (no invocada directamente) |
 | `apply_cancel_penalty` | Aplica penalización por cancelación (no invocada directamente) |

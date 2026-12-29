@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { USER_COLUMNS } from '@/lib/userColumns'
 import { useAuthStore } from '@/store/authStore'
 import { completeProfileSchema, type CompleteProfileFormData } from '@/utils/validation'
 import type { UserProfile } from '@/types/app.types'
@@ -43,19 +44,12 @@ export function CompleteProfilePage() {
 
     // Safety net: if Supabase didn't link this Google identity to an existing
     // account, that email may already belong to another user — don't duplicate.
-    const myEmail = session.user.email ?? ''
-    if (myEmail) {
-      const { data: existing } = await supabase
-        .from('users')
-        .select('id')
-        .eq('email', myEmail)
-        .maybeSingle()
-      if (existing && existing.id !== session.user.id) {
-        setFormError('root', { message: 'Ya existe una cuenta con este email. Iniciá sesión con tu contraseña.' })
-        await supabase.auth.signOut()
-        navigate('/login', { replace: true })
-        return
-      }
+    const { data: emailTaken } = await supabase.rpc('my_email_is_taken')
+    if (emailTaken) {
+      setFormError('root', { message: 'Ya existe una cuenta con este email. Iniciá sesión con tu contraseña.' })
+      await supabase.auth.signOut()
+      navigate('/login', { replace: true })
+      return
     }
 
     const { data: inserted, error } = await supabase.from('users').insert({
@@ -69,7 +63,7 @@ export function CompleteProfilePage() {
       country: data.country,
       general_position: data.general_position,
       profile_photo_url: googlePhoto,
-    }).select().single()
+    }).select(USER_COLUMNS).single()
 
     if (error) {
       const code = (error as { code?: string }).code

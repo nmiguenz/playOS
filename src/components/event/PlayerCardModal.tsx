@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { useAuthStore } from '@/store/authStore'
 import type { EventMember } from '@/types/app.types'
 import type { EventStandings, EventSummary } from './types'
 import { PlayerAvatar } from './PlayerAvatar'
@@ -23,7 +24,19 @@ interface Props {
 
 export function PlayerCardModal({ user, eventId, standings, summary, pointsInEvent, onClose }: Props) {
   const navigate = useNavigate()
+  const myId = useAuthStore(s => s.session?.user.id)
   const [series, setSeries] = useState<RatingPoint[] | null>(null)
+  const [age, setAge] = useState<number | null>(null)
+
+  // La fecha de nacimiento es privada: la edad solo sale en la ficha propia.
+  useEffect(() => {
+    if (user.id !== myId) return
+    let cancelled = false
+    supabase.rpc('my_private_profile').then(({ data }) => {
+      if (!cancelled) setAge(ageFromDob(data?.[0]?.date_of_birth))
+    })
+    return () => { cancelled = true }
+  }, [user.id, myId])
 
   useEffect(() => {
     let cancelled = false
@@ -55,7 +68,6 @@ export function PlayerCardModal({ user, eventId, standings, summary, pointsInEve
   const avg = ri && ri.count > 0 ? ri.sum / ri.count : null
   const commitPct = part.invited > 0 ? (part.played / part.invited) * 100 : null
   const goals = summary?.topScorers.find(s => s.user_id === user.id)?.goals ?? 0
-  const age = ageFromDob(user.date_of_birth)
   const nickname = user.display_name && user.display_name !== `${user.first_name} ${user.last_name}`.trim()
     ? user.display_name : null
 

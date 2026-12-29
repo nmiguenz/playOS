@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { WITH_USER } from '@/lib/userColumns'
 import type { MatchParticipantWithUser } from '@/types/app.types'
 import type { Database } from '@/types/database.types'
 
@@ -48,7 +49,7 @@ export function useLiveGoals(matchId: string | null) {
   const loadParticipants = useCallback(async () => {
     if (!matchId) return
     const { data } = await supabase
-      .from('match_participants').select('*, users(*)')
+      .from('match_participants').select(WITH_USER)
       .eq('match_id', matchId).eq('attendance_status', 'confirmed')
     setParticipants((data as unknown as MatchParticipantWithUser[]) ?? [])
   }, [matchId])
