@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { USER_COLUMNS, WITH_USER } from '@/lib/userColumns'
 import { useAuthStore } from '@/store/authStore'
@@ -129,6 +129,9 @@ export function MatchDetailPage() {
   const [myVotes, setMyVotes] = useState<Record<string, number> | null>(null)
   const [goals, setGoals] = useState<Goal[]>([])
   const [showVoting, setShowVoting] = useState(false)
+  // Los avisos de votación llegan con ?votar=1 y abren la votación directo.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const cameToVote = searchParams.has('votar')
 
   // Promedio de asistencia ajustado de partidos anteriores del evento (prioridad invitados/lista de espera)
   const [attendanceScore, setAttendanceScore] = useState<Record<string, number>>({})
@@ -839,6 +842,12 @@ export function MatchDetailPage() {
   const rateableForMe = confirmedRegistered.filter(p => p.user_id !== session?.user.id)
   const iHaveVoted = myVotes != null
   const votedCount = votersCount(ratingsInWindow)
+  // El aviso se puede tocar tarde, o después de haber votado: ahí se ve el partido.
+  const votingFromLink = cameToVote && iAmEligibleVoter && votingOpen && !iHaveVoted && rateableForMe.length > 0
+  const closeVoting = () => {
+    setShowVoting(false)
+    if (cameToVote) setSearchParams({}, { replace: true })
+  }
 
   // Goleador(es) destacados: todos los que igualan el máximo de goles
   const maxGoals = scorers[0]?.count ?? 0
@@ -1247,8 +1256,8 @@ export function MatchDetailPage() {
 
       {/* Player voting modal */}
       <Sheet
-        open={showVoting && session != null}
-        onClose={() => setShowVoting(false)}
+        open={(showVoting || votingFromLink) && session != null}
+        onClose={closeVoting}
         title={iHaveVoted ? 'Editar mis votos' : 'Valorar jugadores'}
       >
         {session && (
@@ -1257,7 +1266,7 @@ export function MatchDetailPage() {
             raterId={session.user.id}
             rateablePlayers={rateableForMe}
             existingVotes={myVotes}
-            onDone={() => setShowVoting(false)}
+            onDone={closeVoting}
             onVoted={refetchRatings}
           />
         )}

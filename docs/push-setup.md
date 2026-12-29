@@ -48,6 +48,9 @@ En el editor SQL, en este orden:
 1. `notifications_v2.sql` — los tres avisos nuevos
 2. `push.sql` — la tabla de suscripciones y el disparador
 3. `push_delivery.sql` — que el aviso salga una vez y salga siempre
+4. `voting_reminders.sql` — avisar para votar: al terminar, a las 12 h y una hora
+   antes del cierre (los dos últimos, solo a quien no votó). Va **después** del
+   frontend: trae un aviso nuevo que el service worker viejo no conoce
 
 ## 6. Decirle a la base a dónde llamar
 

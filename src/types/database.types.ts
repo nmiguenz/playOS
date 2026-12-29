@@ -24,6 +24,7 @@ export type NotificationKind =
   // Recordatorios (los genera el cron)
   | 'reminder_today'
   | 'reminder_cutoff'
+  | 'voting_halfway'
   | 'reminder_voting'
   // Del evento
   | 'event_invited'
@@ -38,6 +39,8 @@ export interface NotificationData {
   from_time?: string
   from_place?: string | null
   missing?: number
+  /** Cuándo cierra la votación (instante ISO). */
+  closes_at?: string
 }
 
 export type Database = {
