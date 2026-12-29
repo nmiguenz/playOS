@@ -76,17 +76,23 @@ self.addEventListener('push', event => {
     event: payload.event,
     points: payload.points,
   })
+  // Un aviso más nuevo que este service worker: la base ya lo manda y acá
+  // todavía no tiene texto.
+  if (!copy) return fallback()
 
-  event.waitUntil(
-    self.registration.showNotification(copy.title, {
-      body: copy.detail ?? undefined,
-      icon: '/pwa-192x192.png',
-      badge: '/pwa-192x192.png',
-      // Los avisos del mismo partido se reemplazan entre sí en vez de apilarse.
-      tag: payload.matchId ?? payload.eventId ?? payload.kind,
-      data: { href: copy.href ?? '/' },
-    }),
-  )
+  // `renotify` no está en los tipos de TypeScript.
+  const options: NotificationOptions & { renotify: boolean } = {
+    body: copy.detail ?? undefined,
+    icon: '/pwa-192x192.png',
+    badge: '/pwa-192x192.png',
+    // Los avisos del mismo partido se reemplazan entre sí en vez de apilarse.
+    tag: payload.matchId ?? payload.eventId ?? payload.kind,
+    // Sin esto el reemplazo es mudo: el recordatorio de votar no sonaría si el
+    // aviso anterior del partido sigue en la bandeja.
+    renotify: true,
+    data: { href: copy.href ?? '/' },
+  }
+  event.waitUntil(self.registration.showNotification(copy.title, options))
 })
 
 /** Tocar el aviso abre la pantalla que le corresponde, reusando la pestaña si ya está. */

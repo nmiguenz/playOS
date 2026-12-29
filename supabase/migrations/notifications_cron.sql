@@ -14,6 +14,9 @@
 -- correrla dos veces no genere un segundo recordatorio. Por eso se puede
 -- ejecutar a mano para probar sin ensuciar nada.
 --
+-- voting_reminders.sql redefine notify_scheduled(): si se corre este, hay que
+-- volver a correr aquel, o el recordatorio de votación sale 6 h antes.
+--
 -- OJO SI SE VUELVE A CORRER ESTE ARCHIVO: el `create or replace function` de
 -- abajo BORRA los `set` que le puso timezone.sql:42. Sin la zona horaria, el
 -- "hoy jugás" vuelve a salir la noche anterior, porque la base arranca en UTC y

@@ -43,6 +43,11 @@ export function shortWhen(date: string, time: string): string {
   return `${format(parseISO(date), 'EEE d MMM', { locale: es })} · ${formatTime(time)}`
 }
 
+/** El detalle del partido con la votación ya abierta. */
+export function voteHref(matchId: string): string {
+  return `/matches/${matchId}?votar=1`
+}
+
 export function notificationCopy(
   kind: NotificationKind,
   data: NotificationData,
@@ -55,6 +60,10 @@ export function notificationCopy(
   // cualquiera en la cabeza.
   const which = [when, where].filter(Boolean).join(' · ') || null
   const toMatch = match ? `/matches/${match.id}` : null
+  const toVote = match ? voteHref(match.id) : null
+  const closes = data.closes_at
+    ? format(parseISO(data.closes_at), "EEEE 'a las' HH:mm", { locale: es })
+    : null
   const toEvent = event ? `/events/${event.id}` : null
 
   switch (kind) {
@@ -102,14 +111,16 @@ export function notificationCopy(
       }
     }
 
-    case 'match_finished':
+    case 'match_finished': {
+      const pts = points != null
+        ? `${points > 0 ? `+${points}` : points} ${Math.abs(points) === 1 ? 'punto' : 'puntos'}`
+        : null
       return {
-        title: points != null
-          ? `Cerró el partido: ${points > 0 ? `+${points}` : points} ${Math.abs(points) === 1 ? 'punto' : 'puntos'}`
-          : 'Cerró el partido',
-        detail: which,
-        href: toMatch,
+        title: 'Terminó el partido: votá a los que jugaron',
+        detail: [pts, which].filter(Boolean).join(' · ') || null,
+        href: toVote,
       }
+    }
 
     case 'you_are_mvp':
       return { title: 'Fuiste la figura del partido', detail: which, href: toMatch }
@@ -156,11 +167,18 @@ export function notificationCopy(
         href: toMatch,
       }
 
+    case 'voting_halfway':
+      return {
+        title: 'Falta tu voto',
+        detail: closes ? `Tenés hasta el ${closes}` : which,
+        href: toVote,
+      }
+
     case 'reminder_voting':
       return {
-        title: 'Última chance de valorar',
-        detail: which,
-        href: toMatch,
+        title: 'Última chance de votar',
+        detail: closes ? `La votación cierra el ${closes}` : which,
+        href: toVote,
       }
 
     case 'event_invited':
@@ -215,7 +233,7 @@ export function pendingCopy(a: PendingAction): { title: string; detail: string |
       return {
         title: 'Podés valorar a los que jugaron',
         detail: shortWhen(a.match.match_date, a.match.start_time),
-        href: `/matches/${a.match.id}`,
+        href: voteHref(a.match.id),
       }
     case 'admin_unclosed':
       return {
