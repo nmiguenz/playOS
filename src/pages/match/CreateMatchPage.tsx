@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { createMatchSchema, type CreateMatchFormData } from '@/utils/validation'
 import { findConfirmedOverlap, overlapMessage } from '@/utils/overlap'
+import { findPlaceName, type LatLng } from '@/utils/placeName'
 import { bibOf } from '@/utils/bibs'
 import { useCondensedHeader } from '@/hooks/useCondensedHeader'
 import { AppBar } from '@/components/layout/AppBar'
@@ -72,6 +73,8 @@ export function CreateMatchPage() {
     location_lng: null,
     place_id: null,
   })
+  // Lo que el usuario editó a mano le gana a lo que hereda del evento.
+  const locationEdited = useRef(false)
 
   const {
     register, handleSubmit, setValue,
@@ -95,16 +98,45 @@ export function CreateMatchPage() {
     setValue('total_slots', n, { shouldValidate: true })
   }
 
+  function editLocation(next: LocationValue) {
+    locationEdited.current = true
+    setLocation(next)
+  }
+
+  /** El nombre de la cancha en la dirección escrita, buscando cerca del evento. */
+  function venueName(address: string) {
+    const ev = events.find(e => e.id === eventId)
+    const near: LatLng | null = ev?.location_lat != null && ev.location_lng != null
+      ? { latitude: ev.location_lat, longitude: ev.location_lng }
+      : null
+    return findPlaceName(address, near)
+  }
+
+  async function fillVenueName() {
+    const address = location.location_address
+    if (location.name_source !== 'pending' || !address.trim()) return
+    const name = await venueName(address)
+    // Mientras Google respondía pudo cambiar la dirección o escribir un nombre.
+    setLocation(prev => prev.name_source === 'pending' && prev.location_address === address
+      ? { ...prev, location_name: name, name_source: undefined }
+      : prev)
+  }
+
+  // Depende del ID y no del objeto `session`: Supabase emite una sesión nueva
+  // cada vez que se vuelve a la app, y con el objeto como dependencia el evento
+  // se volvía a aplicar encima de lo que ya se había editado.
+  const userId = session?.user.id
+
   // Solo los eventos donde el usuario organiza o es admin: elegir un evento
   // auto-invita a todos sus miembros, así que no es para cualquier miembro.
   useEffect(() => {
-    if (!session) return
+    if (!userId) return
     let cancelled = false
     ;(async () => {
       const { data } = await supabase
         .from('event_members')
         .select('role, events(*)')
-        .eq('user_id', session.user.id)
+        .eq('user_id', userId)
         .eq('status', 'active')
         .eq('role', 'admin')
       if (cancelled) return
@@ -120,7 +152,7 @@ export function CreateMatchPage() {
     })()
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session])
+  }, [userId])
 
   // Mantener react-hook-form sincronizado con el estado de ubicación
   useEffect(() => {
@@ -145,7 +177,7 @@ export function CreateMatchPage() {
       const half = ev.default_total_slots / 2
       setPerSide(FORMATS.includes(half) ? half : 0)
     }
-    if (ev.location_name || ev.location_address) {
+    if (!locationEdited.current && (ev.location_name || ev.location_address)) {
       setLocation({
         location_name: ev.location_name ?? '',
         location_address: ev.location_address ?? '',
@@ -194,13 +226,18 @@ export function CreateMatchPage() {
       if (conflict) { setServerError(overlapMessage(conflict)); return }
     }
 
+    // Si tocó "Crear" sin que llegara el nombre de la cancha, se espera acá.
+    const locationName = location.name_source === 'pending'
+      ? await venueName(data.location_address)
+      : data.location_name
+
     const { data: match, error } = await supabase
       .from('matches')
       .insert({
         match_date: data.match_date,
         start_time: data.start_time,
         estimated_duration_minutes: data.estimated_duration_minutes,
-        location_name: data.location_name || null,
+        location_name: locationName || null,
         location_address: data.location_address,
         location_lat: data.location_lat ?? null,
         location_lng: data.location_lng ?? null,
@@ -324,7 +361,7 @@ export function CreateMatchPage() {
         <FormGroup>
           <FormRow icon={<MapPin size={18} />} label="Cancha">
             <div className="mt-1">
-              <LocationAutocomplete value={location} onChange={setLocation} bare />
+              <LocationAutocomplete value={location} onChange={editLocation} onAddressBlur={fillVenueName} bare />
             </div>
             {errors.location_address && <p className={errorClass}>{errors.location_address.message}</p>}
           </FormRow>

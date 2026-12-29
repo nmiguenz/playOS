@@ -12,6 +12,11 @@ export interface LocationValue {
   location_lat: number | null
   location_lng: number | null
   place_id: string | null
+  /**
+   * Solo con `onAddressBlur`. 'pending': la dirección cambió y falta buscarle el
+   * nombre. 'typed': lo escribió el usuario, no se pisa.
+   */
+  name_source?: 'pending' | 'typed'
 }
 
 type LocalSuggestion = { kind: 'local'; id: string; name: string; address: string; lat: number; lng: number }
@@ -28,6 +33,11 @@ interface Props {
    * cada input deja dos títulos encimados.
    */
   bare?: boolean
+  /**
+   * Activa el nombre automático: al editar la dirección el nombre queda
+   * pendiente, y quien usa el componente lo completa cuando se sale del campo.
+   */
+  onAddressBlur?: () => void
 }
 
 // Sanitiza la entrada para usarla dentro de un filtro PostgREST `.or(...)`
@@ -36,13 +46,19 @@ function safeFilterText(q: string): string {
   return q.replace(/[%,()]/g, ' ').trim()
 }
 
-export function LocationAutocomplete({ value, onChange, addressError, nameLabel = 'Nombre del lugar', bare = false }: Props) {
+export function LocationAutocomplete({ value, onChange, addressError, nameLabel = 'Nombre del lugar', bare = false, onAddressBlur }: Props) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   function handleNameChange(name: string) {
-    onChange({ ...value, location_name: name })
+    // Borrar el nombre no es elegir uno: si la dirección cambió, se vuelve a buscar.
+    const cleared = value.location_lat === null && value.location_address ? 'pending' : undefined
+    onChange({
+      ...value,
+      location_name: name,
+      ...(onAddressBlur && { name_source: name.trim() ? 'typed' : cleared }),
+    })
     setSuggestions([])
 
     if (timeout.current) clearTimeout(timeout.current)
@@ -147,7 +163,10 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
 
   function handleAddressChange(address: string) {
     // Si edita la dirección a mano, se pierden las coordenadas/place_id del lugar elegido
-    onChange({ ...value, location_address: address, location_lat: null, location_lng: null, place_id: null })
+    const next = { ...value, location_address: address, location_lat: null, location_lng: null, place_id: null }
+    // El nombre anterior era el de la otra dirección: no puede quedar pegado a esta.
+    const renames = onAddressBlur && value.name_source !== 'typed'
+    onChange(renames ? { ...next, location_name: '', name_source: 'pending' } : next)
   }
 
   return (
@@ -165,7 +184,7 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
             onChange={(e) => handleNameChange(e.target.value)}
             onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
             onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-            placeholder="Club Atlético, Estadio..."
+            placeholder={value.name_source === 'pending' ? 'Se completa con la dirección' : 'Club Atlético, Estadio...'}
             className={`${inputClass} pl-9`}
           />
         </div>
@@ -200,6 +219,7 @@ export function LocationAutocomplete({ value, onChange, addressError, nameLabel 
         <input
           value={value.location_address}
           onChange={(e) => handleAddressChange(e.target.value)}
+          onBlur={onAddressBlur}
           placeholder="Av. Figueroa Alcorta 7597, Buenos Aires"
           className={inputClass}
         />
