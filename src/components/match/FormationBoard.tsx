@@ -7,10 +7,12 @@ import { supabase } from '@/lib/supabase'
 import type { MatchParticipantWithUser } from '@/types/app.types'
 import {
   FOOTBALL_TYPE_LABEL, formationOptions, rowsForTeam,
-  slotPositions, autoAssign, teamSizes, fitFormation,
+  slotPositions, autoAssign, teamSizes, fitFormation, customTeamName,
 } from '@/utils/formations'
 import { participantInitials, participantShortName, participantPhoto } from '@/utils/participants'
 import type { BibPair } from '@/utils/bibs'
+import { Bib } from '@/components/ui/Bib'
+import { LivePitch } from '@/components/match/LivePitch'
 
 const POS_BORDER: Record<string, string> = {
   goalkeeper: 'border-attention',
@@ -47,7 +49,9 @@ interface Props {
   attack?: Record<string, number>
   /** Panel de balance, renderizado con la asignación que se está viendo. */
   renderBalance?: (assign: Assign) => ReactNode
-  onSaved: () => void
+  /** Goles de cada uno, por id de participante. Solo con el partido terminado. */
+  goalsByParticipant?: Record<string, number>
+  onSaved: () => void | Promise<void>
 }
 
 function PlayerChip({ p, editable }: { p: MatchParticipantWithUser; editable: boolean }) {
@@ -72,7 +76,7 @@ function PlayerChip({ p, editable }: { p: MatchParticipantWithUser; editable: bo
         {photo ? (
           <img src={photo} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
         ) : (
-          <span className="text-white text-[11px] font-bold">{participantInitials(p)}</span>
+          <span className="text-fg text-[11px] font-bold">{participantInitials(p)}</span>
         )}
       </div>
       {/* La cancha es verde oscura en los dos temas: acá el texto va siempre claro. */}
@@ -100,7 +104,7 @@ function SlotCell({ id, x, y, children }: { id: string; x: number; y: number; ch
   )
 }
 
-export function FormationBoard({ matchId, confirmed, initialFormationA, initialFormationB, initialTeamAName, initialTeamBName, bibs, canEdit, locked, preview, attack, renderBalance, onSaved }: Props) {
+export function FormationBoard({ matchId, confirmed, initialFormationA, initialFormationB, initialTeamAName, initialTeamBName, bibs, canEdit, locked, preview, attack, renderBalance, goalsByParticipant, onSaved }: Props) {
   const n = confirmed.length
   const [sizeA, sizeB] = teamSizes(n)
 
@@ -162,8 +166,8 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
   }, [preview, locked])
   const [formA, setFormA] = useState(startFormA)
   const [formB, setFormB] = useState(startFormB)
-  const [nameA, setNameA] = useState(initialTeamAName || 'Local')
-  const [nameB, setNameB] = useState(initialTeamBName || 'Visitante')
+  const [nameA, setNameA] = useState(customTeamName('A', { team_a_name: initialTeamAName, team_b_name: initialTeamBName }) ?? '')
+  const [nameB, setNameB] = useState(customTeamName('B', { team_a_name: initialTeamAName, team_b_name: initialTeamBName }) ?? '')
   const [saving, setSaving] = useState(false)
   // Los equipos confirmados abren bloqueados; hay que apretar "Editar equipos".
   // La previa (sin confirmar) es editable directo por un admin.
@@ -250,21 +254,33 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
     await supabase.from('matches').update({
       formation_a: formA,
       formation_b: formB,
-      team_a_name: nameA.trim() || 'Local',
-      team_b_name: nameB.trim() || 'Visitante',
+      // Sin nombre propio se guarda null: el que vale es el de la pechera.
+      team_a_name: nameA.trim() || null,
+      team_b_name: nameB.trim() || null,
       teams_confirmed_at: new Date().toISOString(),
       teams_confirmed_by: sessionData.session?.user.id ?? null,
     }).eq('id', matchId)
+    // Antes de salir de la edición: la cancha cerrada dibuja lo guardado.
+    await onSaved()
     setSaving(false)
     setEditing(false)
     touched.current = false
-    onSaved()
   }
 
   // Jugadores confirmados que quedaron sin lugar tras confirmar los equipos
   // (típico: alguien se sumó después). No se re-equilibra solo para no pisarle
   // la decisión al admin.
-  const unplaced = locked ? confirmed.filter(p => !assign[p.id]) : []
+  const unplaced = locked && !editing ? confirmed.filter(p => !p.team) : []
+
+  // Con los equipos definidos se ve la misma cancha que en el vivo, y sale de lo
+  // guardado: `assign` cae en un reparto nuevo cuando falta alguien (un ausente,
+  // uno que se sumó después) y mostraría equipos que no jugaron.
+  const showPitch = locked && !interactive && confirmed.some(p => p.team)
+  const shownAssign: Assign = showPitch
+    ? Object.fromEntries(confirmed.filter(p => p.team).map(p => [p.id, { team: p.team!, slot: p.slot_index ?? 0 }]))
+    : assign
+  const labelA = nameA.trim() || bibs.a.team
+  const labelB = nameB.trim() || bibs.b.team
 
   const slotsA = slotPositions(rowsForTeam(formA, sizeA), 'A')
   const slotsB = slotPositions(rowsForTeam(formB, sizeB), 'B')
@@ -281,11 +297,6 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
             Previa · se reacomoda al confirmar
           </span>
         )}
-        {locked && (
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent/15 text-accent border border-accent/30">
-            Equipos confirmados
-          </span>
-        )}
       </div>
 
       {locked && unplaced.length > 0 && (
@@ -295,21 +306,19 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
         </div>
       )}
 
-      {canEdit && (
+      {interactive && (
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1.5">
             <input
               value={nameA}
-              disabled={!interactive}
               onChange={e => setNameA(e.target.value)}
               placeholder={bibs.a.team}
-              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm font-semibold focus:outline-none focus:border-accent disabled:opacity-60"
+              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm font-semibold focus:outline-none focus:border-accent"
             />
             <select
               value={formA}
-              disabled={!interactive}
               onChange={e => changeFormation('A', e.target.value)}
-              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm focus:outline-none focus:border-blue-500 disabled:opacity-60"
+              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm focus:outline-none focus:border-blue-500"
             >
               {formationOptions(sizeA).map(f => <option key={f} value={f} className="bg-surface">{f}</option>)}
             </select>
@@ -317,16 +326,14 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
           <div className="space-y-1.5">
             <input
               value={nameB}
-              disabled={!interactive}
               onChange={e => setNameB(e.target.value)}
               placeholder={bibs.b.team}
-              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm font-semibold focus:outline-none focus:border-accent disabled:opacity-60"
+              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm font-semibold focus:outline-none focus:border-accent"
             />
             <select
               value={formB}
-              disabled={!interactive}
               onChange={e => changeFormation('B', e.target.value)}
-              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm focus:outline-none focus:border-orange-500 disabled:opacity-60"
+              className="w-full bg-surface-2 border border-border rounded-lg px-2 py-1.5 text-fg text-sm focus:outline-none focus:border-orange-500"
             >
               {formationOptions(sizeB).map(f => <option key={f} value={f} className="bg-surface">{f}</option>)}
             </select>
@@ -344,6 +351,19 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
       )}
 
       {/* Pitch — vertical en mobile, horizontal en pantallas md+ para no requerir scroll */}
+      {showPitch ? (
+        <LivePitch
+          participants={confirmed}
+          formationA={formA}
+          formationB={formB}
+          teamAName={labelA}
+          teamBName={labelB}
+          bibs={bibs}
+          goalsByParticipant={goalsByParticipant ?? {}}
+          canScore={false}
+          onScore={() => {}}
+        />
+      ) : (
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <div className={`relative w-full rounded-xl overflow-hidden bg-gradient-to-b from-emerald-800 to-emerald-900 border border-emerald-700/50 ${horizontal ? 'aspect-[16/9] max-w-3xl mx-auto' : 'aspect-[3/4]'}`}>
           {/* Field markings (cambian según orientación) */}
@@ -367,13 +387,13 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
 
           {horizontal ? (
             <>
-              <span className="absolute top-1.5 left-2 text-blue-200 text-[10px] font-semibold">{nameA}</span>
-              <span className="absolute top-1.5 right-2 text-orange-200 text-[10px] font-semibold">{nameB}</span>
+              <span className="absolute top-1.5 left-2 flex items-center gap-1 text-white text-[10px] font-semibold"><Bib bib={bibs.a} size="xs" />{labelA}</span>
+              <span className="absolute top-1.5 right-2 flex items-center gap-1 text-white text-[10px] font-semibold"><Bib bib={bibs.b} size="xs" />{labelB}</span>
             </>
           ) : (
             <>
-              <span className="absolute top-1.5 left-2 text-blue-200 text-[10px] font-semibold">{nameA}</span>
-              <span className="absolute bottom-1.5 left-2 text-orange-200 text-[10px] font-semibold">{nameB}</span>
+              <span className="absolute top-1.5 left-2 flex items-center gap-1 text-white text-[10px] font-semibold"><Bib bib={bibs.a} size="xs" />{labelA}</span>
+              <span className="absolute bottom-1.5 left-2 flex items-center gap-1 text-white text-[10px] font-semibold"><Bib bib={bibs.b} size="xs" />{labelB}</span>
             </>
           )}
 
@@ -399,8 +419,9 @@ export function FormationBoard({ matchId, confirmed, initialFormationA, initialF
           })}
         </div>
       </DndContext>
+      )}
 
-      {renderBalance?.(assign)}
+      {renderBalance?.(shownAssign)}
 
       {canEdit && (
         interactive ? (

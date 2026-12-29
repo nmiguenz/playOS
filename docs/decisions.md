@@ -545,3 +545,11 @@ Usa la placa (`--pos-slab`), que ya es fija a propósito (D-035). La card se mir
 **Entrar con username pasa por la edge function `login-with-username`**: la RPC anterior le daba el email de cualquier username a quien preguntara, incluso sin sesión.
 
 **El rol de admin lo cuida un trigger y no solo una policy**: una policy de UPDATE no compara la fila vieja con la nueva. Además, el trigger vale aunque en producción exista otra policy permisiva que no esté en el repo. Un admin que se fue y vuelve por su cuenta entra como miembro.
+
+---
+
+## D-044: El partido jugado se cuenta igual que el que se viene
+
+- **"Local" y "Visitante" nunca son un nombre.** El tablero los guardaba solo al confirmar los equipos. Ahora guarda null y `customTeamName()` ignora los que ya están en la base, sin migrar datos.
+- **La línea de tiempo es un punto por gol.** Solo llevan etiqueta los cambios de líder y las remontadas (volver de 2 o más), que salen de `utils/goalMoments.ts`. Si faltan goles cargados no se cuenta ninguno: sería inventar.
+- **Con los equipos definidos se dibuja `LivePitch` con lo guardado**, no el tablero: ante un ausente, el tablero caía en un reparto nuevo y mostraba equipos que no jugaron.

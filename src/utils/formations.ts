@@ -39,9 +39,18 @@ export interface TeamNaming {
  * lenguaje de televisión: en una cancha de sintético nadie dice "el equipo A".
  */
 export function teamName(team: 'A' | 'B', m: TeamNaming): string {
-  const custom = team === 'A' ? m.team_a_name : m.team_b_name
-  if (custom && custom.trim()) return custom.trim()
-  return bibOf(team === 'A' ? m.bib_a : m.bib_b, team).team
+  return customTeamName(team, m) ?? bibOf(team === 'A' ? m.bib_a : m.bib_b, team).team
+}
+
+/**
+ * El nombre que alguien escribió, o null. "Local" y "Visitante" no cuentan: el
+ * tablero los guardaba solo al confirmar los equipos, y por eso el mismo partido
+ * se llamaba "Naranjas" antes de jugarse y "Local" después. Hay partidos viejos
+ * con esos valores en la base; ignorarlos acá los arregla sin tocar datos.
+ */
+export function customTeamName(team: 'A' | 'B', m: TeamNaming): string | null {
+  const name = (team === 'A' ? m.team_a_name : m.team_b_name)?.trim()
+  return !name || name === (team === 'A' ? 'Local' : 'Visitante') ? null : name
 }
 
 export function parseFormation(formation: string): number[] {

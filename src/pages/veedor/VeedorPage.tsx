@@ -4,7 +4,8 @@ import { supabase } from '@/lib/supabase'
 import { LivePitch } from '@/components/match/LivePitch'
 import { Spinner } from '@/components/ui/Spinner'
 import { Bib } from '@/components/ui/Bib'
-import { bibPair, bibOf } from '@/utils/bibs'
+import { bibPair } from '@/utils/bibs'
+import { teamName } from '@/utils/formations'
 import type { MatchParticipantWithUser } from '@/types/app.types'
 
 interface LiveParticipant {
@@ -49,13 +50,6 @@ interface LiveState {
   match: LiveMatch
   participants: LiveParticipant[]
   goals: LiveGoal[]
-}
-
-/** El mismo criterio que `teamName()` de la app: manda el nombre, si no la pechera. */
-function teamLabel(team: 'A' | 'B', m: LiveMatch): string {
-  const custom = team === 'A' ? m.team_a_name : m.team_b_name
-  if (custom && custom.trim()) return custom.trim()
-  return bibOf(team === 'A' ? m.bib_a : m.bib_b, team).team
 }
 
 // En los botones del veedor mostramos el nombre real y, si tiene apodo distinto,
@@ -184,8 +178,8 @@ export function VeedorPage() {
   const { match, participants, goals } = state
   const scoreA = goals.filter(g => g.team === 'A').length
   const scoreB = goals.filter(g => g.team === 'B').length
-  const nameA = teamLabel('A', match)
-  const nameB = teamLabel('B', match)
+  const nameA = teamName('A', match)
+  const nameB = teamName('B', match)
   const bibs = bibPair(match)
 
   const matchStartMs = new Date(`${match.match_date}T${match.start_time}`).getTime()
@@ -328,6 +322,7 @@ export function VeedorPage() {
               formationB={match.formation_b}
               teamAName={nameA}
               teamBName={nameB}
+              bibs={bibs}
               goalsByParticipant={goalsByParticipant}
               canScore={!busy}
               onScore={(p) => scoreGoal(p.team as 'A' | 'B', { user_id: p.user_id, guest_name: p.guest_name })}

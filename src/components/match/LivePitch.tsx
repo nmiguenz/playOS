@@ -1,5 +1,7 @@
 import type { MatchParticipantWithUser } from '@/types/app.types'
 import { rowsForTeam, slotPositions, autoRows, fitFormation } from '@/utils/formations'
+import type { BibPair } from '@/utils/bibs'
+import { Bib } from '@/components/ui/Bib'
 import { participantInitials, participantShortName, participantPhoto } from '@/utils/participants'
 
 const POS_BORDER: Record<string, string> = {
@@ -15,12 +17,13 @@ interface Props {
   formationB: string | null
   teamAName: string
   teamBName: string
+  bibs: BibPair
   goalsByParticipant: Record<string, number>
   canScore: boolean
   onScore: (player: MatchParticipantWithUser) => void
 }
 
-export function LivePitch({ participants, formationA, formationB, teamAName, teamBName, goalsByParticipant, canScore, onScore }: Props) {
+export function LivePitch({ participants, formationA, formationB, teamAName, teamBName, bibs, goalsByParticipant, canScore, onScore }: Props) {
   // Zip each team's players (in saved slot order) onto the formation slots so that
   // everyone shows up — including a late-added guest who has no slot_index yet.
   function placements(team: 'A' | 'B', formation: string | null) {
@@ -66,7 +69,7 @@ export function LivePitch({ participants, formationA, formationB, teamAName, tea
             {photo ? (
               <img src={photo} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
             ) : (
-              <span className="text-white text-xs font-bold">{participantInitials(p)}</span>
+              <span className="text-fg text-xs font-bold">{participantInitials(p)}</span>
             )}
           </div>
           {goals > 0 && (
@@ -98,10 +101,10 @@ export function LivePitch({ participants, formationA, formationB, teamAName, tea
         </div>
 
         {placedA.length > 0 && (
-          <span className="absolute top-1.5 left-2 text-blue-200 text-[10px] font-semibold z-10">{teamAName}</span>
+          <span className="absolute top-1.5 left-2 flex items-center gap-1 text-white text-[10px] font-semibold z-10"><Bib bib={bibs.a} size="xs" />{teamAName}</span>
         )}
         {placedB.length > 0 && (
-          <span className="absolute top-1.5 right-2 text-orange-200 text-[10px] font-semibold z-10">{teamBName}</span>
+          <span className="absolute top-1.5 right-2 flex items-center gap-1 text-white text-[10px] font-semibold z-10">{teamBName}<Bib bib={bibs.b} size="xs" /></span>
         )}
 
         {placedA.map(({ p, slot }) => {

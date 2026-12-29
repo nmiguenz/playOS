@@ -11,6 +11,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Spinner } from '@/components/ui/Spinner'
 import { useElapsed } from '@/hooks/useElapsed'
 import { teamName } from '@/utils/formations'
+import { goalsPerParticipant } from '@/utils/matchStats'
 import { bibPair } from '@/utils/bibs'
 import { Bib } from '@/components/ui/Bib'
 import { participantShortName } from '@/utils/participants'
@@ -178,14 +179,7 @@ export function LiveMatchPage() {
   const nameB = teamName('B', match)
   const bibs = bibPair(match)
 
-  // Goals per participant row id (registered: match by user_id; guest: match by scorer_name)
-  const goalsByParticipant: Record<string, number> = {}
-  for (const g of goals) {
-    const p = g.scorer_id
-      ? participants.find(pp => pp.user_id === g.scorer_id)
-      : (g.scorer_name ? participants.find(pp => !pp.user_id && pp.guest_name === g.scorer_name) : undefined)
-    if (p) goalsByParticipant[p.id] = (goalsByParticipant[p.id] ?? 0) + 1
-  }
+  const goalsByParticipant = goalsPerParticipant(goals, participants)
   const goalScorerName = (g: Goal) => {
     if (g.scorer_id) return participants.find(p => p.user_id === g.scorer_id)?.users?.last_name ?? 'Gol'
     return g.scorer_name ?? 'Gol'
@@ -245,6 +239,7 @@ export function LiveMatchPage() {
           formationB={match.formation_b}
           teamAName={nameA}
           teamBName={nameB}
+          bibs={bibs}
           goalsByParticipant={goalsByParticipant}
           canScore={isOrganizer && match.status === 'in_progress'}
           onScore={(p) => scoreGoal(p.team as 'A' | 'B', p)}

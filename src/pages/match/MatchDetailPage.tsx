@@ -20,7 +20,7 @@ import { adjustedAttendance, NEUTRAL_ATTENDANCE } from '@/utils/attendance'
 import { attendanceRanking, type AttendanceRank } from '@/utils/attendanceRank'
 import { Spinner } from '@/components/ui/Spinner'
 import {
-  rateableParticipants, ratingsRevealed, averageByPlayer, computeMvps, topScorers, votersCount,
+  rateableParticipants, ratingsRevealed, averageByPlayer, computeMvps, topScorers, votersCount, goalsPerParticipant,
   parseFinalScore, requiredPlayers,
   type RatingRow,
 } from '@/utils/matchStats'
@@ -732,7 +732,7 @@ export function MatchDetailPage() {
         bibs={bibs}
         composition={{ a: compFor('A'), b: compFor('B') }}
         note={teamsLocked
-          ? 'Equipos confirmados por un admin. Calculado con valoración, puntos, goles, resultados y asistencia del evento.'
+          ? 'Calculado con valoración, puntos, goles, resultados y asistencia del evento.'
           : 'Previa: se recalcula sola a medida que confirman jugadores, hasta que un admin la confirme.'}
       />
     )
@@ -766,6 +766,7 @@ export function MatchDetailPage() {
     preview: balanced?.assign ?? null,
     attack: attackByParticipant,
     renderBalance,
+    goalsByParticipant: goalsPerParticipant(goals, confirmed),
   }
   const matchStartMs = new Date(`${match.match_date}T${match.start_time}`).getTime()
   // El partido solo se puede iniciar desde 15 minutos antes de la hora fijada
@@ -989,6 +990,7 @@ export function MatchDetailPage() {
               teamARatings, teamBRatings, eligible, votedCount, revealed,
               quorumPct: match.mvp_quorum_pct ?? 50,
               iAmEligibleVoter, votingOpen, iHaveVoted,
+              votingClosesAt: votingCutoffMs != null ? new Date(votingCutoffMs) : null,
             }}
             onOpenVoting={() => setShowVoting(true)}
           />
@@ -1064,7 +1066,7 @@ export function MatchDetailPage() {
           <MatchTeams
             board={boardProps}
             canEdit={canManage && confirmedCount >= 2}
-            collapsible
+            collapsible={canManage}
             open={showTeamFormation}
             onToggle={() => setShowTeamFormation(v => !v)}
             onSaved={() => fetchParticipants()}
