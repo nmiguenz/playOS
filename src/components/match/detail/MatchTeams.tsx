@@ -17,6 +17,7 @@ export interface BoardProps {
   /** Goles + puntuación por participante: desempata quién va más adelante. */
   attack: Record<string, number>
   renderBalance: (assign: Assign) => ReactNode
+  goalsByParticipant: Record<string, number>
 }
 
 interface Props {
@@ -27,7 +28,7 @@ interface Props {
   collapsible: boolean
   open: boolean
   onToggle: () => void
-  onSaved: () => void
+  onSaved: () => void | Promise<void>
   /** Cantidad de confirmados: al cambiar se remonta el tablero. */
   confirmedCount: number
 }

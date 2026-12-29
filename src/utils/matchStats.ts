@@ -148,6 +148,18 @@ export function topScorers(goals: Goal[], participants: MatchParticipantWithUser
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
+/** Goles por fila de participante: registrados por user_id, invitados por nombre. */
+export function goalsPerParticipant(goals: Goal[], participants: MatchParticipantWithUser[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const g of goals) {
+    const p = g.scorer_id
+      ? participants.find(pp => pp.user_id === g.scorer_id)
+      : (g.scorer_name ? participants.find(pp => !pp.user_id && pp.guest_name === g.scorer_name) : undefined)
+    if (p) out[p.id] = (out[p.id] ?? 0) + 1
+  }
+  return out
+}
+
 // Largest goal lead reached by either side during the match.
 export function maxLead(goals: Goal[]): number {
   const ordered = [...goals].sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0) || (a.created_at < b.created_at ? -1 : 1))

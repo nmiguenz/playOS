@@ -1,3 +1,5 @@
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
 import { Goal, Star } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { SectionLabel } from '@/components/ui/Card'
@@ -35,6 +37,8 @@ export interface MatchResultData {
   iAmEligibleVoter: boolean
   votingOpen: boolean
   iHaveVoted: boolean
+  /** Cuándo cierra la votación. null = no se sabe cuándo terminó el partido. */
+  votingClosesAt: Date | null
 }
 
 interface Props {
@@ -48,7 +52,7 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
   const {
     finalA, finalB, scorers, topScorerLines, mvps, goals, pointsRows,
     teamARatings, teamBRatings, eligible, votedCount, quorumPct, revealed,
-    iAmEligibleVoter, votingOpen, iHaveVoted,
+    iAmEligibleVoter, votingOpen, iHaveVoted, votingClosesAt,
   } = data
 
   // Cuántos votos faltan para revelar. Sale de matchStats y no de una cuenta
@@ -165,7 +169,7 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
 
       {goals.length > 0 && (
         <div className="rounded-card border border-border bg-surface p-4 space-y-4">
-          <GoalTimeline goals={goals} totalMin={match.estimated_duration_minutes} teamAName={nameA} teamBName={nameB} bibs={bibs} />
+          <GoalTimeline goals={goals} totalMin={match.estimated_duration_minutes} teamAName={nameA} teamBName={nameB} bibs={bibs} finalA={finalA} finalB={finalB} />
           <ScoreEvolution goals={goals} totalMin={match.estimated_duration_minutes} teamAName={nameA} teamBName={nameB} bibs={bibs} />
         </div>
       )}
@@ -233,6 +237,11 @@ export function MatchResult({ match, data, onOpenVoting }: Props) {
         ) : (
           <Button full size="lg" onClick={onOpenVoting}>Valorar jugadores</Button>
         )
+      )}
+      {iAmEligibleVoter && votingOpen && votingClosesAt && (
+        <p className="text-xs text-fg-muted text-center !mt-2">
+          La votación cierra el {format(votingClosesAt, "EEEE 'a las' HH:mm", { locale: es })}.
+        </p>
       )}
 
       {iAmEligibleVoter && !votingOpen && (
