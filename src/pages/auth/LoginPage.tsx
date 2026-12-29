@@ -3,12 +3,34 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { Wordmark } from '@/components/layout/Wordmark'
 import { loginSchema, type LoginFormData } from '@/utils/validation'
 import logoPOS from '@/assets/logoPOS.png'
 import { inputClass, errorClass } from '@/components/ui/form'
 
+
+const WRONG_CREDENTIALS = 'Email, usuario o contraseña incorrectos.'
+
+// Las dos devuelven el mensaje de error, o null si entró.
+async function loginWithEmail(email: string, password: string): Promise<string | null> {
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  return error ? WRONG_CREDENTIALS : null
+}
+
+// El email de un username lo resuelve el servidor: acá no llega nunca.
+async function loginWithUsername(username: string, password: string): Promise<string | null> {
+  const { data, error } = await supabase.functions
+    .invoke<{ access_token: string; refresh_token: string }>('login-with-username', { body: { username, password } })
+  if (error || !data) {
+    return error instanceof FunctionsHttpError && error.context.status === 400
+      ? WRONG_CREDENTIALS
+      : 'No pudimos entrar con tu usuario. Probá de nuevo o usá tu email.'
+  }
+  const { error: sessionError } = await supabase.auth.setSession(data)
+  return sessionError ? 'No pudimos entrar con tu usuario. Probá de nuevo o usá tu email.' : null
+}
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -25,17 +47,11 @@ export function LoginPage() {
 
   async function onSubmit(data: LoginFormData) {
     setServerError(null)
-    let email = data.identifier.trim()
-
-    if (!email.includes('@')) {
-      const { data: resolvedEmail, error } = await supabase
-        .rpc('get_email_by_username', { p_username: email })
-      if (error || !resolvedEmail) { setServerError('Usuario no encontrado.'); return }
-      email = resolvedEmail as string
-    }
-
-    const { error } = await supabase.auth.signInWithPassword({ email, password: data.password })
-    if (error) { setServerError('Email, usuario o contraseña incorrectos.'); return }
+    const identifier = data.identifier.trim()
+    const message = identifier.includes('@')
+      ? await loginWithEmail(identifier, data.password)
+      : await loginWithUsername(identifier, data.password)
+    if (message) { setServerError(message); return }
     navigate(redirectTo)
   }
 

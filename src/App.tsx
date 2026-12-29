@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { USER_COLUMNS } from '@/lib/userColumns'
 import { useAuthStore } from '@/store/authStore'
 import { useThemeStore } from '@/store/themeStore'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
@@ -53,7 +54,7 @@ export default function App() {
       setTimeout(async () => {
         const { data } = await supabase
           .from('users')
-          .select('*')
+          .select(USER_COLUMNS)
           .eq('id', session.user.id)
           .maybeSingle()
         setUserProfile(data)

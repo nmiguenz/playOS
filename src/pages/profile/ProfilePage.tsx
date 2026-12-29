@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Camera, Check, X, Trash2, Info, Menu } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { USER_COLUMNS } from '@/lib/userColumns'
 import { useAuthStore } from '@/store/authStore'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { ProfileMenu } from '@/components/profile/ProfileMenu'
@@ -141,7 +142,7 @@ export function ProfilePage() {
         { data: evMembershipsData },
         { data: ratingData },
       ] = await Promise.all([
-        supabase.from('users').select('*').eq('id', userId).single(),
+        supabase.from('users').select(USER_COLUMNS).eq('id', userId).single(),
         supabase.from('badges').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
         supabase
           .from('match_participants')

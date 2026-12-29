@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { USER_COLUMNS, WITH_USER } from '@/lib/userColumns'
 import { useAuthStore } from '@/store/authStore'
 import { Settings } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -38,11 +39,10 @@ import { WinnerPhoto } from '@/components/match/WinnerPhoto'
 import { ShareCard } from '@/components/match/ShareCard'
 import type { ShareCardData } from '@/utils/shareCard'
 import type { TeamRatingEntry } from '@/components/match/TeamRatings'
-import type { MatchWithDetails, MatchParticipantWithUser } from '@/types/app.types'
+import type { MatchWithDetails, MatchParticipantWithUser, UserProfile } from '@/types/app.types'
 import type { Database } from '@/types/database.types'
 
-type UserRow = Database['public']['Tables']['users']['Row']
-type EventMemberRow = Database['public']['Tables']['event_members']['Row'] & { users: UserRow }
+type EventMemberRow = Database['public']['Tables']['event_members']['Row'] & { users: UserProfile }
 type Goal = Database['public']['Tables']['goals']['Row']
 
 // Valores de la app, para partidos que no tienen los suyos definidos.
@@ -80,7 +80,7 @@ export function MatchDetailPage() {
 
   // Invite by username
   const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState<UserRow[]>([])
+  const [searchResults, setSearchResults] = useState<UserProfile[]>([])
   const [searching, setSearching] = useState(false)
 
   // Guest player (not on the platform)
@@ -253,7 +253,7 @@ export function MatchDetailPage() {
     ;(async () => {
       try {
         await supabase.rpc('recompute_invitations', { p_match_id: match.id })
-        const { data } = await supabase.from('match_participants').select('*, users(*)').eq('match_id', match.id)
+        const { data } = await supabase.from('match_participants').select(WITH_USER).eq('match_id', match.id)
         const fresh = (data as unknown as MatchParticipantWithUser[]) ?? []
         // setParticipants solo si cambió algún estado (evita re-render en loop)
         const sig = (arr: MatchParticipantWithUser[]) => arr.map(p => `${p.id}:${p.attendance_status}`).sort().join('|')
@@ -386,7 +386,7 @@ export function MatchDetailPage() {
     if (!id) return
     const { data } = await supabase
       .from('match_participants')
-      .select('*, users(*)')
+      .select(WITH_USER)
       .eq('match_id', id)
     setParticipants((data as unknown as MatchParticipantWithUser[]) ?? [])
   }
@@ -419,7 +419,7 @@ export function MatchDetailPage() {
         supabase.from('matches').select('*, events(event_name)').eq('id', id!).single(),
         supabase
           .from('match_participants')
-          .select('*, users(*)')
+          .select(WITH_USER)
           .eq('match_id', id!),
       ])
 
@@ -453,7 +453,7 @@ export function MatchDetailPage() {
         if (matchData?.event_id) {
           const { data: em } = await supabase
             .from('event_members')
-            .select('*, users(*)')
+            .select(WITH_USER)
             .eq('event_id', matchData.event_id)
             .eq('status', 'active')
           setEventMembers((em as unknown as EventMemberRow[]) ?? [])
@@ -571,7 +571,7 @@ export function MatchDetailPage() {
       } else {
         const { data, error: searchErr } = await supabase
           .from('users')
-          .select('*')
+          .select(USER_COLUMNS)
           .or(`username.ilike.%${q}%,first_name.ilike.%${q}%,last_name.ilike.%${q}%`)
           .neq('id', session?.user.id ?? '')
           .limit(10)
@@ -603,7 +603,7 @@ export function MatchDetailPage() {
     setSavingSlots(false)
   }
 
-  async function handleInvite(user: UserRow) {
+  async function handleInvite(user: UserProfile) {
     if (!match) return
     setInviting(user.id)
     setInviteSuccess(null)
@@ -625,7 +625,7 @@ export function MatchDetailPage() {
       // Refresh participant list
       const { data } = await supabase
         .from('match_participants')
-        .select('*, users(*)')
+        .select(WITH_USER)
         .eq('match_id', match.id)
       setParticipants((data as unknown as MatchParticipantWithUser[]) ?? [])
     }

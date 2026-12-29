@@ -9,7 +9,7 @@ Este documento describe **exclusivamente** las funcionalidades implementadas y f
 ## Identidad y acceso
 
 - **Registro** con email/password: username (único, alfanumérico + guión bajo), nombre, apellido, fecha de nacimiento, ciudad, país, posición general (goalkeeper/defender/midfielder/forward). Validado con Zod.
-- **Login** por username o email + password. Lookup de email por username vía RPC `get_email_by_username`.
+- **Login** por username o email + password. El username lo resuelve la edge function `login-with-username`, sin mostrar el email.
 - **Google Sign-In**: autenticación OAuth. Si el usuario no tiene fila en `users`, se redirige a `/complete-profile` para completar los campos obligatorios.
 - **Forgot / Reset password**: flujo estándar de Supabase Auth con página dedicada.
 - **Protección de rutas**: `ProtectedRoute` verifica sesión activa y perfil existente. Sin sesión → `/login`. Con sesión pero sin perfil → `/complete-profile`.

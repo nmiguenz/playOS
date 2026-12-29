@@ -2,11 +2,8 @@ import { ChevronDown, ChevronUp, Check, Link2, Eye, UserPlus } from 'lucide-reac
 import { Button } from '@/components/ui/Button'
 import { SectionLabel } from '@/components/ui/Card'
 import { formatPosition } from '@/utils/formatters'
-import type { Database } from '@/types/database.types'
+import type { UserProfile } from '@/types/app.types'
 import { inputClass } from '@/components/ui/form'
-
-type UserRow = Database['public']['Tables']['users']['Row']
-
 
 interface Props {
   /** Cambiar la cantidad de lugares del partido. */
@@ -36,12 +33,12 @@ interface Props {
   searchQuery: string
   onSearchChange: (v: string) => void
   searching: boolean
-  searchResults: UserRow[]
+  searchResults: UserProfile[]
   searchError: string | null
   inviteSuccess: string | null
   inviting: string | null
   alreadyInvited: (userId: string) => boolean
-  onInvite: (user: UserRow) => void
+  onInvite: (user: UserProfile) => void
   guestName: string
   onGuestNameChange: (v: string) => void
   addingGuest: boolean

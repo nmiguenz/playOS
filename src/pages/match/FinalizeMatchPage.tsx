@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { WITH_USER } from '@/lib/userColumns'
 import { useAuthStore } from '@/store/authStore'
 import { Calendar, Clock, MapPin, Trophy } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -57,7 +58,7 @@ export function FinalizeMatchPage() {
       const [{ data: matchData }, { data: goalData }, { data: participantData }] = await Promise.all([
         supabase.from('matches').select('*').eq('id', id!).single(),
         supabase.from('goals').select('*').eq('match_id', id!),
-        supabase.from('match_participants').select('*, users(*)').eq('match_id', id!).eq('attendance_status', 'confirmed'),
+        supabase.from('match_participants').select(WITH_USER).eq('match_id', id!).eq('attendance_status', 'confirmed'),
       ])
 
       if (matchData) {
